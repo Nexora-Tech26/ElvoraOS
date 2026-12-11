@@ -15,7 +15,7 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware casper systemd-sysv sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor policykit-1 btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware casper systemd-sysv sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor polkitd pkexec btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
