@@ -71,7 +71,7 @@ class Shell(Gtk.Application):
         box.append(self.space_label)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 28"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 29"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -215,6 +215,16 @@ class Shell(Gtk.Application):
         popover.set_child(layout)
         refresh()
         return popover
+    def lock_session(self, button):
+        # Delegate authentication and locking to the session manager.
+        # Never simulate a secure lock using an ordinary GTK window.
+        try:
+            subprocess.Popen(["loginctl", "lock-session"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            dialog = Gtk.MessageDialog(transient_for=self.get_active_window(), modal=True,
+                buttons=Gtk.ButtonsType.CLOSE, text="Unable to request session lock", secondary_text=str(exc))
+            dialog.connect("response", lambda d, *_: d.destroy())
+            dialog.present()
     def overview(self):
         popover = Gtk.Popover()
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -270,6 +280,10 @@ class Shell(Gtk.Application):
         overview = Gtk.MenuButton(label="Overview")
         overview.set_popover(self.overview())
         left.append(overview)
+        lock = Gtk.Button(icon_name="system-lock-screen-symbolic")
+        lock.set_tooltip_text("Lock session")
+        lock.connect("clicked", self.lock_session)
+        left.append(lock)
         bar.set_start_widget(left)
         self.clock = Gtk.Label()
         bar.set_center_widget(self.clock)
