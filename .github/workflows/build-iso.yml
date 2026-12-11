@@ -17,7 +17,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config xvfb xauth libgl1-mesa-dri
           if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
             sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
           fi
@@ -25,6 +25,22 @@ jobs:
         run: |
           cargo test --manifest-path compositor/Cargo.toml
           cargo build --release --manifest-path compositor/Cargo.toml --target-dir target
+      - name: Compositor runtime regression tests
+        run: |
+          set -euo pipefail
+          target/release/elvora-compositor --self-test
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          target/release/elvora-compositor --server &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+          for i in $(seq 1 50); do
+            [ -S "$XDG_RUNTIME_DIR/elvora-0" ] && break
+            sleep 0.1
+          done
+          test -S "$XDG_RUNTIME_DIR/elvora-0"
+          WAYLAND_DISPLAY=elvora-0 timeout 15 target/release/elvora-compositor --protocol-test
+          env -u WAYLAND_DISPLAY LIBGL_ALWAYS_SOFTWARE=1 ELVORA_TEST_FRAMES=10 timeout 30 xvfb-run -a target/release/elvora-compositor --render-test
       - name: Build ISO
         run: |
           bash -n build/build-iso.sh
@@ -55,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part19-AMD64
+          name: ElvoraOS-Part20-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
