@@ -15,13 +15,13 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols libinput-tools libxkbcommon0 libdrm2 edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols libinput-tools libxkbcommon0 libdrm2 edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.8-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.8"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 8 foundation preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.9-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.9"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 9 foundation preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -71,7 +71,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.8-dev"
+        return "0.0.9-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -129,6 +129,18 @@ UNIT
 chroot "$root" python3 -m py_compile /usr/lib/elvora/system-service.py
 chroot "$root" python3 -c 'import dbus; from gi.repository import GLib'
 chroot "$root" systemctl enable elvora-system.service
+install -d "$root/etc/systemd/journald.conf.d"
+cat > "$root/etc/systemd/journald.conf.d/60-elvora.conf" <<'JOURNAL'
+[Journal]
+SystemMaxUse=200M
+RuntimeMaxUse=64M
+Compress=yes
+JOURNAL
+cat > "$root/etc/default/zramswap" <<'ZRAM'
+ALGO=zstd
+PERCENT=25
+PRIORITY=100
+ZRAM
 cat > "$root/usr/local/bin/elvora" <<'CLI'
 #!/bin/bash
 set -u
@@ -179,18 +191,34 @@ case "${1:-} ${2:-}" in
  "ipc info") exec busctl call org.elvora.System1 /org/elvora/System1 org.elvora.System1 GetSystemInfo ;;
  "ipc inspect") exec busctl introspect org.elvora.System1 /org/elvora/System1 ;;
  "ipc status") exec systemctl status elvora-system.service --no-pager ;;
- "version ") echo 'Elvora OS 0.0.8-dev' ;;
- *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
+ "recovery status") systemctl --failed --no-pager; df -h /; free -h ;;
+ "recovery logs") exec journalctl -b -p warning --no-pager -n 200 ;;
+ "recovery previous") exec journalctl -b -1 -p warning --no-pager -n 200 ;;
+ "recovery snapshots")
+  target="${3:-/}"
+  if [ "$(findmnt -n -o FSTYPE --target "$target")" != btrfs ]; then echo 'Target is not on Btrfs'; exit 2; fi
+  exec btrfs subvolume list -s "$target" ;;
+ "recovery snapshot")
+  if [ "$#" -ne 4 ]; then echo 'Usage: elvora recovery snapshot SOURCE DESTINATION'; exit 2; fi
+  if [ "$(findmnt -n -o FSTYPE --target "$3")" != btrfs ]; then echo 'Source is not on Btrfs'; exit 2; fi
+  exec btrfs subvolume snapshot -r -- "$3" "$4" ;;
+ "recovery packages") exec dpkg --audit ;;
+ "performance memory") free -h; swapon --show ;;
+ "performance boot") exec systemd-analyze time ;;
+ "performance services") exec systemd-analyze blame ;;
+ "performance storage") exec df -hT ;;
+ "version ") echo 'Elvora OS 0.0.9-dev' ;;
+ *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.8-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.9-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
 chroot "$root" /usr/local/bin/elvora graphics status
-chroot "$root" systemctl enable apparmor nftables
+chroot "$root" systemctl enable apparmor nftables zramswap
 printf 'net.ipv4.conf.all.accept_redirects = 0\nnet.ipv6.conf.all.accept_redirects = 0\nnet.ipv4.conf.all.send_redirects = 0\n' > "$root/etc/sysctl.d/90-elvora-security.conf"
 chroot "$root" apt-get clean
 rm -f "$root/usr/sbin/policy-rc.d"
@@ -209,11 +237,15 @@ menuentry "Elvora OS - Live" {
  linux /casper/vmlinuz boot=casper username=elvora hostname=elvora noprompt ---
  initrd /casper/initrd
 }
+menuentry "Elvora OS - Recovery (emergency shell)" {
+ linux /casper/vmlinuz boot=casper username=elvora hostname=elvora nomodeset systemd.unit=rescue.target ---
+ initrd /casper/initrd
+}
 menuentry "Elvora OS - Diagnostics" {
  linux /casper/vmlinuz boot=casper username=elvora hostname=elvora console=tty0 console=ttyS0,115200n8 nomodeset ---
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.8-dev-part8-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.9-dev-part9-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
