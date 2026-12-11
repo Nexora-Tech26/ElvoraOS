@@ -52,6 +52,9 @@ class Shell(Gtk.Application):
             button.connect("clicked", action)
             header.pack_start(button)
         window.set_titlebar(header)
+        self.spaces = [1, 2, 3, 4]
+        self.active_space = 1
+        self.next_space = 5
         self.notifications = []
         self.dnd = False
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
@@ -64,9 +67,11 @@ class Shell(Gtk.Application):
         subtitle = Gtk.Label(label="Your space. Your workflow.")
         subtitle.add_css_class("subtitle")
         box.append(subtitle)
+        self.space_label = Gtk.Label(label="Workspace 1")
+        box.append(self.space_label)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 27"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 28"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -210,11 +215,62 @@ class Shell(Gtk.Application):
         popover.set_child(layout)
         refresh()
         return popover
+    def overview(self):
+        popover = Gtk.Popover()
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        layout.add_css_class("launcher")
+        layout.append(Gtk.Label(label="Workspaces · Preview"))
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_max_children_per_line(4)
+        layout.append(grid)
+        def refresh():
+            while grid.get_first_child():
+                grid.remove(grid.get_first_child())
+            for space in self.spaces:
+                tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                button = Gtk.Button(label=f"Workspace {space}" + (" •" if space == self.active_space else ""))
+                button.connect("clicked", select, space)
+                tile.append(button)
+                remove = Gtk.Button(label="Remove")
+                remove.set_sensitive(len(self.spaces) > 1)
+                remove.connect("clicked", delete, space)
+                tile.append(remove)
+                grid.append(tile)
+        def select(button, space):
+            self.active_space = space
+            self.space_label.set_text(f"Workspace {space}")
+            refresh()
+        def delete(button, space):
+            if len(self.spaces) <= 1:
+                return
+            self.spaces.remove(space)
+            if self.active_space == space:
+                self.active_space = self.spaces[0]
+                self.space_label.set_text(f"Workspace {self.active_space}")
+            refresh()
+        def add(*args):
+            if len(self.spaces) < 16:
+                self.spaces.append(self.next_space)
+                self.next_space += 1
+                refresh()
+        button = Gtk.Button(label="Add workspace")
+        button.connect("clicked", add)
+        layout.append(button)
+        layout.append(Gtk.Label(label="Window previews require compositor integration"))
+        popover.set_child(layout)
+        refresh()
+        return popover
     def topbar(self):
         bar = Gtk.CenterBox()
         bar.add_css_class("topbar")
         brand = Gtk.Label(label="Elvora")
-        bar.set_start_widget(brand)
+        left = Gtk.Box(spacing=8)
+        left.append(brand)
+        overview = Gtk.MenuButton(label="Overview")
+        overview.set_popover(self.overview())
+        left.append(overview)
+        bar.set_start_widget(left)
         self.clock = Gtk.Label()
         bar.set_center_widget(self.clock)
         status = Gtk.Box(spacing=8)
