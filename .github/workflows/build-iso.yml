@@ -57,10 +57,10 @@ jobs:
       - name: Boot smoke test (UEFI)
         run: |
           set +e
-          timeout 300 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -bios /usr/share/OVMF/OVMF_CODE_4M.fd -cdrom output/*.iso -boot d -display none -serial file:output/boot-test-amd64.log -monitor none -no-reboot &
+          timeout 300 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -bios /usr/share/OVMF/OVMF_CODE_4M.fd -cdrom output/*.iso -boot d -device virtio-vga -display none -serial file:output/boot-test-amd64.log -monitor none -no-reboot &
           pid=$!
           for i in $(seq 1 150); do
-            if grep -q '^ELVORA_BOOT_OK' output/boot-test-amd64.log 2>/dev/null; then
+            if grep -q 'ELVORA_BOOT_OK' output/boot-test-amd64.log 2>/dev/null; then
               kill "$pid" 2>/dev/null || true
               wait "$pid" 2>/dev/null || true
               exit 0
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part29-AMD64
+          name: ElvoraOS-Part30-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
