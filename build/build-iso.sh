@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export DEBIAN_FRONTEND=noninteractive
+base="$(pwd)"
+work="$(mktemp -d)"
+root="$work/root"
+iso="$work/iso"
+cleanup(){ for p in dev/pts dev proc sys; do mountpoint -q "$root/$p" && umount "$root/$p" || true; done; rm -rf -- "$work"; }
+trap cleanup EXIT
+mkdir -p "$root" "$iso/casper" "$iso/boot/grub" "$base/output"
+debootstrap --arch=amd64 --variant=minbase resolute "$root" https://archive.ubuntu.com/ubuntu/
+for p in dev proc sys; do mount --bind "/$p" "$root/$p"; done
+mount --bind /dev/pts "$root/dev/pts"
+printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
+chmod +x "$root/usr/sbin/policy-rc.d"
+printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
+chroot "$root" apt-get update
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware casper systemd-sysv sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor policykit-1 btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" locale-gen en_US.UTF-8
+echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
+echo elvora > "$root/etc/hostname"
+rm -f "$root/etc/os-release"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.4-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.4"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 4 foundation preview' > "$root/etc/issue"
+chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
+chroot "$root" apt-get clean
+rm -f "$root/usr/sbin/policy-rc.d"
+kernel="$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)"
+version="${kernel##*/vmlinuz-}"
+chroot "$root" update-initramfs -u -k "$version"
+cp "$kernel" "$iso/casper/vmlinuz"
+cp "$root/boot/initrd.img-$version" "$iso/casper/initrd"
+chroot "$root" dpkg-query -W > "$base/output/package-manifest-amd64.txt"
+for p in dev/pts dev proc sys; do umount "$root/$p"; done
+mksquashfs "$root" "$iso/casper/filesystem.squashfs" -comp zstd -noappend
+du -sx --block-size=1 "$root" | cut -f1 > "$iso/casper/filesystem.size"
+cat > "$iso/boot/grub/grub.cfg" <<'EOF'
+set timeout=5
+menuentry "Elvora OS - Live" {
+ linux /casper/vmlinuz boot=casper username=elvora hostname=elvora noprompt ---
+ initrd /casper/initrd
+}
+menuentry "Elvora OS - Diagnostics" {
+ linux /casper/vmlinuz boot=casper username=elvora hostname=elvora console=tty0 console=ttyS0,115200n8 nomodeset ---
+ initrd /casper/initrd
+}
+EOF
+grub-mkrescue -o "$base/output/elvora-os-0.0.4-dev-part4-amd64.iso" "$iso"
+cd "$base/output"
+sha256sum *.iso > SHA256SUMS
