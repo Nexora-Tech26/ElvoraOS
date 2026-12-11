@@ -15,14 +15,56 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware casper systemd-sysv sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor polkitd pkexec btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware casper systemd-sysv sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.4-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.4"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 4 foundation preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.5-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.5"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 5 foundation preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
+install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
+cat > "$root/etc/nftables.conf" <<'NFT'
+#!/usr/sbin/nft -f
+table inet elvora {
+ chain input {
+  type filter hook input priority filter; policy drop;
+  iifname "lo" accept
+  ct state established,related accept
+  ip protocol icmp accept
+  meta l4proto ipv6-icmp accept
+  udp sport 67 udp dport 68 accept
+  udp sport 547 udp dport 546 accept
+ }
+ chain forward { type filter hook forward priority filter; policy drop; }
+ chain output { type filter hook output priority filter; policy accept; }
+}
+NFT
+cat > "$root/usr/local/bin/elvora" <<'CLI'
+#!/bin/bash
+set -u
+case "${1:-} ${2:-}" in
+ "security status"|"security audit")
+  for service in apparmor nftables polkit; do
+   printf '%s: ' "$service"
+   systemctl is-active "$service" || true
+  done
+  printf 'Secure Boot: '
+  if command -v mokutil >/dev/null; then mokutil --sb-state; else echo 'Not verified'; fi
+  ;;
+ "security firewall") exec nft list table inet elvora ;;
+ "security encryption") exec lsblk -o NAME,TYPE,FSTYPE ;;
+ "security integrity") exec dpkg --verify ;;
+ "security permissions") exec pkaction ;;
+ "security secure-boot") if command -v mokutil >/dev/null; then exec mokutil --sb-state; else echo 'Not verified'; exit 2; fi ;;
+ "version ") echo 'Elvora OS 0.0.5-dev' ;;
+ *) echo 'Usage: elvora security {status|audit|firewall|encryption|integrity|permissions|secure-boot}'; exit 2 ;;
+esac
+CLI
+chmod 0755 "$root/usr/local/bin/elvora"
+bash -n "$root/usr/local/bin/elvora"
+chroot "$root" systemctl enable apparmor nftables
+printf 'net.ipv4.conf.all.accept_redirects = 0\nnet.ipv6.conf.all.accept_redirects = 0\nnet.ipv4.conf.all.send_redirects = 0\n' > "$root/etc/sysctl.d/90-elvora-security.conf"
 chroot "$root" apt-get clean
 rm -f "$root/usr/sbin/policy-rc.d"
 kernel="$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)"
@@ -45,6 +87,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.4-dev-part4-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.5-dev-part5-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
