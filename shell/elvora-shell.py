@@ -20,6 +20,8 @@ CSS = """
 .launcher button { border-radius: 16px; padding: 12px; }
 .quick-settings { padding: 18px; }
 .quick-settings button { border-radius: 12px; }
+.elvora-header { background: #22324b; padding: 4px 12px; }
+.elvora-header button { border-radius: 100px; padding: 5px; min-width: 24px; min-height: 24px; }
 window { background: #17243b; color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
@@ -36,6 +38,22 @@ class Shell(Gtk.Application):
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         window = Gtk.ApplicationWindow(application=self, title="Elvora Shell")
         window.set_default_size(1100, 700)
+        header = Gtk.HeaderBar()
+        header.add_css_class("elvora-header")
+        header.set_show_title_buttons(False)
+        header.set_title_widget(Gtk.Label(label="Elvora Shell"))
+        for icon, tooltip, action in [
+            ("window-minimize-symbolic", "Minimize", lambda *_: window.minimize()),
+            ("window-maximize-symbolic", "Maximize or restore", lambda *_: window.unmaximize() if window.is_maximized() else window.maximize()),
+            ("window-close-symbolic", "Close", lambda *_: window.close())
+        ]:
+            button = Gtk.Button(icon_name=icon)
+            button.set_tooltip_text(tooltip)
+            button.connect("clicked", action)
+            header.pack_start(button)
+        window.set_titlebar(header)
+        self.notifications = []
+        self.dnd = False
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         box.add_css_class("desktop")
         box.set_valign(Gtk.Align.CENTER)
@@ -48,7 +66,7 @@ class Shell(Gtk.Application):
         box.append(subtitle)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 25"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 27"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -211,7 +229,7 @@ class Shell(Gtk.Application):
             content.set_margin_start(12)
             content.set_margin_end(12)
             popover.set_child(content)
-            button.set_popover(self.control_center() if title == "Control Center" else popover)
+            button.set_popover(self.control_center() if title == "Control Center" else self.notification_center())
             status.append(button)
         bar.set_end_widget(status)
         self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
@@ -221,6 +239,46 @@ class Shell(Gtk.Application):
         GLib.timeout_add_seconds(1, self.refresh_clock)
         GLib.timeout_add_seconds(10, self.refresh_status)
         return bar
+    def notification_center(self):
+        popover = Gtk.Popover()
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        layout.add_css_class("quick-settings")
+        layout.set_size_request(320, -1)
+        layout.append(Gtk.Label(label="Notifications"))
+        toggle = Gtk.CheckButton(label="Do Not Disturb")
+        toggle.set_active(self.dnd)
+        toggle.connect("toggled", lambda b: setattr(self, "dnd", b.get_active()))
+        layout.append(toggle)
+        entries = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        layout.append(entries)
+        def refresh(*args):
+            while entries.get_first_child():
+                entries.remove(entries.get_first_child())
+            if not self.notifications:
+                entries.append(Gtk.Label(label="No notifications"))
+            for message in reversed(self.notifications):
+                row = Gtk.Box(spacing=8)
+                label = Gtk.Label(label=message, xalign=0, wrap=True)
+                label.set_hexpand(True)
+                row.append(label)
+                button = Gtk.Button(icon_name="window-close-symbolic")
+                button.connect("clicked", lambda b, m=message: remove(m))
+                row.append(button)
+                entries.append(row)
+        def remove(message):
+            if message in self.notifications:
+                self.notifications.remove(message)
+            refresh()
+        def clear(*args):
+            self.notifications.clear()
+            refresh()
+        button = Gtk.Button(label="Clear all")
+        button.connect("clicked", clear)
+        layout.append(button)
+        popover.connect("show", refresh)
+        popover.set_child(layout)
+        refresh()
+        return popover
     def control_center(self):
         popover = Gtk.Popover()
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
