@@ -18,17 +18,19 @@ mod windows;
 mod input;
 mod displays;
 mod gpu;
+mod gestures;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     match std::env::args().nth(1).as_deref() {
-        Some("--version") => { println!("Elvora compositor 0.0.16-dev"); Ok(()) }
+        Some("--version") => { println!("Elvora compositor 0.0.18-dev"); Ok(()) }
         Some("--preview") => Err(Command::new("weston").arg("--socket=elvora-preview").exec().into()),
         Some("--server") => server(),
         Some("--render-test") => render::run(),
         Some("--window-test") => { windows::demo(); Ok(()) },
         Some("--input-test") => { input::demo(); Ok(()) },
         Some("--display-test") => { displays::demo(); Ok(()) },
+        Some("--gesture-test") => { gestures::demo(); Ok(()) },
         Some("--gpu-test") => { gpu::demo(); Ok(()) },
         Some("--gpu-probe") => Ok(gpu::probe()?),
-        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "Use --server (protocol prototype), --preview (Weston), --render-test, --window-test, --input-test, --display-test, --gpu-test, --gpu-probe, or --version").into()),
+        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "Use --server (protocol prototype), --preview (Weston), --render-test, --window-test, --input-test, --display-test, --gpu-test, --gpu-probe, --gesture-test, or --version").into()),
     }
 }
