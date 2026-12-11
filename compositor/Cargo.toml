@@ -1,0 +1,7 @@
+[package]
+name = "elvora-compositor"
+version = "0.0.11"
+edition = "2021"
+
+[dependencies]
+wayland-server = "0.31"
