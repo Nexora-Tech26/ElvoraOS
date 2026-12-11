@@ -1,10 +1,16 @@
 #!/usr/bin/python3
 import sys
+import datetime
+import pathlib
+import subprocess
+import concurrent.futures
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib, Gdk
 
 CSS = """
+.topbar { background: #22324b; padding: 6px 16px; }
+.topbar button { padding: 5px 10px; }
 window { background: #17243b; color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
@@ -33,7 +39,7 @@ class Shell(Gtk.Application):
         box.append(subtitle)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 21"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 22"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -42,10 +48,80 @@ class Shell(Gtk.Application):
         close.connect("clicked", lambda *_: window.close())
         panel.append(close)
         box.append(panel)
-        window.set_child(box)
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        layout.append(self.topbar())
+        box.set_vexpand(True)
+        layout.append(box)
+        window.set_child(layout)
         window.present()
         if "--smoke-test" in sys.argv:
             GLib.timeout_add(800, self.finish_test)
+    def topbar(self):
+        bar = Gtk.CenterBox()
+        bar.add_css_class("topbar")
+        brand = Gtk.Label(label="Elvora")
+        bar.set_start_widget(brand)
+        self.clock = Gtk.Label()
+        bar.set_center_widget(self.clock)
+        status = Gtk.Box(spacing=8)
+        self.indicators = Gtk.Label(label="Checking status…")
+        status.append(self.indicators)
+        for title, message in [("Control Center", "System status preview"), ("Notifications", "Notification service not connected")]:
+            button = Gtk.MenuButton(label=title)
+            popover = Gtk.Popover()
+            content = Gtk.Label(label=message)
+            content.set_margin_top(12)
+            content.set_margin_bottom(12)
+            content.set_margin_start(12)
+            content.set_margin_end(12)
+            popover.set_child(content)
+            button.set_popover(popover)
+            status.append(button)
+        bar.set_end_widget(status)
+        self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        self.pending = None
+        self.refresh_clock()
+        self.refresh_status()
+        GLib.timeout_add_seconds(1, self.refresh_clock)
+        GLib.timeout_add_seconds(10, self.refresh_status)
+        return bar
+    def refresh_clock(self):
+        self.clock.set_text(datetime.datetime.now().strftime("%a, %d %b  %H:%M"))
+        return GLib.SOURCE_CONTINUE
+    @staticmethod
+    def read_status():
+        def command(*args):
+            try:
+                return subprocess.check_output(args, text=True, timeout=2, stderr=subprocess.DEVNULL).strip()
+            except (OSError, subprocess.SubprocessError):
+                return ""
+        battery = []
+        for p in pathlib.Path("/sys/class/power_supply").glob("*"):
+            try:
+                if (p / "type").read_text().strip() == "Battery":
+                    battery.append(int((p / "capacity").read_text()))
+            except (OSError, ValueError):
+                pass
+        wifi = command("nmcli", "-t", "radio", "wifi")
+        bt = command("bluetoothctl", "show")
+        volume = command("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
+        return "  ·  ".join([
+            "Wi-Fi " + (wifi or "unknown"),
+            "BT " + ("on" if "Powered: yes" in bt else "off" if "Powered: no" in bt else "unknown"),
+            "Battery " + (str(battery[0]) + "%" if battery else "—"),
+            "Audio " + (volume.replace("Volume: ", "") if volume else "—")
+        ])
+    def refresh_status(self):
+        if self.pending is None or self.pending.done():
+            self.pending = self.executor.submit(self.read_status)
+            self.pending.add_done_callback(lambda future: GLib.idle_add(self.apply_status, future))
+        return GLib.SOURCE_CONTINUE
+    def apply_status(self, future):
+        try:
+            self.indicators.set_text(future.result())
+        except Exception:
+            self.indicators.set_text("Status unavailable")
+        return GLib.SOURCE_REMOVE
     def finish_test(self):
         print("ELVORA_SHELL_OK", flush=True)
         self.quit()
