@@ -17,7 +17,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config xvfb xauth libgl1-mesa-dri
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config xvfb xauth libgl1-mesa-dri python3-gi gir1.2-gtk-4.0 dbus-x11
           if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
             sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
           fi
@@ -41,6 +41,10 @@ jobs:
           test -S "$XDG_RUNTIME_DIR/elvora-0"
           WAYLAND_DISPLAY=elvora-0 timeout 15 target/release/elvora-compositor --protocol-test
           env -u WAYLAND_DISPLAY LIBGL_ALWAYS_SOFTWARE=1 ELVORA_TEST_FRAMES=10 timeout 30 xvfb-run -a target/release/elvora-compositor --render-test
+      - name: Shell GTK4 smoke test
+        run: |
+          set -o pipefail
+          GDK_BACKEND=x11 GSK_RENDERER=cairo timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 shell/elvora-shell.py --smoke-test | grep -Fx ELVORA_SHELL_OK
       - name: Build ISO
         run: |
           bash -n build/build-iso.sh
@@ -71,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part20-AMD64
+          name: ElvoraOS-Part21-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
