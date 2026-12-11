@@ -18,7 +18,7 @@
 
 ![AMD64](https://img.shields.io/badge/Architecture-AMD64-2563eb?style=flat-square)
 ![ARM64](https://img.shields.io/badge/Architecture-ARM64-2563eb?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.0.0--dev-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.21--dev-64748b?style=flat-square)
 
 [项目介绍](#关于-elvora-os) ·
 [核心体验](#核心体验) ·
