@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: elvora-iso-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -52,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part18-AMD64
+          name: ElvoraOS-Part19-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
