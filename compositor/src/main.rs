@@ -15,13 +15,15 @@ fn server() -> Result<(), Box<dyn std::error::Error>> {
 }
 mod render;
 mod windows;
+mod input;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     match std::env::args().nth(1).as_deref() {
-        Some("--version") => { println!("Elvora compositor 0.0.13-dev"); Ok(()) }
+        Some("--version") => { println!("Elvora compositor 0.0.14-dev"); Ok(()) }
         Some("--preview") => Err(Command::new("weston").arg("--socket=elvora-preview").exec().into()),
         Some("--server") => server(),
         Some("--render-test") => render::run(),
         Some("--window-test") => { windows::demo(); Ok(()) },
-        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "Use --server (protocol prototype), --preview (Weston), --render-test, --window-test, or --version").into()),
+        Some("--input-test") => { input::demo(); Ok(()) },
+        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "Use --server (protocol prototype), --preview (Weston), --render-test, --window-test, --input-test, or --version").into()),
     }
 }
