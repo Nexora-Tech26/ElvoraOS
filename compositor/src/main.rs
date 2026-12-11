@@ -27,7 +27,7 @@ fn self_test() {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     match std::env::args().nth(1).as_deref() {
-        Some("--version") => { println!("Elvora compositor 0.0.24-dev"); Ok(()) }
+        Some("--version") => { println!("Elvora compositor 0.0.25-dev"); Ok(()) }
         Some("--preview") => Err(Command::new("weston").arg("--socket=elvora-preview").exec().into()),
         Some("--server") => server(),
         Some("--self-test") => { self_test(); Ok(()) },
