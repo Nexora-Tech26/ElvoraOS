@@ -22,12 +22,12 @@ mod gpu;
 mod gestures;
 mod xcompat;
 fn self_test() {
-    windows::demo(); input::demo(); displays::demo(); gpu::demo(); gestures::demo();
+    windows::demo(); windows::workspace_demo(); input::demo(); displays::demo(); gpu::demo(); gestures::demo();
     println!("Elvora compositor model tests: OK");
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     match std::env::args().nth(1).as_deref() {
-        Some("--version") => { println!("Elvora compositor 0.0.27-dev"); Ok(()) }
+        Some("--version") => { println!("Elvora compositor 0.0.28-dev"); Ok(()) }
         Some("--preview") => Err(Command::new("weston").arg("--socket=elvora-preview").exec().into()),
         Some("--server") => server(),
         Some("--self-test") => { self_test(); Ok(()) },
