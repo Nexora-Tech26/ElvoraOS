@@ -18,6 +18,8 @@ CSS = """
 .dock button:hover { background-color: #536b90; }
 .launcher { padding: 16px; }
 .launcher button { border-radius: 16px; padding: 12px; }
+.quick-settings { padding: 18px; }
+.quick-settings button { border-radius: 12px; }
 window { background: #17243b; color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
@@ -46,7 +48,7 @@ class Shell(Gtk.Application):
         box.append(subtitle)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 24"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 25"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -209,7 +211,7 @@ class Shell(Gtk.Application):
             content.set_margin_start(12)
             content.set_margin_end(12)
             popover.set_child(content)
-            button.set_popover(popover)
+            button.set_popover(self.control_center() if title == "Control Center" else popover)
             status.append(button)
         bar.set_end_widget(status)
         self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
@@ -219,6 +221,66 @@ class Shell(Gtk.Application):
         GLib.timeout_add_seconds(1, self.refresh_clock)
         GLib.timeout_add_seconds(10, self.refresh_status)
         return bar
+    def control_center(self):
+        popover = Gtk.Popover()
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        layout.add_css_class("quick-settings")
+        layout.set_size_request(340, -1)
+        layout.append(Gtk.Label(label="Control Center"))
+        feedback = Gtk.Label(label="Ready")
+        feedback.set_wrap(True)
+        def execute(args):
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=8)
+                return "Applied" if result.returncode == 0 else (result.stderr.strip() or "Setting unavailable")
+            except (OSError, subprocess.SubprocessError) as exc:
+                return str(exc)
+        def complete(future, widget):
+            feedback.set_text(future.result())
+            widget.set_sensitive(True)
+            self.refresh_status()
+            return GLib.SOURCE_REMOVE
+        def submit(widget, args):
+            widget.set_sensitive(False)
+            feedback.set_text("Applying…")
+            future = self.executor.submit(execute, args)
+            future.add_done_callback(lambda f: GLib.idle_add(complete, f, widget))
+        for title, on, off in [
+            ("Wi-Fi", ["nmcli","radio","wifi","on"], ["nmcli","radio","wifi","off"]),
+            ("Bluetooth", ["bluetoothctl","power","on"], ["bluetoothctl","power","off"]),
+            ("Audio", ["wpctl","set-mute","@DEFAULT_AUDIO_SINK@","0"], ["wpctl","set-mute","@DEFAULT_AUDIO_SINK@","1"])
+        ]:
+            row = Gtk.Box(spacing=8)
+            label = Gtk.Label(label=title, xalign=0)
+            label.set_hexpand(True)
+            row.append(label)
+            for name, args in [("On",on),("Off",off)]:
+                button = Gtk.Button(label=name)
+                button.connect("clicked", submit, args)
+                row.append(button)
+            layout.append(row)
+        for title, command in [("Volume", ["wpctl","set-volume","@DEFAULT_AUDIO_SINK@"]), ("Brightness", ["brightnessctl","set"])]:
+            layout.append(Gtk.Label(label=title, xalign=0))
+            row = Gtk.Box(spacing=8)
+            scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+            scale.set_hexpand(True)
+            scale.set_value(50)
+            scale.set_draw_value(True)
+            row.append(scale)
+            button = Gtk.Button(label="Apply")
+            button.connect("clicked", lambda b, c=command, v=scale: submit(b, c + [str(int(v.get_value())) + "%"]))
+            row.append(button)
+            layout.append(row)
+        layout.append(Gtk.Label(label="Power profile", xalign=0))
+        profiles = Gtk.Box(spacing=6)
+        for title, profile in [("Saver","power-saver"),("Balanced","balanced"),("Performance","performance")]:
+            button = Gtk.Button(label=title)
+            button.connect("clicked", submit, ["powerprofilesctl","set",profile])
+            profiles.append(button)
+        layout.append(profiles)
+        layout.append(feedback)
+        popover.set_child(layout)
+        return popover
     def refresh_clock(self):
         self.clock.set_text(datetime.datetime.now().strftime("%a, %d %b  %H:%M"))
         return GLib.SOURCE_CONTINUE
