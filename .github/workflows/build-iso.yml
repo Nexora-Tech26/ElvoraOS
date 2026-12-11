@@ -29,7 +29,7 @@ jobs:
           xorriso -indev *.iso -report_el_torito plain
       - uses: actions/upload-artifact@v4
         with:
-          name: ElvoraOS-Part7-AMD64
+          name: ElvoraOS-Part8-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
