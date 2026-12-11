@@ -1,5 +1,7 @@
 #!/usr/bin/python3
 import sys
+import json
+import os
 import datetime
 import pathlib
 import subprocess
@@ -11,6 +13,9 @@ from gi.repository import Gtk, Gio, GLib, Gdk
 CSS = """
 .topbar { background: #22324b; padding: 6px 16px; }
 .topbar button { padding: 5px 10px; }
+.dock { background: rgba(42,57,82,0.94); border: 1px solid #53627a; border-radius: 24px; padding: 8px; margin-bottom: 16px; }
+.dock button { padding: 10px; border-radius: 16px; transition: background-color 150ms ease; }
+.dock button:hover { background-color: #536b90; }
 window { background: #17243b; color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
@@ -39,7 +44,7 @@ class Shell(Gtk.Application):
         box.append(subtitle)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 22"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 23"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -52,10 +57,74 @@ class Shell(Gtk.Application):
         layout.append(self.topbar())
         box.set_vexpand(True)
         layout.append(box)
+        layout.append(self.dock(panel))
         window.set_child(layout)
         window.present()
         if "--smoke-test" in sys.argv:
             GLib.timeout_add(800, self.finish_test)
+    def dock(self, panel):
+        dock = Gtk.Box(spacing=8)
+        dock.set_halign(Gtk.Align.CENTER)
+        dock.add_css_class("dock")
+        self.pin_path = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", str(pathlib.Path.home() / ".config"))) / "elvora" / "dock.json"
+        defaults = ["org.gnome.Nautilus.desktop", "org.gnome.Console.desktop"]
+        try:
+            pins = json.loads(self.pin_path.read_text())
+            self.pins = list(dict.fromkeys(x for x in pins if isinstance(x, str) and x.endswith(".desktop")))[:24] if isinstance(pins, list) else defaults
+        except (OSError, ValueError):
+            self.pins = defaults
+        def rebuild():
+            while dock.get_first_child():
+                dock.remove(dock.get_first_child())
+            for app in self.pins:
+                info = Gio.DesktopAppInfo.new(app)
+                if info is None:
+                    continue
+                button = Gtk.Button()
+                icon = info.get_icon()
+                image = Gtk.Image.new_from_gicon(icon) if icon else Gtk.Image.new_from_icon_name("application-x-executable")
+                image.set_pixel_size(36)
+                button.set_child(image)
+                button.set_tooltip_text(info.get_display_name())
+                button.connect("clicked", self.launch, app, panel)
+                dock.append(button)
+            menu = Gtk.MenuButton(icon_name="list-add-symbolic")
+            menu.set_tooltip_text("Manage pinned applications")
+            popover = Gtk.Popover()
+            choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_min_content_width(260)
+            scroll.set_min_content_height(240)
+            scroll.set_child(choices)
+            for info in sorted(Gio.AppInfo.get_all(), key=lambda a: a.get_display_name().casefold()):
+                app = info.get_id()
+                if not app or not app.endswith(".desktop") or not info.should_show():
+                    continue
+                check = Gtk.CheckButton(label=info.get_display_name())
+                check.set_active(app in self.pins)
+                check.connect("toggled", toggle, app)
+                choices.append(check)
+            popover.set_child(scroll)
+            menu.set_popover(popover)
+            dock.append(menu)
+        def toggle(check, app):
+            if check.get_active() and app not in self.pins:
+                if len(self.pins) >= 24:
+                    check.set_active(False)
+                    return
+                self.pins.append(app)
+            elif not check.get_active() and app in self.pins:
+                self.pins.remove(app)
+            try:
+                self.pin_path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.pin_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(self.pins))
+                tmp.replace(self.pin_path)
+            except OSError as exc:
+                panel.append(Gtk.Label(label=str(exc)))
+            GLib.idle_add(lambda: (rebuild(), GLib.SOURCE_REMOVE)[1])
+        rebuild()
+        return dock
     def topbar(self):
         bar = Gtk.CenterBox()
         bar.add_css_class("topbar")
