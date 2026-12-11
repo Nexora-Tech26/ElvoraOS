@@ -71,7 +71,7 @@ class Shell(Gtk.Application):
         box.append(self.space_label)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 29"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 30"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -87,6 +87,9 @@ class Shell(Gtk.Application):
         layout.append(self.dock(panel))
         window.set_child(layout)
         window.present()
+        if os.environ.get('WAYLAND_DISPLAY') == 'elvora-live':
+            window.fullscreen()
+            GLib.timeout_add(1000, self.report_desktop_ready)
         if "--smoke-test" in sys.argv:
             GLib.timeout_add(800, self.finish_test)
     def dock(self, panel):
@@ -446,6 +449,11 @@ class Shell(Gtk.Application):
         except Exception:
             self.indicators.set_text("Status unavailable")
         return GLib.SOURCE_REMOVE
+    def report_desktop_ready(self):
+        if self.get_active_window() and self.get_active_window().get_mapped():
+            print("ELVORA_DESKTOP_OK", flush=True)
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
     def finish_test(self):
         print("ELVORA_SHELL_OK", flush=True)
         self.quit()
