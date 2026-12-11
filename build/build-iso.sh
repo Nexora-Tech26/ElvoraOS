@@ -15,13 +15,13 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols libinput-tools libxkbcommon0 libdrm2 edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice sudo locales network-manager systemd-resolved systemd-timesyncd dbus bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols libinput-tools libxkbcommon0 libdrm2 edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi bluez upower power-profiles-daemon pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.7-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.7"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 7 foundation preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.8-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.8"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 8 foundation preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -60,6 +60,75 @@ cat > "$root/etc/elvora/session.conf" <<'SESSION'
 # Reserved configuration for the future Elvora graphical session.
 default_locale=en_US.UTF-8
 SESSION
+install -d "$root/usr/lib/elvora" "$root/etc/dbus-1/system.d" "$root/usr/share/dbus-1/interfaces"
+cat > "$root/usr/lib/elvora/system-service.py" <<'PY'
+import platform
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+class System(dbus.service.Object):
+    @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
+    def GetVersion(self):
+        return "0.0.8-dev"
+
+    @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
+    def GetSystemInfo(self):
+        return {"version": self.GetVersion(), "kernel": platform.release(),
+                "architecture": platform.machine()}
+
+DBusGMainLoop(set_as_default=True)
+bus = dbus.SystemBus()
+name = dbus.service.BusName("org.elvora.System1", bus=bus, do_not_queue=True)
+service = System(name, "/org/elvora/System1")
+GLib.MainLoop().run()
+PY
+cat > "$root/etc/dbus-1/system.d/org.elvora.System1.conf" <<'DBUS'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+ <policy user="elvora-system">
+  <allow own="org.elvora.System1"/>
+ </policy>
+ <policy context="default">
+  <allow send_destination="org.elvora.System1" send_interface="org.elvora.System1"/>
+  <allow send_destination="org.elvora.System1" send_interface="org.freedesktop.DBus.Introspectable"/>
+ </policy>
+</busconfig>
+DBUS
+cat > "$root/usr/share/dbus-1/interfaces/org.elvora.System1.xml" <<'XML'
+<node>
+ <interface name="org.elvora.System1">
+  <method name="GetVersion"><arg type="s" direction="out"/></method>
+  <method name="GetSystemInfo"><arg type="a{ss}" direction="out"/></method>
+ </interface>
+</node>
+XML
+chroot "$root" useradd --system --no-create-home --shell /usr/sbin/nologin elvora-system
+cat > "$root/etc/systemd/system/elvora-system.service" <<'UNIT'
+[Unit]
+Description=Elvora System IPC Service
+After=dbus.service
+Requires=dbus.service
+[Service]
+Type=dbus
+BusName=org.elvora.System1
+User=elvora-system
+ExecStart=/usr/bin/python3 /usr/lib/elvora/system-service.py
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target
+UNIT
+chroot "$root" python3 -m py_compile /usr/lib/elvora/system-service.py
+chroot "$root" python3 -c 'import dbus; from gi.repository import GLib'
+chroot "$root" systemctl enable elvora-system.service
 cat > "$root/usr/local/bin/elvora" <<'CLI'
 #!/bin/bash
 set -u
@@ -106,13 +175,17 @@ case "${1:-} ${2:-}" in
   ls -l /dev/dri 2>/dev/null || echo 'No DRM devices exposed'
   printf 'Session type: %s\n' "${XDG_SESSION_TYPE:-unknown}"
   ;;
- "version ") echo 'Elvora OS 0.0.7-dev' ;;
- *) echo 'Usage: elvora {security|session|user|system|storage|graphics|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
+ "ipc version") exec busctl call org.elvora.System1 /org/elvora/System1 org.elvora.System1 GetVersion ;;
+ "ipc info") exec busctl call org.elvora.System1 /org/elvora/System1 org.elvora.System1 GetSystemInfo ;;
+ "ipc inspect") exec busctl introspect org.elvora.System1 /org/elvora/System1 ;;
+ "ipc status") exec systemctl status elvora-system.service --no-pager ;;
+ "version ") echo 'Elvora OS 0.0.8-dev' ;;
+ *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.7-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.8-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -141,6 +214,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.7-dev-part7-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.8-dev-part8-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
