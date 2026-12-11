@@ -18,6 +18,10 @@ jobs:
           if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
             sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
           fi
+      - name: Compile Elvora compositor prototype
+        run: |
+          cargo test --manifest-path compositor/Cargo.toml
+          cargo build --release --manifest-path compositor/Cargo.toml --target-dir target
       - name: Build ISO
         run: |
           bash -n build/build-iso.sh
@@ -48,7 +52,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part10-AMD64
+          name: ElvoraOS-Part11-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
