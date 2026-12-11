@@ -1,0 +1,35 @@
+name: Elvora OS ISO Builder
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools
+          if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
+            sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
+          fi
+      - name: Build ISO
+        run: |
+          bash -n build/build-iso.sh
+          sudo bash build/build-iso.sh
+      - name: Verify image
+        run: |
+          cd output
+          sha256sum -c SHA256SUMS
+          xorriso -indev *.iso -report_el_torito plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElvoraOS-Part4-AMD64
+          path: output/
+          retention-days: 14
+          if-no-files-found: error
