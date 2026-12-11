@@ -16,6 +16,8 @@ CSS = """
 .dock { background: rgba(42,57,82,0.94); border: 1px solid #53627a; border-radius: 24px; padding: 8px; margin-bottom: 16px; }
 .dock button { padding: 10px; border-radius: 16px; transition: background-color 150ms ease; }
 .dock button:hover { background-color: #536b90; }
+.launcher { padding: 16px; }
+.launcher button { border-radius: 16px; padding: 12px; }
 window { background: #17243b; color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
@@ -44,7 +46,7 @@ class Shell(Gtk.Application):
         box.append(subtitle)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 23"))
+        panel.append(Gtk.Label(label="Developer Preview · Part 24"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -88,6 +90,10 @@ class Shell(Gtk.Application):
                 button.set_tooltip_text(info.get_display_name())
                 button.connect("clicked", self.launch, app, panel)
                 dock.append(button)
+            launcher = Gtk.MenuButton(icon_name="view-app-grid-symbolic")
+            launcher.set_tooltip_text("Applications")
+            launcher.set_popover(self.launcher(panel))
+            dock.prepend(launcher)
             menu = Gtk.MenuButton(icon_name="list-add-symbolic")
             menu.set_tooltip_text("Manage pinned applications")
             popover = Gtk.Popover()
@@ -123,8 +129,67 @@ class Shell(Gtk.Application):
             except OSError as exc:
                 panel.append(Gtk.Label(label=str(exc)))
             GLib.idle_add(lambda: (rebuild(), GLib.SOURCE_REMOVE)[1])
+        self.rebuild_dock = rebuild
         rebuild()
         return dock
+    def launcher(self, panel):
+        popover = Gtk.Popover()
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        layout.add_css_class("launcher")
+        search = Gtk.SearchEntry(placeholder_text="Search applications")
+        layout.append(search)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_min_content_width(480)
+        scroll.set_min_content_height(320)
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(3)
+        grid.set_max_children_per_line(5)
+        grid.set_row_spacing(8)
+        grid.set_column_spacing(8)
+        scroll.set_child(grid)
+        layout.append(scroll)
+        empty = Gtk.Label(label="No matching applications")
+        layout.append(empty)
+        def refresh(*args):
+            while grid.get_first_child():
+                grid.remove(grid.get_first_child())
+            query = search.get_text().casefold().strip()
+            count = 0
+            for info in sorted(Gio.AppInfo.get_all(), key=lambda a: a.get_display_name().casefold()):
+                app = info.get_id()
+                name = info.get_display_name()
+                if not app or not info.should_show() or query not in (name + " " + app).casefold():
+                    continue
+                button = Gtk.Button()
+                tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+                icon = info.get_icon()
+                image = Gtk.Image.new_from_gicon(icon) if icon else Gtk.Image.new_from_icon_name("application-x-executable")
+                image.set_pixel_size(48)
+                tile.append(image)
+                label = Gtk.Label(label=name)
+                label.set_max_width_chars(16)
+                label.set_wrap(True)
+                tile.append(label)
+                button.set_child(tile)
+                button.set_tooltip_text(name)
+                button.connect("clicked", activate, app)
+                grid.append(button)
+                count += 1
+            empty.set_visible(count == 0)
+        def activate(button, app):
+            self.launch(button, app, panel)
+            popover.popdown()
+        def first_result(entry):
+            child = grid.get_first_child()
+            if child:
+                child.get_child().emit("clicked")
+        search.connect("search-changed", refresh)
+        search.connect("activate", first_result)
+        popover.connect("show", lambda *_: (refresh(), search.grab_focus()))
+        popover.set_child(layout)
+        refresh()
+        return popover
     def topbar(self):
         bar = Gtk.CenterBox()
         bar.add_css_class("topbar")
