@@ -5,7 +5,16 @@ base="$(pwd)"
 work="$(mktemp -d)"
 root="$work/root"
 iso="$work/iso"
-cleanup(){ for p in dev/pts dev proc sys; do mountpoint -q "$root/$p" && umount "$root/$p" || true; done; rm -rf -- "$work"; }
+cleanup(){
+ for p in dev/pts dev proc sys; do
+  if mountpoint -q "$root/$p"; then umount "$root/$p" || return 1; fi
+ done
+ if findmnt -rn -o TARGET | grep -F "$work/" >/dev/null; then
+  echo "Refusing cleanup: mounts remain under $work" >&2
+  return 1
+ fi
+ rm -rf --one-file-system -- "$work"
+}
 trap cleanup EXIT
 mkdir -p "$root" "$iso/casper" "$iso/boot/grub" "$base/output"
 debootstrap --arch=amd64 --variant=minbase resolute "$root" https://archive.ubuntu.com/ubuntu/
@@ -20,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.9-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.9"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 9 foundation preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.10-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.10"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 10 foundation preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -71,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.9-dev"
+        return "0.0.10-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -207,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.9-dev' ;;
+ "version ") echo 'Elvora OS 0.0.10-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.9-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.10-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -222,6 +231,33 @@ chroot "$root" systemctl enable apparmor nftables zramswap
 printf 'net.ipv4.conf.all.accept_redirects = 0\nnet.ipv6.conf.all.accept_redirects = 0\nnet.ipv4.conf.all.send_redirects = 0\n' > "$root/etc/sysctl.d/90-elvora-security.conf"
 chroot "$root" apt-get clean
 rm -f "$root/usr/sbin/policy-rc.d"
+cat > "$root/etc/systemd/system/elvora-boot-check.service" <<'UNIT'
+[Unit]
+Description=Elvora boot verification
+After=elvora-system.service
+Requires=elvora-system.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/elvora-boot-check
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
+#!/bin/bash
+set -euo pipefail
+test "$(elvora version)" = "Elvora OS 0.0.10-dev"
+elvora ipc version | grep -F '0.0.10-dev'
+systemctl is-active --quiet elvora-system.service
+echo ELVORA_BOOT_OK > /dev/console
+CHECK
+chmod 0755 "$root/usr/local/bin/elvora-boot-check"
+bash -n "$root/usr/local/bin/elvora-boot-check"
+chroot "$root" systemctl enable elvora-boot-check.service
+chroot "$root" dpkg --audit > "$base/output/package-audit.txt"
+test ! -s "$base/output/package-audit.txt"
+truncate -s 0 "$root/etc/machine-id"
+rm -f "$root/var/lib/dbus/machine-id"
+ln -s /etc/machine-id "$root/var/lib/dbus/machine-id"
 kernel="$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)"
 version="${kernel##*/vmlinuz-}"
 chroot "$root" update-initramfs -u -k "$version"
@@ -232,9 +268,11 @@ for p in dev/pts dev proc sys; do umount "$root/$p"; done
 mksquashfs "$root" "$iso/casper/filesystem.squashfs" -comp zstd -noappend
 du -sx --block-size=1 "$root" | cut -f1 > "$iso/casper/filesystem.size"
 cat > "$iso/boot/grub/grub.cfg" <<'EOF'
+serial --unit=0 --speed=115200
+terminal_output console serial
 set timeout=5
 menuentry "Elvora OS - Live" {
- linux /casper/vmlinuz boot=casper username=elvora hostname=elvora noprompt ---
+ linux /casper/vmlinuz boot=casper username=elvora hostname=elvora noprompt console=tty0 console=ttyS0,115200n8 ---
  initrd /casper/initrd
 }
 menuentry "Elvora OS - Recovery (emergency shell)" {
@@ -246,6 +284,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.9-dev-part9-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.10-dev-part10-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
