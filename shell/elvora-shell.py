@@ -455,6 +455,11 @@ class Shell(Gtk.Application):
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
     def finish_test(self):
+        window = self.get_active_window()
+        if window is None or not window.get_mapped():
+            print("Elvora smoke test: window not mapped", file=sys.stderr, flush=True)
+            self.quit()
+            return GLib.SOURCE_REMOVE
         print("ELVORA_SHELL_OK", flush=True)
         self.quit()
         return GLib.SOURCE_REMOVE
@@ -468,4 +473,4 @@ class Shell(Gtk.Application):
             panel.append(Gtk.Label(label=str(exc)))
 
 if __name__ == "__main__":
-    Shell().run([sys.argv[0]])
+    sys.exit(Shell().run([sys.argv[0]]))
