@@ -43,8 +43,10 @@ jobs:
           env -u WAYLAND_DISPLAY LIBGL_ALWAYS_SOFTWARE=1 ELVORA_TEST_FRAMES=10 timeout 30 xvfb-run -a target/release/elvora-compositor --render-test
       - name: Shell GTK4 smoke test
         run: |
-          set -o pipefail
-          GDK_BACKEND=x11 GSK_RENDERER=cairo timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 shell/elvora-shell.py --smoke-test | grep -Fx ELVORA_SHELL_OK
+          set -euo pipefail
+          mkdir -p output
+          GDK_BACKEND=x11 GSK_RENDERER=cairo PYTHONUNBUFFERED=1 timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 shell/elvora-shell.py --smoke-test 2>&1 | tee output/shell-smoke.log
+          grep -Fx ELVORA_SHELL_OK output/shell-smoke.log
       - name: Build ISO
         run: |
           bash -n build/build-iso.sh
