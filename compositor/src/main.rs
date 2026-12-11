@@ -1,0 +1,23 @@
+use std::{io, os::unix::process::CommandExt, process::Command, thread, time::Duration};
+use wayland_server::{Display, ListeningSocket};
+fn server() -> Result<(), Box<dyn std::error::Error>> {
+    let mut display = Display::<()>::new()?;
+    let socket = ListeningSocket::bind_auto("elvora", 0..32)?;
+    println!("Elvora experimental Wayland socket: {:?}", socket.socket_name());
+    loop {
+        if let Some(stream) = socket.accept()? {
+            display.handle().insert_client(stream, std::sync::Arc::new(()))?;
+        }
+        display.dispatch_clients(&mut ())?;
+        display.flush_clients()?;
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    match std::env::args().nth(1).as_deref() {
+        Some("--version") => { println!("Elvora compositor 0.0.11-dev"); Ok(()) }
+        Some("--preview") => Err(Command::new("weston").arg("--socket=elvora-preview").exec().into()),
+        Some("--server") => server(),
+        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "Use --server (protocol prototype), --preview (Weston), or --version").into()),
+    }
+}
