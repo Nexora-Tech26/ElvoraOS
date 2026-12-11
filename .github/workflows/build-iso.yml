@@ -14,7 +14,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf
           if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
             sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
           fi
@@ -27,9 +27,28 @@ jobs:
           cd output
           sha256sum -c SHA256SUMS
           xorriso -indev *.iso -report_el_torito plain
+      - name: Boot smoke test (UEFI)
+        run: |
+          set +e
+          timeout 300 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -bios /usr/share/OVMF/OVMF_CODE_4M.fd -cdrom output/*.iso -boot d -display none -serial file:output/boot-test-amd64.log -monitor none -no-reboot &
+          pid=$!
+          for i in $(seq 1 150); do
+            if grep -q '^ELVORA_BOOT_OK' output/boot-test-amd64.log 2>/dev/null; then
+              kill "$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+              exit 0
+            fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 2
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          tail -n 100 output/boot-test-amd64.log
+          exit 1
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: ElvoraOS-Part9-AMD64
+          name: ElvoraOS-Part10-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: error
