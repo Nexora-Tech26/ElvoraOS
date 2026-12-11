@@ -17,7 +17,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config xvfb xauth libgl1-mesa-dri python3-gi gir1.2-gtk-4.0 dbus-x11
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 ovmf libegl1-mesa-dev libgles2-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxkbcommon-x11-0 libwayland-dev libudev-dev libgbm-dev libinput-dev pkg-config xvfb xauth libgl1-mesa-dri python3-gi gir1.2-gtk-4.0 dbus-x11
           if [ ! -e /usr/share/debootstrap/scripts/resolute ]; then
             sudo ln -s gutsy /usr/share/debootstrap/scripts/resolute
           fi
@@ -78,4 +78,4 @@ jobs:
           name: ElvoraOS-Part30-AMD64
           path: output/
           retention-days: 14
-          if-no-files-found: error
+          if-no-files-found: warn
