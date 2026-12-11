@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.29-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.29"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 29 foundation preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.30-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.30"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 30 foundation preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.29-dev"
+        return "0.0.30-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.29-dev' ;;
+ "version ") echo 'Elvora OS 0.0.30-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.29-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.30-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -241,11 +241,42 @@ font-name=Sans 12
 clock-format=%a, %d %b  %H:%M
 indicators=~host;~spacer;~clock;~session;~power
 GREETER
-install -d "$root/usr/share/wayland-sessions"
+install -d "$root/usr/share/wayland-sessions" "$root/etc/systemd/system/getty@tty1.service.d"
+cat > "$root/usr/local/bin/elvora-live-session" <<'SESSION'
+#!/bin/bash
+set -euo pipefail
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Elvora GDK_BACKEND=wayland
+export WAYLAND_DISPLAY=elvora-live
+: "${XDG_RUNTIME_DIR:?PAM runtime directory required}"
+weston --socket="$WAYLAND_DISPLAY" --shell=kiosk-shell.so --log="$XDG_RUNTIME_DIR/elvora-weston.log" &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+for i in $(seq 1 100); do
+    [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break
+    kill -0 "$pid" || exit 1
+    sleep 0.1
+done
+test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+dbus-run-session -- /usr/local/bin/elvora-shell
+SESSION
+chmod 0755 "$root/usr/local/bin/elvora-live-session"
+bash -n "$root/usr/local/bin/elvora-live-session"
+cat > "$root/etc/systemd/system/getty@tty1.service.d/60-elvora-live.conf" <<'GETTY'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin elvora --noclear %I $TERM
+GETTY
+cat > "$root/etc/skel/.bash_profile" <<'PROFILE'
+if [ "$(tty)" = /dev/tty1 ] && grep -qw boot=casper /proc/cmdline && ! grep -qw nomodeset /proc/cmdline; then
+    /usr/local/bin/elvora-live-session || echo "Elvora graphical session failed; use the console for diagnostics."
+fi
+PROFILE
+chroot "$root" systemctl set-default multi-user.target
+chroot "$root" systemctl disable lightdm.service || true
 cat > "$root/usr/share/wayland-sessions/elvora-preview.desktop" <<'DESKTOP'
 [Desktop Entry]
 Name=Elvora Preview (Weston backend)
-Exec=/usr/local/bin/elvora-compositor --preview
+Exec=/usr/local/bin/elvora-live-session
 Type=Application
 DESKTOP
 chroot "$root" /usr/local/bin/elvora-compositor --version
@@ -272,8 +303,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.29-dev"
-elvora ipc version | grep -F '0.0.29-dev'
+test "$(elvora version)" = "Elvora OS 0.0.30-dev"
+elvora ipc version | grep -F '0.0.30-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -311,6 +342,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.29-dev-part29-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.30-dev-part30-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
