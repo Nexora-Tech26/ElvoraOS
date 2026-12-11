@@ -7,6 +7,8 @@ use smithay::utils::Transform;
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut backend, mut events) = winit::init::<smithay::backend::renderer::gles::GlesRenderer>()?;
     let mut running = true;
+    let mut frames = 0u32;
+    let limit = std::env::var("ELVORA_TEST_FRAMES").ok().and_then(|v| v.parse::<u32>().ok()).filter(|v| *v > 0);
     while running {
         events.dispatch_new_events(|event| {
             if matches!(event, WinitEvent::CloseRequested) {
@@ -24,6 +26,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let _ = frame.finish()?;
         }
         backend.submit(Some(&damage))?;
+        frames = frames.saturating_add(1);
+        if limit.is_some_and(|n| frames >= n) { println!("Elvora renderer submitted {frames} frames"); return Ok(()); }
         std::thread::sleep(std::time::Duration::from_millis(16));
     }
     Ok(())
