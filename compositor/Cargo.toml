@@ -1,8 +1,10 @@
 [package]
 name = "elvora-compositor"
-version = "0.0.19"
+version = "0.0.20"
 edition = "2021"
 
 [dependencies]
 wayland-server = "0.31"
 smithay = { version = "0.7", default-features = false, features = ["backend_winit", "renderer_gl"] }
+
+wayland-client = "0.31"
