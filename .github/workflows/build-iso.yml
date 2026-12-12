@@ -61,21 +61,24 @@ jobs:
           set -euo pipefail
           firmware=""
           for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd /usr/share/qemu/OVMF.fd; do
-            if [ -r "$candidate" ]; then
+            if [ -f "$candidate" ] && [ -r "$candidate" ] && [ "$(stat -Lc '%s' "$candidate")" -ge 1048576 ]; then
               firmware="$candidate"
               break
             fi
           done
           if [ -z "$firmware" ]; then
-            echo "ERROR: OVMF firmware missing"
+            echo "ERROR: no valid OVMF firmware with at least 1 MiB"
+            ls -lL /usr/share/OVMF/ /usr/share/ovmf/ 2>/dev/null || true
             dpkg -L ovmf
             exit 1
           fi
-          echo "Using OVMF firmware: $firmware"
+          echo "Using OVMF firmware: $firmware ($(stat -Lc '%s' "$firmware") bytes)"
+          mkdir -p output
           : > output/boot-test-amd64.log
           : > output/qemu-stderr.log
           timeout 300 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 \
-            -bios "$firmware" -cdrom output/*.iso -boot d -device virtio-vga \
+            -drive if=pflash,format=raw,readonly=on,file="$firmware" \
+            -cdrom output/*.iso -boot d -device virtio-vga \
             -display none -serial file:output/boot-test-amd64.log \
             -monitor none -no-reboot > output/qemu-stderr.log 2>&1 &
           pid=$!
@@ -90,7 +93,9 @@ jobs:
           done
           kill "$pid" 2>/dev/null || true
           wait "$pid" 2>/dev/null || true
+          echo "QEMU diagnostics:"
           cat output/qemu-stderr.log
+          echo "Guest serial output:"
           tail -n 100 output/boot-test-amd64.log
           exit 1
       - uses: actions/upload-artifact@v4
