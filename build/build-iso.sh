@@ -24,7 +24,7 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols weston xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice lightdm lightdm-gtk-greeter xfce4-screensaver sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols weston xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice lightdm lightdm-gtk-greeter xfce4-screensaver sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
@@ -231,6 +231,37 @@ chroot "$root" systemctl enable apparmor nftables zramswap
 printf 'net.ipv4.conf.all.accept_redirects = 0\nnet.ipv6.conf.all.accept_redirects = 0\nnet.ipv4.conf.all.send_redirects = 0\n' > "$root/etc/sysctl.d/90-elvora-security.conf"
 install -m 0755 "$base/shell/elvora-shell.py" "$root/usr/local/bin/elvora-shell"
 chroot "$root" python3 -m py_compile /usr/local/bin/elvora-shell
+# Apply shared Edge styling to GTK4 applications for newly created users.
+install -d "$root/etc/skel/.config/gtk-4.0"
+cat > "$root/etc/skel/.config/gtk-4.0/gtk.css" <<'EDGE_THEME'
+/* Elvora Edge: sharp 45-degree opposing corners. */
+button, entry, spinbutton, dropdown > button, menubutton > button, searchentry,
+headerbar, .titlebar, frame > border, list, row, scale trough, scale highlight,
+switch, switch slider, check, radio, progressbar trough, progressbar progress,
+popover > contents, dialog, window, .card {
+  border-radius: 0;
+}
+button, entry, dropdown > button, menubutton > button, searchentry {
+  background-color: transparent;
+  background-image: linear-gradient(45deg, transparent 4px, #293d59 4px), linear-gradient(225deg, transparent 4px, #293d59 4px);
+  background-size: 50% 100%, 50% 100%;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  color: #f2f5ff;
+}
+button:hover, button:checked, button.suggested-action {
+  background-image: linear-gradient(45deg, transparent 4px, #456da7 4px), linear-gradient(225deg, transparent 4px, #456da7 4px);
+}
+button:active {
+  background-image: linear-gradient(45deg, transparent 4px, #34547e 4px), linear-gradient(225deg, transparent 4px, #34547e 4px);
+}
+button:disabled { opacity: 0.5; }
+button:focus-visible, entry:focus-within { outline: 2px solid #8ebaff; outline-offset: -3px; }
+headerbar, .titlebar { background-color: #22324b; color: #f2f5ff; }
+EDGE_THEME
+
 install -m 0755 "$base/target/release/elvora-compositor" "$root/usr/local/bin/elvora-compositor"
 install -d "$root/etc/lightdm/lightdm-gtk-greeter.conf.d"
 cat > "$root/etc/lightdm/lightdm-gtk-greeter.conf.d/60-elvora.conf" <<'GREETER'
