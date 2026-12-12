@@ -24,13 +24,13 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols weston libseat1 xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice lightdm lightdm-gtk-greeter xfce4-screensaver sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center gnome-shell-extension-dashtodock dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.30-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.30"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 30 foundation preview' > "$root/etc/issue"
+echo 'Welcome to Elvora OS - Part 30 GNOME Edge preview' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -263,72 +263,60 @@ headerbar, .titlebar { background-color: #22324b; color: #f2f5ff; }
 EDGE_THEME
 
 install -m 0755 "$base/target/release/elvora-compositor" "$root/usr/local/bin/elvora-compositor"
-install -d "$root/etc/lightdm/lightdm-gtk-greeter.conf.d"
-cat > "$root/etc/lightdm/lightdm-gtk-greeter.conf.d/60-elvora.conf" <<'GREETER'
-[greeter]
-background=#17243b
-theme-name=Adwaita-dark
-font-name=Sans 12
-clock-format=%a, %d %b  %H:%M
-indicators=~host;~spacer;~clock;~session;~power
-GREETER
-install -d "$root/usr/share/wayland-sessions" "$root/etc/systemd/system/getty@tty1.service.d"
-cat > "$root/usr/local/bin/elvora-live-session" <<'SESSION'
-#!/bin/bash
-set -euo pipefail
-export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Elvora GDK_BACKEND=wayland
-export WAYLAND_DISPLAY=elvora-live
-: "${XDG_RUNTIME_DIR:?PAM runtime directory required}"
-unset DISPLAY
-export LIBSEAT_BACKEND=logind
-log="$XDG_RUNTIME_DIR/elvora-weston.log"
-pid=""
-cleanup() {
-    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
-}
-trap cleanup EXIT
-for mode in default software; do
-    args=(--backend=drm-backend.so --socket="$WAYLAND_DISPLAY" --shell=kiosk-shell.so)
-    if [ "$mode" = software ]; then
-        if weston --help 2>&1 | grep -q -- '--renderer'; then args+=(--renderer=pixman); else args+=(--use-pixman); fi
-    fi
-    weston "${args[@]}" --log="$log.$mode" &
-    pid=$!
-    for i in $(seq 1 150); do
-        kill -0 "$pid" 2>/dev/null || break
-        if [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
-            dbus-run-session -- /usr/local/bin/elvora-shell
-            exit $?
-        fi
-        sleep 0.1
-    done
-    cleanup
-    pid=""
-    cat "$log.$mode" >&2 || true
-done
-echo "Weston DRM startup failed; logs: $log.*" >&2
-exit 1
-SESSION
-chmod 0755 "$root/usr/local/bin/elvora-live-session"
-bash -n "$root/usr/local/bin/elvora-live-session"
-cat > "$root/etc/systemd/system/getty@tty1.service.d/60-elvora-live.conf" <<'GETTY'
-[Service]
-ExecStart=
-ExecStart=-/sbin/agetty --autologin elvora --noclear %I $TERM
-GETTY
-cat > "$root/etc/skel/.bash_profile" <<'PROFILE'
-if [ "$(tty)" = /dev/tty1 ] && grep -qw boot=casper /proc/cmdline && ! grep -qw nomodeset /proc/cmdline; then
-    /usr/local/bin/elvora-live-session || echo "Elvora graphical session failed; use the console for diagnostics."
-fi
+# GNOME is the production desktop; the experimental compositor is retained only for development.
+install -d "$root/etc/gdm3" "$root/etc/dconf/profile" "$root/etc/dconf/db/local.d" "$root/usr/share/backgrounds/elvora"
+cat > "$root/etc/gdm3/custom.conf" <<'GDM'
+[daemon]
+AutomaticLoginEnable=true
+AutomaticLogin=elvora
+[security]
+[xdmcp]
+[chooser]
+[debug]
+GDM
+cat > "$root/etc/dconf/profile/user" <<'PROFILE'
+user-db:user
+system-db:local
 PROFILE
-chroot "$root" systemctl set-default multi-user.target
-chroot "$root" systemctl disable lightdm.service || true
-cat > "$root/usr/share/wayland-sessions/elvora-preview.desktop" <<'DESKTOP'
-[Desktop Entry]
-Name=Elvora Preview (Weston backend)
-Exec=/usr/local/bin/elvora-live-session
-Type=Application
-DESKTOP
+cat > "$root/etc/dconf/db/local.d/00-elvora" <<'DCONF'
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='Adwaita-dark'
+icon-theme='Elvora-Edge'
+[org/gnome/shell]
+enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+extend-height=false
+dash-max-icon-size=48
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/elvora/edge.svg'
+picture-uri-dark='file:///usr/share/backgrounds/elvora/edge.svg'
+DCONF
+cat > "$root/usr/share/backgrounds/elvora/edge.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#101d36"/><stop offset="1" stop-color="#8399bd"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><path d="M0 800L950 0H1450L250 1080H0Z" fill="#ffffff" opacity=".09"/><path d="M700 1080L1920 80V480L1250 1080Z" fill="#0c1932" opacity=".25"/></svg>
+SVG
+install -d "$root/usr/share/icons/Elvora-Edge/scalable/apps"
+cat > "$root/usr/share/icons/Elvora-Edge/index.theme" <<'ICONS'
+[Icon Theme]
+Name=Elvora Edge
+Inherits=Adwaita,hicolor
+Directories=scalable/apps
+[scalable/apps]
+Size=64
+Type=Scalable
+MinSize=16
+MaxSize=512
+Context=Applications
+ICONS
+for spec in 'org.gnome.Nautilus:#438bd1:M15 22H28L34 28H49V47H15Z' 'org.gnome.Console:#344760:M16 21L27 32L16 43M31 43H48' 'org.gnome.Settings:#697e9d:M16 24H48M16 40H48M24 19V29M40 35V45' 'org.gnome.Software:#5269df:M17 25H47V48H17ZM25 25V20Q32 10 39 20V25'; do
+    IFS=: read -r name color glyph <<< "$spec"
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3" stroke-linejoin="miter"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
+done
+chroot "$root" dconf update
+chroot "$root" systemctl enable gdm3.service
+chroot "$root" systemctl set-default graphical.target
 chroot "$root" /usr/local/bin/elvora-compositor --version
 chroot "$root" /usr/local/bin/elvora-compositor --self-test
 chroot "$root" /usr/local/bin/elvora-compositor --window-test
@@ -337,6 +325,7 @@ chroot "$root" /usr/local/bin/elvora-compositor --display-test
 chroot "$root" /usr/local/bin/elvora-compositor --gpu-test
 chroot "$root" /usr/local/bin/elvora-compositor --gesture-test
 chroot "$root" /usr/local/bin/elvora-compositor --xwayland-probe
+chroot "$root" dpkg-query -W gdm3 gnome-shell gnome-session
 chroot "$root" apt-get clean
 rm -f "$root/usr/sbin/policy-rc.d"
 cat > "$root/etc/systemd/system/elvora-boot-check.service" <<'UNIT'
