@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p output
-          GDK_BACKEND=x11 GSK_RENDERER=cairo PYTHONUNBUFFERED=1 timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 shell/elvora-shell.py --smoke-test 2>&1 | tee output/shell-smoke.log
+          GTK_A11Y=none LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11 GSK_RENDERER=cairo PYTHONUNBUFFERED=1 timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 shell/elvora-shell.py --smoke-test 2>&1 | tee output/shell-smoke.log
           grep -Fx ELVORA_SHELL_OK output/shell-smoke.log
       - name: Build ISO
         run: |
