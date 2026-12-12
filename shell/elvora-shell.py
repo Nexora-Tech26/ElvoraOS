@@ -33,6 +33,13 @@ class Shell(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="org.elvora.Shell")
     def do_activate(self):
+        try:
+            self.build_window()
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            self.quit()
+    def build_window(self):
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS.encode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -92,6 +99,12 @@ class Shell(Gtk.Application):
             GLib.timeout_add(1000, self.report_desktop_ready)
         if "--smoke-test" in sys.argv:
             GLib.timeout_add(800, self.finish_test)
+    @staticmethod
+    def desktop_info(app):
+        try:
+            return Gio.DesktopAppInfo.new(app)
+        except TypeError:
+            return None
     def dock(self, panel):
         dock = Gtk.Box(spacing=8)
         dock.set_halign(Gtk.Align.CENTER)
@@ -107,7 +120,7 @@ class Shell(Gtk.Application):
             while dock.get_first_child():
                 dock.remove(dock.get_first_child())
             for app in self.pins:
-                info = Gio.DesktopAppInfo.new(app)
+                info = self.desktop_info(app)
                 if info is None:
                     continue
                 button = Gtk.Button()
@@ -465,7 +478,7 @@ class Shell(Gtk.Application):
         return GLib.SOURCE_REMOVE
     def launch(self, button, app, panel):
         try:
-            info = Gio.DesktopAppInfo.new(app)
+            info = self.desktop_info(app)
             if info is None:
                 raise RuntimeError("Application is not installed")
             info.launch([], None)
