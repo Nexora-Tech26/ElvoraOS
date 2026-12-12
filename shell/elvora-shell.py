@@ -10,24 +10,52 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib, Gdk
 
+# Edge surfaces use Cairo polygons, supported by GTK 4.0+.
+def edge_surface(child, cut=14):
+    overlay = Gtk.Overlay()
+    canvas = Gtk.DrawingArea()
+    def draw(area, cr, width, height):
+        c = min(cut, width / 2, height / 2)
+        cr.move_to(0.5, 0.5)
+        cr.line_to(width-c, 0.5)
+        cr.line_to(width-0.5, c)
+        cr.line_to(width-0.5, height-0.5)
+        cr.line_to(c, height-0.5)
+        cr.line_to(0.5, height-c)
+        cr.close_path()
+        cr.set_source_rgba(0.08, 0.13, 0.23, 0.91)
+        cr.fill_preserve()
+        cr.set_source_rgba(0.65, 0.76, 0.94, 0.35)
+        cr.set_line_width(1)
+        cr.stroke()
+    canvas.set_draw_func(draw)
+    canvas.set_can_target(False)
+    overlay.set_child(canvas)
+    overlay.add_overlay(child)
+    overlay.set_measure_overlay(child, True)
+    return overlay
+
+
 CSS = """
-.topbar { background: #22324b; padding: 6px 16px; }
+popover > contents { background: transparent; box-shadow: none; border: none; padding: 0; }
+
+.topbar { background: transparent; padding: 6px 20px; }
 .topbar button { padding: 5px 10px; }
-.dock { background: rgba(42,57,82,0.94); border: 1px solid #53627a; border-radius: 24px; padding: 8px; margin-bottom: 16px; }
-.dock button { padding: 10px; border-radius: 16px; transition: background-color 150ms ease; }
+.dock { background: transparent; padding: 8px 18px; }
+.dock button { padding: 10px; border-radius: 4px; transition: background-color 150ms ease; }
 .dock button:hover { background-color: #536b90; }
 .launcher { padding: 16px; }
-.launcher button { border-radius: 16px; padding: 12px; }
+.launcher button { border-radius: 4px; padding: 12px; }
 .quick-settings { padding: 18px; }
-.quick-settings button { border-radius: 12px; }
+.quick-settings button { border-radius: 4px; }
 .elvora-header { background: #22324b; padding: 4px 12px; }
 .elvora-header button { border-radius: 100px; padding: 5px; min-width: 24px; min-height: 24px; }
-window { background: #17243b; color: #f2f5ff; }
+window { background: linear-gradient(145deg, #101d36, #36517d, #8399bd); color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
 .subtitle { font-size: 16px; color: #b7c8e3; }
-.panel { background: #263650; border-radius: 24px; padding: 24px; }
-button { border-radius: 14px; padding: 12px; }
+.panel { background: #263650; border-radius: 0; padding: 24px; }
+button { border-radius: 4px; padding: 12px; }
 """
 class Shell(Gtk.Application):
     def __init__(self):
@@ -78,7 +106,7 @@ class Shell(Gtk.Application):
         box.append(self.space_label)
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         panel.add_css_class("panel")
-        panel.append(Gtk.Label(label="Developer Preview · Part 30"))
+        panel.append(Gtk.Label(label="Developer Preview · Edge Design Hotfix"))
         for label, app in [("Files", "org.gnome.Nautilus.desktop"), ("Terminal", "org.gnome.Console.desktop")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.launch, app, panel)
@@ -88,10 +116,17 @@ class Shell(Gtk.Application):
         panel.append(close)
         box.append(panel)
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        layout.append(self.topbar())
+        top = edge_surface(self.topbar())
+        top.set_margin_start(12)
+        top.set_margin_end(12)
+        top.set_margin_top(10)
+        layout.append(top)
         box.set_vexpand(True)
         layout.append(box)
-        layout.append(self.dock(panel))
+        dock = edge_surface(self.dock(panel))
+        dock.set_halign(Gtk.Align.CENTER)
+        dock.set_margin_bottom(16)
+        layout.append(dock)
         window.set_child(layout)
         window.present()
         if os.environ.get('WAYLAND_DISPLAY') == 'elvora-live':
@@ -228,7 +263,7 @@ class Shell(Gtk.Application):
         search.connect("search-changed", refresh)
         search.connect("activate", first_result)
         popover.connect("show", lambda *_: (refresh(), search.grab_focus()))
-        popover.set_child(layout)
+        popover.set_child(edge_surface(layout))
         refresh()
         return popover
     def lock_session(self, button):
@@ -284,7 +319,7 @@ class Shell(Gtk.Application):
         button.connect("clicked", add)
         layout.append(button)
         layout.append(Gtk.Label(label="Window previews require compositor integration"))
-        popover.set_child(layout)
+        popover.set_child(edge_surface(layout))
         refresh()
         return popover
     def topbar(self):
@@ -362,7 +397,7 @@ class Shell(Gtk.Application):
         button.connect("clicked", clear)
         layout.append(button)
         popover.connect("show", refresh)
-        popover.set_child(layout)
+        popover.set_child(edge_surface(layout))
         refresh()
         return popover
     def control_center(self):
@@ -423,7 +458,7 @@ class Shell(Gtk.Application):
             profiles.append(button)
         layout.append(profiles)
         layout.append(feedback)
-        popover.set_child(layout)
+        popover.set_child(edge_surface(layout))
         return popover
     def refresh_clock(self):
         self.clock.set_text(datetime.datetime.now().strftime("%a, %d %b  %H:%M"))
