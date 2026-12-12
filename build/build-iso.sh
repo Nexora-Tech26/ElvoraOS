@@ -24,7 +24,7 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols weston xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice lightdm lightdm-gtk-greeter xfce4-screensaver sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols weston libseat1 xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice lightdm lightdm-gtk-greeter xfce4-screensaver sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
@@ -279,16 +279,35 @@ set -euo pipefail
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Elvora GDK_BACKEND=wayland
 export WAYLAND_DISPLAY=elvora-live
 : "${XDG_RUNTIME_DIR:?PAM runtime directory required}"
-weston --socket="$WAYLAND_DISPLAY" --shell=kiosk-shell.so --log="$XDG_RUNTIME_DIR/elvora-weston.log" &
-pid=$!
-trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-for i in $(seq 1 100); do
-    [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break
-    kill -0 "$pid" || exit 1
-    sleep 0.1
+unset DISPLAY
+export LIBSEAT_BACKEND=logind
+log="$XDG_RUNTIME_DIR/elvora-weston.log"
+pid=""
+cleanup() {
+    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+for mode in default software; do
+    args=(--backend=drm-backend.so --socket="$WAYLAND_DISPLAY" --shell=kiosk-shell.so)
+    if [ "$mode" = software ]; then
+        if weston --help 2>&1 | grep -q -- '--renderer'; then args+=(--renderer=pixman); else args+=(--use-pixman); fi
+    fi
+    weston "${args[@]}" --log="$log.$mode" &
+    pid=$!
+    for i in $(seq 1 150); do
+        kill -0 "$pid" 2>/dev/null || break
+        if [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
+            dbus-run-session -- /usr/local/bin/elvora-shell
+            exit $?
+        fi
+        sleep 0.1
+    done
+    cleanup
+    pid=""
+    cat "$log.$mode" >&2 || true
 done
-test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-dbus-run-session -- /usr/local/bin/elvora-shell
+echo "Weston DRM startup failed; logs: $log.*" >&2
+exit 1
 SESSION
 chmod 0755 "$root/usr/local/bin/elvora-live-session"
 bash -n "$root/usr/local/bin/elvora-live-session"
