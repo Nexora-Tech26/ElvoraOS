@@ -58,7 +58,44 @@ jobs:
           xorriso -indev *.iso -report_el_torito plain
       - name: Boot smoke test (UEFI)
         run: |
-          set +e
+          set -euo pipefail
+          firmware=""
+          for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd /usr/share/qemu/OVMF.fd; do
+            if [ -r "$candidate" ]; then firmware="$candidate"; break; fi
+          done
+          if [ -z "$firmware" ]; then
+            firmware="$(dpkg -L ovmf | grep -E '/OVMF_CODE(_4M)?\.fd$|/OVMF\.fd-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -bios "$firmware" -cdrom output/*.iso -boot d -device virtio-vga -display none -serial file:output/boot-test-amd64.log -monitor none -no-reboot > output/qemu-stderr.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 150); do
+            if grep -q 'ELVORA_BOOT_OK' output/boot-test-amd64.log 2>/dev/null; then
+              kill "$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+              exit 0
+            fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 2
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          cat output/qemu-stderr.log
+          tail -n 100 output/boot-test-amd64.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ElvoraOS-Part30-AMD64
+          path: output/
+          retention-days: 14
+          if-no-files-found: warn
+ | while read -r candidate; do if [ -r "$candidate" ]; then printf '%s\n' "$candidate"; fi; done | sed -n '1p' || true)"
+          fi
+          if [ -z "$firmware" ]; then
+            echo "No readable OVMF firmware found"
+            dpkg -L ovmf
+            exit 1
+          fi
+          echo "Using UEFI firmware: $firmware"
+          : > output/boot-test-amd64.log
           timeout 300 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -bios /usr/share/OVMF/OVMF_CODE_4M.fd -cdrom output/*.iso -boot d -device virtio-vga -display none -serial file:output/boot-test-amd64.log -monitor none -no-reboot &
           pid=$!
           for i in $(seq 1 150); do
