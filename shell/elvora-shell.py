@@ -9,6 +9,8 @@ import concurrent.futures
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib, Gdk
+import cairo
+gi.require_foreign("cairo")
 
 # Edge surfaces use Cairo polygons, supported by GTK 4.0+.
 def edge_surface(child, cut=14):
@@ -42,21 +44,23 @@ popover > contents { background: transparent; box-shadow: none; border: none; pa
 .topbar { background: transparent; padding: 6px 20px; }
 .topbar button { padding: 5px 10px; }
 .dock { background: transparent; padding: 8px 18px; }
-.dock button { padding: 10px; border-radius: 4px; transition: background-color 150ms ease; }
+.dock button { padding: 10px; border-radius: 0; transition: background-color 150ms ease; }
 .dock button:hover { background-color: #536b90; }
 .launcher { padding: 16px; }
-.launcher button { border-radius: 4px; padding: 12px; }
+.launcher button { border-radius: 0; padding: 12px; }
 .quick-settings { padding: 18px; }
-.quick-settings button { border-radius: 4px; }
+.quick-settings button { border-radius: 0; }
 .elvora-header { background: #22324b; padding: 4px 12px; }
-.elvora-header button { border-radius: 100px; padding: 5px; min-width: 24px; min-height: 24px; }
+.elvora-header button { border-radius: 0; padding: 5px; min-width: 24px; min-height: 24px; }
 window { background: linear-gradient(145deg, #101d36, #36517d, #8399bd); color: #f2f5ff; }
 .desktop { padding: 48px; }
 .brand { font-size: 44px; font-weight: 700; }
 .subtitle { font-size: 16px; color: #b7c8e3; }
-.panel { background: #263650; border-radius: 0; padding: 24px; }
-button { border-radius: 4px; padding: 12px; }
+.panel { background: transparent; border-radius: 0; padding: 24px; }
+button { border-radius: 0; padding: 12px; }
 """
+EDGE_CSS = "/* Elvora Edge: sharp 45-degree opposing corners. */\nbutton, entry, spinbutton, dropdown > button, menubutton > button, searchentry,\nheaderbar, .titlebar, frame > border, list, row, scale trough, scale highlight,\nswitch, switch slider, check, radio, progressbar trough, progressbar progress,\npopover > contents, dialog, window, .card {\n  border-radius: 0;\n}\nbutton, entry, dropdown > button, menubutton > button, searchentry {\n  background-color: transparent;\n  background-image: linear-gradient(45deg, transparent 4px, #293d59 4px), linear-gradient(225deg, transparent 4px, #293d59 4px);\n  background-size: 50% 100%, 50% 100%;\n  background-position: left center, right center;\n  background-repeat: no-repeat;\n  border-color: transparent;\n  box-shadow: none;\n  color: #f2f5ff;\n}\nbutton:hover, button:checked, button.suggested-action {\n  background-image: linear-gradient(45deg, transparent 4px, #456da7 4px), linear-gradient(225deg, transparent 4px, #456da7 4px);\n}\nbutton:active {\n  background-image: linear-gradient(45deg, transparent 4px, #34547e 4px), linear-gradient(225deg, transparent 4px, #34547e 4px);\n}\nbutton:disabled { opacity: 0.5; }\nbutton:focus-visible, entry:focus-within { outline: 2px solid #8ebaff; outline-offset: -3px; }\nheaderbar, .titlebar { background-color: #22324b; color: #f2f5ff; }\n"
+
 class Shell(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="org.elvora.Shell")
@@ -69,7 +73,7 @@ class Shell(Gtk.Application):
             self.quit()
     def build_window(self):
         provider = Gtk.CssProvider()
-        provider.load_from_data(CSS.encode())
+        provider.load_from_data((CSS + EDGE_CSS).encode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         window = Gtk.ApplicationWindow(application=self, title="Elvora Shell")
         window.set_default_size(1100, 700)
@@ -114,7 +118,7 @@ class Shell(Gtk.Application):
         close = Gtk.Button(label="Exit preview")
         close.connect("clicked", lambda *_: window.close())
         panel.append(close)
-        box.append(panel)
+        box.append(edge_surface(panel, 16))
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         top = edge_surface(self.topbar())
         top.set_margin_start(12)
@@ -186,7 +190,7 @@ class Shell(Gtk.Application):
                 check.set_active(app in self.pins)
                 check.connect("toggled", toggle, app)
                 choices.append(check)
-            popover.set_child(scroll)
+            popover.set_child(edge_surface(scroll))
             menu.set_popover(popover)
             dock.append(menu)
         def toggle(check, app):
