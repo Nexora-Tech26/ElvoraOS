@@ -231,37 +231,27 @@ chroot "$root" systemctl enable apparmor nftables zramswap
 printf 'net.ipv4.conf.all.accept_redirects = 0\nnet.ipv6.conf.all.accept_redirects = 0\nnet.ipv4.conf.all.send_redirects = 0\n' > "$root/etc/sysctl.d/90-elvora-security.conf"
 install -m 0755 "$base/shell/elvora-shell.py" "$root/usr/local/bin/elvora-shell"
 chroot "$root" python3 -m py_compile /usr/local/bin/elvora-shell
-# Apply shared Edge styling to GTK4 applications for newly created users.
-install -d "$root/etc/skel/.config/gtk-4.0"
-cat > "$root/etc/skel/.config/gtk-4.0/gtk.css" <<'EDGE_THEME'
-/* Elvora Edge: sharp 45-degree opposing corners. */
-button, entry, spinbutton, dropdown > button, menubutton > button, searchentry,
-headerbar, .titlebar, frame > border, list, row, scale trough, scale highlight,
-switch, switch slider, check, radio, progressbar trough, progressbar progress,
-popover > contents, dialog, window, .card {
-  border-radius: 0;
+# Shared GTK overrides, retaining upstream theme colors for light/dark.
+install -d "$root/etc/skel/.config/gtk-4.0" "$root/etc/skel/.config/gtk-3.0" "$root/usr/share/elvora"
+cat > "$root/usr/share/elvora/edge-gtk.css" <<'EDGE_THEME'
+* { border-radius: 0; }
+button, entry, searchentry, spinbutton, dropdown > button {
+ background-color: transparent;
+ background-image: linear-gradient(45deg, transparent 4px, alpha(currentColor,0.10) 4px), linear-gradient(225deg, transparent 4px, alpha(currentColor,0.10) 4px);
+ background-size: 50% 100%, 50% 100%;
+ background-position: left center, right center;
+ background-repeat: no-repeat;
+ border-color: transparent;
+ box-shadow: none;
 }
-button, entry, dropdown > button, menubutton > button, searchentry {
-  background-color: transparent;
-  background-image: linear-gradient(45deg, transparent 4px, #293d59 4px), linear-gradient(225deg, transparent 4px, #293d59 4px);
-  background-size: 50% 100%, 50% 100%;
-  background-position: left center, right center;
-  background-repeat: no-repeat;
-  border-color: transparent;
-  box-shadow: none;
-  color: #f2f5ff;
-}
-button:hover, button:checked, button.suggested-action {
-  background-image: linear-gradient(45deg, transparent 4px, #456da7 4px), linear-gradient(225deg, transparent 4px, #456da7 4px);
-}
-button:active {
-  background-image: linear-gradient(45deg, transparent 4px, #34547e 4px), linear-gradient(225deg, transparent 4px, #34547e 4px);
-}
-button:disabled { opacity: 0.5; }
-button:focus-visible, entry:focus-within { outline: 2px solid #8ebaff; outline-offset: -3px; }
-headerbar, .titlebar { background-color: #22324b; color: #f2f5ff; }
+button:hover, button:checked { background-color: alpha(currentColor,0.12); }
+button:focus-visible, entry:focus-within { outline: 2px solid #5685f5; outline-offset: -2px; }
+headerbar, .titlebar, .sidebar, .card, popover > contents, dialog, window, switch, scale trough, scale highlight, progressbar trough, progressbar progress { border-radius: 0; }
 EDGE_THEME
-
+cp "$root/usr/share/elvora/edge-gtk.css" "$root/etc/skel/.config/gtk-4.0/gtk.css"
+cp "$root/usr/share/elvora/edge-gtk.css" "$root/etc/skel/.config/gtk-3.0/gtk.css"
+# GTK3 does not support GTK4 focus-visible/focus-within selectors.
+sed -i 's/:focus-visible/:focus/g;s/:focus-within/:focus/g' "$root/etc/skel/.config/gtk-3.0/gtk.css"
 install -m 0755 "$base/target/release/elvora-compositor" "$root/usr/local/bin/elvora-compositor"
 # GNOME is the production desktop; the experimental compositor is retained only for development.
 install -d "$root/etc/gdm3" "$root/etc/dconf/profile" "$root/etc/dconf/db/local.d" "$root/usr/share/backgrounds/elvora"
@@ -284,7 +274,7 @@ color-scheme='prefer-dark'
 gtk-theme='Adwaita-dark'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
-enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com','elvora-edge@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
@@ -313,6 +303,29 @@ ICONS
 for spec in 'org.gnome.Nautilus:#438bd1:M15 22H28L34 28H49V47H15Z' 'org.gnome.Console:#344760:M16 21L27 32L16 43M31 43H48' 'org.gnome.Settings:#697e9d:M16 24H48M16 40H48M24 19V29M40 35V45' 'org.gnome.Software:#5269df:M17 25H47V48H17ZM25 25V20Q32 10 39 20V25'; do
     IFS=: read -r name color glyph <<< "$spec"
     printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3" stroke-linejoin="miter"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
+done
+# GNOME Shell extension uses the native stylesheet loader.
+ext="$root/usr/share/gnome-shell/extensions/elvora-edge@elvora.os"
+install -d "$ext"
+major="$(chroot "$root" dpkg-query -W -f='${Version}' gnome-shell | sed -E 's/^[0-9]+://;s/[^0-9].*//')"
+printf '{"uuid":"elvora-edge@elvora.os","name":"Elvora Edge","description":"System-wide Edge shell styling","shell-version":["%s"],"version":1}\n' "$major" > "$ext/metadata.json"
+cat > "$ext/extension.js" <<'JS'
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+export default class ElvoraEdge extends Extension {
+    enable() {}
+    disable() {}
+}
+JS
+cat > "$ext/stylesheet.css" <<'CSS'
+#panel { background-color: rgba(18,30,49,0.94); border-radius: 0; margin: 0; }
+#panel .panel-button, .popup-menu-content, .popup-menu-item, .quick-toggle, .quick-menu-toggle, .quick-settings, .message, .notification-banner, .dash-background, .dash-item-container .app-well-app, .app-well-app .overview-icon, .search-entry, .workspace-thumbnail, .modal-dialog, .button, .calendar, .calendar-day, .slider { border-radius: 0; }
+#panel .panel-button:hover, .popup-menu-item:hover { background-color: rgba(86,133,245,0.25); }
+.popup-menu-content, .quick-settings, .notification-banner, .dash-background { background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.35); }
+CSS
+# Add Edge icons for the rest of the bundled GNOME applications.
+for spec in 'org.gnome.Calendar:#567bb8:M15 20H49V49H15ZM15 29H49M23 15V24M41 15V24' 'org.gnome.Calculator:#557f85:M18 14H46V50H18ZM23 21H41M23 32H27M37 32H41M23 41H27M37 41H41' 'org.gnome.Weather:#c58c42:M32 15V21M32 43V49M15 32H21M43 32H49M24 24L20 20M40 40L44 44M32 23A9 9 0 1 0 32 41A9 9 0 1 0 32 23' 'org.gnome.clocks:#546db3:M32 15A17 17 0 1 0 32 49A17 17 0 1 0 32 15M32 21V32L41 37' 'org.gnome.Music:#b64e79:M26 43V20L46 15V38M26 27L46 22M26 43A6 5 0 1 1 14 43A6 5 0 1 1 26 43M46 38A6 5 0 1 1 34 38A6 5 0 1 1 46 38' 'org.gnome.TextEditor:#557eaa:M19 14H45V50H19ZM25 23H39M25 31H39M25 39H35' 'org.gnome.Contacts:#638e79:M32 16A8 8 0 1 0 32 32A8 8 0 1 0 32 16M16 49V43Q32 29 48 43V49Z' 'org.gnome.Maps:#578b72:M14 21L26 15L38 21L50 15V43L38 49L26 43L14 49ZM26 15V43M38 21V49' 'org.gnome.DiskUtility:#68798e:M16 19H48V45H16ZM22 38H42M38 26H42' 'org.gnome.SystemMonitor:#426f91:M13 34H22L28 19L36 45L42 30H51' 'org.gnome.SimpleScan:#638a91:M15 29H49V46H15ZM21 18H43V29M21 39H43' 'org.gnome.FileRoller:#b08a55:M17 15H47V49H17ZM32 15V39M28 22H36M28 30H36' 'org.gnome.seahorse:#a88b52:M23 16A9 9 0 1 0 23 34A9 9 0 1 0 23 16M30 32L48 50M39 41L45 35'; do
+    IFS=: read -r name color glyph <<< "$spec"
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
 done
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
