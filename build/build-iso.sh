@@ -24,7 +24,7 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center gnome-shell-extension-dashtodock dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
@@ -274,7 +274,7 @@ color-scheme='prefer-dark'
 gtk-theme='Adwaita-dark'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
-enabled-extensions=['dash-to-dock@micxgx.gmail.com','elvora-edge@elvora.os']
+enabled-extensions=['elvora-edge@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
@@ -327,6 +327,13 @@ for spec in 'org.gnome.Calendar:#567bb8:M15 20H49V49H15ZM15 29H49M23 15V24M41 15
     IFS=: read -r name color glyph <<< "$spec"
     printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
 done
+# Optional dock: install only if an actual candidate exists in resolute.
+if chroot "$root" apt-cache show gnome-shell-extension-dashtodock >/dev/null 2>&1; then
+    chroot "$root" apt-get install -y --no-install-recommends gnome-shell-extension-dashtodock
+    sed -i "s/enabled-extensions=\['elvora-edge@elvora.os'\]/enabled-extensions=['dash-to-dock@micxgx.gmail.com','elvora-edge@elvora.os']/" "$root/etc/dconf/db/local.d/00-elvora"
+else
+    echo "Dash to Dock unavailable on this Ubuntu release: keeping native GNOME overview dash"
+fi
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
