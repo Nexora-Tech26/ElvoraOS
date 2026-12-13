@@ -24,13 +24,13 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gtk-3.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.30-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.30"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 30 GNOME Edge preview' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.31-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.31"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 31 Soft Edge Design System' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.30-dev"
+        return "0.0.31-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.30-dev' ;;
+ "version ") echo 'Elvora OS 0.0.31-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.30-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.31-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -235,9 +235,9 @@ chroot "$root" python3 -m py_compile /usr/local/bin/elvora-shell
 install -d "$root/etc/skel/.config/gtk-4.0" "$root/etc/skel/.config/gtk-3.0" "$root/usr/share/elvora"
 cat > "$root/usr/share/elvora/edge-gtk.css" <<'EDGE_THEME'
 /* Soft Edge: retain native GTK colors and states. */
-window, dialog, decoration { border-radius: 16px; }
-headerbar, .titlebar { border-radius: 16px 16px 0 0; }
-button, entry, searchentry, spinbutton, dropdown > button { border-radius: 9px; }
+window, dialog, decoration { border-radius: 16px 7px 16px 7px; }
+headerbar, .titlebar { border-radius: 16px 7px 0 0; }
+button, entry, searchentry, spinbutton, dropdown > button { border-radius: 9px 4px 9px 4px; }
 .card, popover > contents, popover > background, .boxed-list { border-radius: 14px; }
 row, .sidebar row, menuitem, modelbutton { border-radius: 8px; }
 switch, switch slider, scale trough, scale highlight, progressbar trough, progressbar progress { border-radius: 8px; }
@@ -390,6 +390,27 @@ cat > "$dock/stylesheet.css" <<'DOCKCSS'
 DOCKCSS
 # Verify both extensions have valid metadata and JavaScript source files.
 chroot "$root" python3 -c 'import json,pathlib; p=pathlib.Path("/usr/share/gnome-shell/extensions"); [(json.loads((p/u/"metadata.json").read_text()),(p/u/"extension.js").stat()) for u in ("elvora-edge@elvora.os","elvora-dock@elvora.os")]'
+# Part 31: publish shared design tokens and validate installed visual assets.
+cat > "$root/usr/share/elvora/design-tokens.json" <<'TOKENS'
+{"name":"Elvora Soft Edge","version":1,"colors":{"accent":"#5685F5","midnight":"#17243B","light":"#F2F5FF"},"radius":{"window":[16,7,16,7],"panel":[10,4,10,4],"dock":[18,8,18,8],"control":[9,4,9,4]},"spacing":[4,8,12,16,24,32],"iconSize":40}
+TOKENS
+chroot "$root" python3 -c 'import json,pathlib,xml.etree.ElementTree as ET; p=pathlib.Path("/usr/share/elvora"); t=json.loads((p/"design-tokens.json").read_text()); assert len(t["radius"]["window"])==4; icons=list(pathlib.Path("/usr/share/icons/Elvora-Edge/scalable/apps").glob("*.svg")); assert len(icons)>=17; [ET.parse(i) for i in icons]; ET.parse("/usr/share/backgrounds/elvora/edge.svg"); print("ELVORA_DESIGN_ASSETS_OK")'
+# Check GTK CSS using the actual target GTK libraries without starting a display.
+cat > "$root/usr/share/elvora/check-gtk.py" <<'PY'
+import gi
+import sys
+gi.require_version("Gtk", sys.argv[1])
+from gi.repository import Gtk
+provider = Gtk.CssProvider()
+errors = []
+provider.connect("parsing-error", lambda p, section, error: errors.append(str(error)))
+provider.load_from_path("/etc/skel/.config/gtk-" + sys.argv[1] + "/gtk.css")
+if errors:
+    raise SystemExit("\n".join(errors))
+print("ELVORA_GTK_" + sys.argv[1] + "_CSS_OK")
+PY
+chroot "$root" python3 /usr/share/elvora/check-gtk.py 4.0
+chroot "$root" python3 /usr/share/elvora/check-gtk.py 3.0
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -418,8 +439,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.30-dev"
-elvora ipc version | grep -F '0.0.30-dev'
+test "$(elvora version)" = "Elvora OS 0.0.31-dev"
+elvora ipc version | grep -F '0.0.31-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -457,6 +478,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.30-dev-part30-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.31-dev-part31-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
