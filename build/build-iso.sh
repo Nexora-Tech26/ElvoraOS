@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.31-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.31"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 31 Soft Edge Design System' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.32-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.32"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 32 Glass Engine' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.31-dev"
+        return "0.0.32-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.31-dev' ;;
+ "version ") echo 'Elvora OS 0.0.32-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.31-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.32-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -303,15 +303,27 @@ printf '{"uuid":"elvora-edge@elvora.os","name":"Elvora Edge","description":"Syst
 cat > "$ext/extension.js" <<'JS'
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import Shell from 'gi://Shell';
 export default class ElvoraEdge extends Extension {
-    enable() { Main.panel.add_style_class_name('elvora-soft-panel'); }
-    disable() { Main.panel.remove_style_class_name('elvora-soft-panel'); }
+    enable() {
+        Main.panel.add_style_class_name('elvora-soft-panel');
+        this._blur = null;
+        try {
+            this._blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, radius: 24, brightness: 0.85});
+            Main.panel.add_effect_with_name('elvora-glass', this._blur);
+        } catch (error) { console.warn('Elvora Glass panel fallback: ' + error); }
+    }
+    disable() {
+        Main.panel.remove_effect_by_name('elvora-glass');
+        Main.panel.remove_style_class_name('elvora-soft-panel');
+        this._blur = null;
+    }
 }
 JS
 cat > "$ext/stylesheet.css" <<'CSS'
-#panel.elvora-soft-panel { background-color: rgba(18,30,49,0.94); border-radius: 4px 10px 4px 10px; border: 1px solid rgba(140,170,215,0.35); }
+#panel.elvora-soft-panel { background-color: rgba(18,30,49,0.76); border-radius: 4px 10px 4px 10px; border: 1px solid rgba(140,170,215,0.35); }
 #panel .panel-button { border-radius: 8px; }
-.popup-menu-content, .quick-settings, .notification-banner, .dash-background, .modal-dialog { border-radius: 7px 16px 7px 16px; background-color: rgba(18,30,49,0.96); border: 1px solid rgba(140,170,215,0.35); }
+.popup-menu-content, .quick-settings, .notification-banner, .dash-background, .modal-dialog { border-radius: 7px 16px 7px 16px; background-color: rgba(18,30,49,0.88); border: 1px solid rgba(140,170,215,0.35); }
 .popup-menu-item, .quick-toggle, .quick-menu-toggle, .message, .app-well-app .overview-icon, .search-entry, .workspace-thumbnail, .button, .calendar-day { border-radius: 9px; }
 #panel .panel-button:hover, .popup-menu-item:hover { background-color: rgba(86,133,245,0.25); }
 CSS
@@ -340,6 +352,9 @@ export default class ElvoraDock extends Extension {
         this._apps = Shell.AppSystem.get_default();
         this._dock = new St.BoxLayout({style_class:'elvora-floating-dock', reactive:true});
         Main.layoutManager.addChrome(this._dock, {affectsStruts:false, trackFullscreen:true});
+        try {
+            this._dock.add_effect_with_name('elvora-glass', new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, radius: 30, brightness: 0.85}));
+        } catch (error) { console.warn('Elvora Glass dock fallback: ' + error); }
         this._connect(this._settings,'changed::favorite-apps',()=>this._rebuild());
         this._connect(this._apps,'app-state-changed',()=>this._rebuild());
         this._connect(Main.layoutManager,'monitors-changed',()=>this._position());
@@ -383,7 +398,7 @@ export default class ElvoraDock extends Extension {
 }
 DOCKJS
 cat > "$dock/stylesheet.css" <<'DOCKCSS'
-.elvora-floating-dock { padding: 7px 10px; spacing: 5px; background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.45); border-radius: 8px 18px 8px 18px; box-shadow: 0 5px 18px rgba(0,0,0,0.35); }
+.elvora-floating-dock { padding: 7px 10px; spacing: 5px; background-color: rgba(18,30,49,0.76); border: 1px solid rgba(140,170,215,0.45); border-radius: 8px 18px 8px 18px; box-shadow: 0 5px 18px rgba(0,0,0,0.35); }
 .elvora-dock-button { padding: 7px; border-radius: 11px; }
 .elvora-dock-button:hover, .elvora-dock-button:focus { background-color: rgba(86,133,245,0.30); }
 .elvora-running { border-bottom: 2px solid #83aaff; }
@@ -411,6 +426,10 @@ print("ELVORA_GTK_" + sys.argv[1] + "_CSS_OK")
 PY
 chroot "$root" python3 /usr/share/elvora/check-gtk.py 4.0
 chroot "$root" python3 /usr/share/elvora/check-gtk.py 3.0
+cat > "$root/usr/share/elvora/glass.json" <<'GLASS'
+{"version":1,"panel":{"radius":24,"opacity":0.76},"dock":{"radius":30,"opacity":0.76},"popup":{"opacity":0.88},"fallback":"translucent surface without blur"}
+GLASS
+chroot "$root" python3 -m json.tool /usr/share/elvora/glass.json >/dev/null
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -439,8 +458,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.31-dev"
-elvora ipc version | grep -F '0.0.31-dev'
+test "$(elvora version)" = "Elvora OS 0.0.32-dev"
+elvora ipc version | grep -F '0.0.32-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -478,6 +497,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.31-dev-part31-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.32-dev-part32-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
