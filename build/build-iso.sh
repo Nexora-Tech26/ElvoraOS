@@ -235,9 +235,9 @@ chroot "$root" python3 -m py_compile /usr/local/bin/elvora-shell
 install -d "$root/etc/skel/.config/gtk-4.0" "$root/etc/skel/.config/gtk-3.0" "$root/usr/share/elvora"
 cat > "$root/usr/share/elvora/edge-gtk.css" <<'EDGE_THEME'
 /* Soft Edge: retain native GTK colors and states. */
-window, dialog, decoration { border-radius: 16px 7px 16px 7px; }
-headerbar, .titlebar { border-radius: 16px 7px 0 0; }
-button, entry, searchentry, spinbutton, dropdown > button { border-radius: 9px 4px 9px 4px; }
+window, dialog, decoration { border-radius: 7px 16px 7px 16px; }
+headerbar, .titlebar { border-radius: 7px 16px 0 0; }
+button, entry, searchentry, spinbutton, dropdown > button { border-radius: 4px 9px 4px 9px; }
 .card, popover > contents, popover > background, .boxed-list { border-radius: 14px; }
 row, .sidebar row, menuitem, modelbutton { border-radius: 8px; }
 switch, switch slider, scale trough, scale highlight, progressbar trough, progressbar progress { border-radius: 8px; }
@@ -309,9 +309,9 @@ export default class ElvoraEdge extends Extension {
 }
 JS
 cat > "$ext/stylesheet.css" <<'CSS'
-#panel.elvora-soft-panel { background-color: rgba(18,30,49,0.94); border-radius: 10px 4px 10px 4px; border: 1px solid rgba(140,170,215,0.35); }
+#panel.elvora-soft-panel { background-color: rgba(18,30,49,0.94); border-radius: 4px 10px 4px 10px; border: 1px solid rgba(140,170,215,0.35); }
 #panel .panel-button { border-radius: 8px; }
-.popup-menu-content, .quick-settings, .notification-banner, .dash-background, .modal-dialog { border-radius: 16px 7px 16px 7px; background-color: rgba(18,30,49,0.96); border: 1px solid rgba(140,170,215,0.35); }
+.popup-menu-content, .quick-settings, .notification-banner, .dash-background, .modal-dialog { border-radius: 7px 16px 7px 16px; background-color: rgba(18,30,49,0.96); border: 1px solid rgba(140,170,215,0.35); }
 .popup-menu-item, .quick-toggle, .quick-menu-toggle, .message, .app-well-app .overview-icon, .search-entry, .workspace-thumbnail, .button, .calendar-day { border-radius: 9px; }
 #panel .panel-button:hover, .popup-menu-item:hover { background-color: rgba(86,133,245,0.25); }
 CSS
@@ -383,7 +383,7 @@ export default class ElvoraDock extends Extension {
 }
 DOCKJS
 cat > "$dock/stylesheet.css" <<'DOCKCSS'
-.elvora-floating-dock { padding: 7px 10px; spacing: 5px; background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.45); border-radius: 18px 8px 18px 8px; box-shadow: 0 5px 18px rgba(0,0,0,0.35); }
+.elvora-floating-dock { padding: 7px 10px; spacing: 5px; background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.45); border-radius: 8px 18px 8px 18px; box-shadow: 0 5px 18px rgba(0,0,0,0.35); }
 .elvora-dock-button { padding: 7px; border-radius: 11px; }
 .elvora-dock-button:hover, .elvora-dock-button:focus { background-color: rgba(86,133,245,0.30); }
 .elvora-running { border-bottom: 2px solid #83aaff; }
@@ -392,7 +392,7 @@ DOCKCSS
 chroot "$root" python3 -c 'import json,pathlib; p=pathlib.Path("/usr/share/gnome-shell/extensions"); [(json.loads((p/u/"metadata.json").read_text()),(p/u/"extension.js").stat()) for u in ("elvora-edge@elvora.os","elvora-dock@elvora.os")]'
 # Part 31: publish shared design tokens and validate installed visual assets.
 cat > "$root/usr/share/elvora/design-tokens.json" <<'TOKENS'
-{"name":"Elvora Soft Edge","version":1,"colors":{"accent":"#5685F5","midnight":"#17243B","light":"#F2F5FF"},"radius":{"window":[16,7,16,7],"panel":[10,4,10,4],"dock":[18,8,18,8],"control":[9,4,9,4]},"spacing":[4,8,12,16,24,32],"iconSize":40}
+{"name":"Elvora Soft Edge","version":1,"colors":{"accent":"#5685F5","midnight":"#17243B","light":"#F2F5FF"},"radius":{"window":[7,16,7,16],"panel":[4,10,4,10],"dock":[8,18,8,18],"control":[4,9,4,9]},"spacing":[4,8,12,16,24,32],"iconSize":40}
 TOKENS
 chroot "$root" python3 -c 'import json,pathlib,xml.etree.ElementTree as ET; p=pathlib.Path("/usr/share/elvora"); t=json.loads((p/"design-tokens.json").read_text()); assert len(t["radius"]["window"])==4; icons=list(pathlib.Path("/usr/share/icons/Elvora-Edge/scalable/apps").glob("*.svg")); assert len(icons)>=17; [ET.parse(i) for i in icons]; ET.parse("/usr/share/backgrounds/elvora/edge.svg"); print("ELVORA_DESIGN_ASSETS_OK")'
 # Check GTK CSS using the actual target GTK libraries without starting a display.
