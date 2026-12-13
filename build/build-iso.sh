@@ -234,19 +234,14 @@ chroot "$root" python3 -m py_compile /usr/local/bin/elvora-shell
 # Shared GTK overrides, retaining upstream theme colors for light/dark.
 install -d "$root/etc/skel/.config/gtk-4.0" "$root/etc/skel/.config/gtk-3.0" "$root/usr/share/elvora"
 cat > "$root/usr/share/elvora/edge-gtk.css" <<'EDGE_THEME'
-* { border-radius: 0; }
-button, entry, searchentry, spinbutton, dropdown > button {
- background-color: transparent;
- background-image: linear-gradient(45deg, transparent 4px, alpha(currentColor,0.10) 4px), linear-gradient(225deg, transparent 4px, alpha(currentColor,0.10) 4px);
- background-size: 50% 100%, 50% 100%;
- background-position: left center, right center;
- background-repeat: no-repeat;
- border-color: transparent;
- box-shadow: none;
-}
-button:hover, button:checked { background-color: alpha(currentColor,0.12); }
+/* Soft Edge: retain native GTK colors and states. */
+window, dialog, decoration { border-radius: 16px; }
+headerbar, .titlebar { border-radius: 16px 16px 0 0; }
+button, entry, searchentry, spinbutton, dropdown > button { border-radius: 9px; }
+.card, popover > contents, popover > background, .boxed-list { border-radius: 14px; }
+row, .sidebar row, menuitem, modelbutton { border-radius: 8px; }
+switch, switch slider, scale trough, scale highlight, progressbar trough, progressbar progress { border-radius: 8px; }
 button:focus-visible, entry:focus-within { outline: 2px solid #5685f5; outline-offset: -2px; }
-headerbar, .titlebar, .sidebar, .card, popover > contents, dialog, window, switch, scale trough, scale highlight, progressbar trough, progressbar progress { border-radius: 0; }
 EDGE_THEME
 cp "$root/usr/share/elvora/edge-gtk.css" "$root/etc/skel/.config/gtk-4.0/gtk.css"
 cp "$root/usr/share/elvora/edge-gtk.css" "$root/etc/skel/.config/gtk-3.0/gtk.css"
@@ -271,15 +266,11 @@ PROFILE
 cat > "$root/etc/dconf/db/local.d/00-elvora" <<'DCONF'
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
-gtk-theme='Adwaita-dark'
+gtk-theme='Adwaita'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
-enabled-extensions=['elvora-edge@elvora.os']
+enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
-[org/gnome/shell/extensions/dash-to-dock]
-dock-position='BOTTOM'
-extend-height=false
-dash-max-icon-size=48
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/elvora/edge.svg'
 picture-uri-dark='file:///usr/share/backgrounds/elvora/edge.svg'
@@ -302,7 +293,7 @@ Context=Applications
 ICONS
 for spec in 'org.gnome.Nautilus:#438bd1:M15 22H28L34 28H49V47H15Z' 'org.gnome.Console:#344760:M16 21L27 32L16 43M31 43H48' 'org.gnome.Settings:#697e9d:M16 24H48M16 40H48M24 19V29M40 35V45' 'org.gnome.Software:#5269df:M17 25H47V48H17ZM25 25V20Q32 10 39 20V25'; do
     IFS=: read -r name color glyph <<< "$spec"
-    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3" stroke-linejoin="miter"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M8 2H43Q46 2 49 5L59 15Q62 18 62 22V56Q62 62 56 62H21Q18 62 15 59L5 49Q2 46 2 42V8Q2 2 8 2Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3" stroke-linejoin="miter"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
 done
 # GNOME Shell extension uses the native stylesheet loader.
 ext="$root/usr/share/gnome-shell/extensions/elvora-edge@elvora.os"
@@ -311,24 +302,94 @@ major="$(chroot "$root" dpkg-query -W -f='${Version}' gnome-shell | sed -E 's/^[
 printf '{"uuid":"elvora-edge@elvora.os","name":"Elvora Edge","description":"System-wide Edge shell styling","shell-version":["%s"],"version":1}\n' "$major" > "$ext/metadata.json"
 cat > "$ext/extension.js" <<'JS'
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 export default class ElvoraEdge extends Extension {
-    enable() {}
-    disable() {}
+    enable() { Main.panel.add_style_class_name('elvora-soft-panel'); }
+    disable() { Main.panel.remove_style_class_name('elvora-soft-panel'); }
 }
 JS
 cat > "$ext/stylesheet.css" <<'CSS'
-#panel { background-color: rgba(18,30,49,0.94); border-radius: 0; margin: 0; }
-#panel .panel-button, .popup-menu-content, .popup-menu-item, .quick-toggle, .quick-menu-toggle, .quick-settings, .message, .notification-banner, .dash-background, .dash-item-container .app-well-app, .app-well-app .overview-icon, .search-entry, .workspace-thumbnail, .modal-dialog, .button, .calendar, .calendar-day, .slider { border-radius: 0; }
+#panel.elvora-soft-panel { background-color: rgba(18,30,49,0.94); border-radius: 10px 4px 10px 4px; border: 1px solid rgba(140,170,215,0.35); }
+#panel .panel-button { border-radius: 8px; }
+.popup-menu-content, .quick-settings, .notification-banner, .dash-background, .modal-dialog { border-radius: 16px 7px 16px 7px; background-color: rgba(18,30,49,0.96); border: 1px solid rgba(140,170,215,0.35); }
+.popup-menu-item, .quick-toggle, .quick-menu-toggle, .message, .app-well-app .overview-icon, .search-entry, .workspace-thumbnail, .button, .calendar-day { border-radius: 9px; }
 #panel .panel-button:hover, .popup-menu-item:hover { background-color: rgba(86,133,245,0.25); }
-.popup-menu-content, .quick-settings, .notification-banner, .dash-background { background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.35); }
 CSS
 # Add Edge icons for the rest of the bundled GNOME applications.
 for spec in 'org.gnome.Calendar:#567bb8:M15 20H49V49H15ZM15 29H49M23 15V24M41 15V24' 'org.gnome.Calculator:#557f85:M18 14H46V50H18ZM23 21H41M23 32H27M37 32H41M23 41H27M37 41H41' 'org.gnome.Weather:#c58c42:M32 15V21M32 43V49M15 32H21M43 32H49M24 24L20 20M40 40L44 44M32 23A9 9 0 1 0 32 41A9 9 0 1 0 32 23' 'org.gnome.clocks:#546db3:M32 15A17 17 0 1 0 32 49A17 17 0 1 0 32 15M32 21V32L41 37' 'org.gnome.Music:#b64e79:M26 43V20L46 15V38M26 27L46 22M26 43A6 5 0 1 1 14 43A6 5 0 1 1 26 43M46 38A6 5 0 1 1 34 38A6 5 0 1 1 46 38' 'org.gnome.TextEditor:#557eaa:M19 14H45V50H19ZM25 23H39M25 31H39M25 39H35' 'org.gnome.Contacts:#638e79:M32 16A8 8 0 1 0 32 32A8 8 0 1 0 32 16M16 49V43Q32 29 48 43V49Z' 'org.gnome.Maps:#578b72:M14 21L26 15L38 21L50 15V43L38 49L26 43L14 49ZM26 15V43M38 21V49' 'org.gnome.DiskUtility:#68798e:M16 19H48V45H16ZM22 38H42M38 26H42' 'org.gnome.SystemMonitor:#426f91:M13 34H22L28 19L36 45L42 30H51' 'org.gnome.SimpleScan:#638a91:M15 29H49V46H15ZM21 18H43V29M21 39H43' 'org.gnome.FileRoller:#b08a55:M17 15H47V49H17ZM32 15V39M28 22H36M28 30H36' 'org.gnome.seahorse:#a88b52:M23 16A9 9 0 1 0 23 34A9 9 0 1 0 23 16M30 32L48 50M39 41L45 35'; do
     IFS=: read -r name color glyph <<< "$spec"
-    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M8 2H43Q46 2 49 5L59 15Q62 18 62 22V56Q62 62 56 62H21Q18 62 15 59L5 49Q2 46 2 42V8Q2 2 8 2Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
 done
 # Ubuntu 26.04 does not provide Dash to Dock; never attempt to install it.
 # Retain the native GNOME overview dash and the Elvora Edge shell extension.
+# Built-in dock, independent of unavailable third-party packages.
+dock="$root/usr/share/gnome-shell/extensions/elvora-dock@elvora.os"
+install -d "$dock"
+printf '{"uuid":"elvora-dock@elvora.os","name":"Elvora Dock","description":"Floating favorites and running applications","shell-version":["%s"],"version":1}\n' "$major" > "$dock/metadata.json"
+cat > "$dock/extension.js" <<'DOCKJS'
+import St from 'gi://St';
+import Shell from 'gi://Shell';
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+export default class ElvoraDock extends Extension {
+    enable() {
+        this._signals = [];
+        this._settings = new Gio.Settings({schema_id:'org.gnome.shell'});
+        this._apps = Shell.AppSystem.get_default();
+        this._dock = new St.BoxLayout({style_class:'elvora-floating-dock', reactive:true});
+        Main.layoutManager.addChrome(this._dock, {affectsStruts:false, trackFullscreen:true});
+        this._connect(this._settings,'changed::favorite-apps',()=>this._rebuild());
+        this._connect(this._apps,'app-state-changed',()=>this._rebuild());
+        this._connect(Main.layoutManager,'monitors-changed',()=>this._position());
+        this._connect(this._dock,'notify::width',()=>this._position());
+        this._connect(this._dock,'notify::height',()=>this._position());
+        this._connect(Main.overview,'showing',()=>this._dock.hide());
+        this._connect(Main.overview,'hidden',()=>this._dock.show());
+        this._rebuild();
+    }
+    _connect(obj, signal, cb) { this._signals.push([obj,obj.connect(signal,cb)]); }
+    _position() {
+        const m = Main.layoutManager.primaryMonitor;
+        if (!m || !this._dock) return;
+        this._dock.set_position(Math.round(m.x+(m.width-this._dock.width)/2),Math.round(m.y+m.height-this._dock.height-12));
+    }
+    _rebuild() {
+        this._dock.destroy_all_children();
+        const ids = new Set(this._settings.get_strv('favorite-apps'));
+        for (const app of this._apps.get_running()) ids.add(app.get_id());
+        for (const id of [...ids].slice(0,12)) {
+            const app = this._apps.lookup_app(id);
+            if (!app) continue;
+            const button = new St.Button({style_class:'elvora-dock-button', reactive:true, can_focus:true, accessible_name:app.get_name()});
+            button.set_child(app.create_icon_texture(40));
+            if (app.get_state() === Shell.AppState.RUNNING) button.add_style_class_name('elvora-running');
+            button.connect('clicked',()=>app.activate());
+            this._dock.add_child(button);
+        }
+        const launcher = new St.Button({style_class:'elvora-dock-button',can_focus:true,accessible_name:'Applications'});
+        launcher.set_child(new St.Icon({icon_name:'view-app-grid-symbolic',icon_size:30}));
+        launcher.connect('clicked',()=>Main.overview.showApps());
+        this._dock.add_child(launcher);
+        this._position();
+    }
+    disable() {
+        for (const [obj,id] of this._signals ?? []) obj.disconnect(id);
+        this._signals = [];
+        if (this._dock) { Main.layoutManager.removeChrome(this._dock); this._dock.destroy(); this._dock=null; }
+        this._apps=null; this._settings=null;
+    }
+}
+DOCKJS
+cat > "$dock/stylesheet.css" <<'DOCKCSS'
+.elvora-floating-dock { padding: 7px 10px; spacing: 5px; background-color: rgba(18,30,49,0.94); border: 1px solid rgba(140,170,215,0.45); border-radius: 18px 8px 18px 8px; box-shadow: 0 5px 18px rgba(0,0,0,0.35); }
+.elvora-dock-button { padding: 7px; border-radius: 11px; }
+.elvora-dock-button:hover, .elvora-dock-button:focus { background-color: rgba(86,133,245,0.30); }
+.elvora-running { border-bottom: 2px solid #83aaff; }
+DOCKCSS
+# Verify both extensions have valid metadata and JavaScript source files.
+chroot "$root" python3 -c 'import json,pathlib; p=pathlib.Path("/usr/share/gnome-shell/extensions"); [(json.loads((p/u/"metadata.json").read_text()),(p/u/"extension.js").stat()) for u in ("elvora-edge@elvora.os","elvora-dock@elvora.os")]'
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
