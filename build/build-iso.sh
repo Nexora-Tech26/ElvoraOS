@@ -327,13 +327,8 @@ for spec in 'org.gnome.Calendar:#567bb8:M15 20H49V49H15ZM15 29H49M23 15V24M41 15
     IFS=: read -r name color glyph <<< "$spec"
     printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M2 2H46L62 18V62H18L2 46Z" fill="%s"/><path d="%s" fill="none" stroke="white" stroke-width="3"/></svg>\n' "$color" "$glyph" > "$root/usr/share/icons/Elvora-Edge/scalable/apps/$name.svg"
 done
-# Optional dock: install only if an actual candidate exists in resolute.
-if chroot "$root" apt-cache show gnome-shell-extension-dashtodock >/dev/null 2>&1; then
-    chroot "$root" apt-get install -y --no-install-recommends gnome-shell-extension-dashtodock
-    sed -i "s/enabled-extensions=\['elvora-edge@elvora.os'\]/enabled-extensions=['dash-to-dock@micxgx.gmail.com','elvora-edge@elvora.os']/" "$root/etc/dconf/db/local.d/00-elvora"
-else
-    echo "Dash to Dock unavailable on this Ubuntu release: keeping native GNOME overview dash"
-fi
+# Ubuntu 26.04 does not provide Dash to Dock; never attempt to install it.
+# Retain the native GNOME overview dash and the Elvora Edge shell extension.
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
