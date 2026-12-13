@@ -101,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ElvoraOS-Part31-AMD64
+          name: ElvoraOS-Part32-AMD64
           path: output/
           retention-days: 14
           if-no-files-found: warn
