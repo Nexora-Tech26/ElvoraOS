@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.33-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.33"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 33 Dynamic Wallpapers' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.34-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.34"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 34 Animation Engine' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.33-dev"
+        return "0.0.34-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.33-dev' ;;
+ "version ") echo 'Elvora OS 0.0.34-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.33-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.34-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -266,6 +266,7 @@ PROFILE
 cat > "$root/etc/dconf/db/local.d/00-elvora" <<'DCONF'
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
+enable-animations=true
 gtk-theme='Adwaita'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
@@ -374,6 +375,7 @@ export default class ElvoraDock extends Extension {
     enable() {
         this._signals = [];
         this._settings = new Gio.Settings({schema_id:'org.gnome.shell'});
+        this._interface = new Gio.Settings({schema_id:'org.gnome.desktop.interface'});
         this._apps = Shell.AppSystem.get_default();
         this._dock = new St.BoxLayout({style_class:'elvora-floating-dock', reactive:true});
         Main.layoutManager.addChrome(this._dock, {affectsStruts:false, trackFullscreen:true});
@@ -385,11 +387,27 @@ export default class ElvoraDock extends Extension {
         this._connect(Main.layoutManager,'monitors-changed',()=>this._position());
         this._connect(this._dock,'notify::width',()=>this._position());
         this._connect(this._dock,'notify::height',()=>this._position());
-        this._connect(Main.overview,'showing',()=>this._dock.hide());
-        this._connect(Main.overview,'hidden',()=>this._dock.show());
+        this._connect(Main.overview,'showing',()=>this._animateDock(false));
+        this._connect(Main.overview,'hidden',()=>this._animateDock(true));
+        this._connect(this._interface,'changed::enable-animations',()=>this._animateDock(!Main.overview.visible));
         this._rebuild();
     }
     _connect(obj, signal, cb) { this._signals.push([obj,obj.connect(signal,cb)]); }
+    _animateDock(visible) {
+        const dock = this._dock;
+        if (!dock) return;
+        dock.remove_all_transitions();
+        const duration = this._interface.get_boolean('enable-animations') ? (visible ? 220 : 160) : 0;
+        if (visible) dock.show();
+        dock.ease({opacity:visible ? 255 : 0, translation_y:visible ? 0 : 14,
+            duration, mode:Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onComplete:()=>{ if (!visible && this._dock === dock) dock.hide(); }});
+    }
+    _animateButton(button, scale) {
+        button.remove_all_transitions();
+        button.set_pivot_point(0.5,0.5);
+        button.ease({scale_x:scale,scale_y:scale,duration:this._interface.get_boolean('enable-animations') ? 140 : 0,mode:Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
     _position() {
         const m = Main.layoutManager.primaryMonitor;
         if (!m || !this._dock) return;
@@ -405,6 +423,7 @@ export default class ElvoraDock extends Extension {
             const button = new St.Button({style_class:'elvora-dock-button', reactive:true, can_focus:true, accessible_name:app.get_name()});
             button.set_child(app.create_icon_texture(40));
             if (app.get_state() === Shell.AppState.RUNNING) button.add_style_class_name('elvora-running');
+            button.connect('notify::hover',()=>this._animateButton(button,button.hover && this._interface.get_boolean('enable-animations') ? 1.10 : 1));
             button.connect('clicked',()=>app.activate());
             this._dock.add_child(button);
         }
@@ -418,7 +437,7 @@ export default class ElvoraDock extends Extension {
         for (const [obj,id] of this._signals ?? []) obj.disconnect(id);
         this._signals = [];
         if (this._dock) { Main.layoutManager.removeChrome(this._dock); this._dock.destroy(); this._dock=null; }
-        this._apps=null; this._settings=null;
+        this._apps=null; this._settings=null; this._interface=null;
     }
 }
 DOCKJS
@@ -455,6 +474,10 @@ cat > "$root/usr/share/elvora/glass.json" <<'GLASS'
 {"version":1,"panel":{"radius":24,"opacity":0.76},"dock":{"radius":30,"opacity":0.76},"popup":{"opacity":0.88},"fallback":"translucent surface without blur"}
 GLASS
 chroot "$root" python3 -m json.tool /usr/share/elvora/glass.json >/dev/null
+cat > "$root/usr/share/elvora/animations.json" <<'MOTION'
+{"version":1,"dock":{"enterMs":220,"exitMs":160,"hoverMs":140,"hoverScale":1.1,"slidePx":14},"reducedMotion":"org.gnome.desktop.interface enable-animations","windows":"native Mutter","workspaces":"native GNOME Shell"}
+MOTION
+chroot "$root" python3 -m json.tool /usr/share/elvora/animations.json >/dev/null
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -483,8 +506,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.33-dev"
-elvora ipc version | grep -F '0.0.33-dev'
+test "$(elvora version)" = "Elvora OS 0.0.34-dev"
+elvora ipc version | grep -F '0.0.34-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -522,6 +545,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.33-dev-part33-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.34-dev-part34-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
