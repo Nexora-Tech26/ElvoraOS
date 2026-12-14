@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.32-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.32"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 32 Glass Engine' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.33-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.33"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 33 Dynamic Wallpapers' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.32-dev"
+        return "0.0.33-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.32-dev' ;;
+ "version ") echo 'Elvora OS 0.0.33-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.32-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.33-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -272,12 +272,37 @@ icon-theme='Elvora-Edge'
 enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/elvora/edge.svg'
-picture-uri-dark='file:///usr/share/backgrounds/elvora/edge.svg'
+picture-uri='file:///usr/share/backgrounds/elvora/edge-light.svg'
+picture-uri-dark='file:///usr/share/backgrounds/elvora/edge-night.svg'
 DCONF
 cat > "$root/usr/share/backgrounds/elvora/edge.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#101d36"/><stop offset="1" stop-color="#8399bd"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><path d="M0 800L950 0H1450L250 1080H0Z" fill="#ffffff" opacity=".09"/><path d="M700 1080L1920 80V480L1250 1080Z" fill="#0c1932" opacity=".25"/></svg>
 SVG
+cat > "$root/usr/share/backgrounds/elvora/edge-light.svg" <<'WALL'
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e6eefb"/><stop offset="1" stop-color="#8ba9d5"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".36"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><path d="M-180 870L920 -80H1390Q1430 -80 1400 -40L260 1100H-180Z" fill="url(#glass)"/><path d="M590 1120L1780 -30H2020V430L1250 1120Z" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/><path d="M870 1080L1920 100" stroke="#ffffff" stroke-opacity=".18" stroke-width="3"/></svg>
+WALL
+cat > "$root/usr/share/backgrounds/elvora/edge-dawn.svg" <<'WALL'
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#34456d"/><stop offset="1" stop-color="#d49a91"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#ffe2c8" stop-opacity=".36"/><stop offset="1" stop-color="#ffe2c8" stop-opacity=".04"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><path d="M-180 870L920 -80H1390Q1430 -80 1400 -40L260 1100H-180Z" fill="url(#glass)"/><path d="M590 1120L1780 -30H2020V430L1250 1120Z" fill="url(#glass)" stroke="#ffe2c8" stroke-opacity=".22" stroke-width="2"/><path d="M870 1080L1920 100" stroke="#ffe2c8" stroke-opacity=".18" stroke-width="3"/></svg>
+WALL
+cat > "$root/usr/share/backgrounds/elvora/edge-day.svg" <<'WALL'
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#193d73"/><stop offset="1" stop-color="#74b6e4"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#c7e9ff" stop-opacity=".36"/><stop offset="1" stop-color="#c7e9ff" stop-opacity=".04"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><path d="M-180 870L920 -80H1390Q1430 -80 1400 -40L260 1100H-180Z" fill="url(#glass)"/><path d="M590 1120L1780 -30H2020V430L1250 1120Z" fill="url(#glass)" stroke="#c7e9ff" stroke-opacity=".22" stroke-width="2"/><path d="M870 1080L1920 100" stroke="#c7e9ff" stroke-opacity=".18" stroke-width="3"/></svg>
+WALL
+cat > "$root/usr/share/backgrounds/elvora/edge-dusk.svg" <<'WALL'
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#201c48"/><stop offset="1" stop-color="#805eaa"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#e3b2db" stop-opacity=".36"/><stop offset="1" stop-color="#e3b2db" stop-opacity=".04"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><path d="M-180 870L920 -80H1390Q1430 -80 1400 -40L260 1100H-180Z" fill="url(#glass)"/><path d="M590 1120L1780 -30H2020V430L1250 1120Z" fill="url(#glass)" stroke="#e3b2db" stroke-opacity=".22" stroke-width="2"/><path d="M870 1080L1920 100" stroke="#e3b2db" stroke-opacity=".18" stroke-width="3"/></svg>
+WALL
+cat > "$root/usr/share/backgrounds/elvora/edge-night.svg" <<'WALL'
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080f20"/><stop offset="1" stop-color="#233d68"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#719bdf" stop-opacity=".36"/><stop offset="1" stop-color="#719bdf" stop-opacity=".04"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><path d="M-180 870L920 -80H1390Q1430 -80 1400 -40L260 1100H-180Z" fill="url(#glass)"/><path d="M590 1120L1780 -30H2020V430L1250 1120Z" fill="url(#glass)" stroke="#719bdf" stroke-opacity=".22" stroke-width="2"/><path d="M870 1080L1920 100" stroke="#719bdf" stroke-opacity=".18" stroke-width="3"/></svg>
+WALL
+cat > "$root/usr/share/backgrounds/elvora/dynamic.xml" <<'WALL'
+<background><starttime><year>2026</year><month>1</month><day>1</day><hour>0</hour><minute>0</minute><second>0</second></starttime><static><duration>21300</duration><file>/usr/share/backgrounds/elvora/edge-night.svg</file></static><transition type="overlay"><duration>300</duration><from>/usr/share/backgrounds/elvora/edge-night.svg</from><to>/usr/share/backgrounds/elvora/edge-dawn.svg</to></transition><static><duration>6900</duration><file>/usr/share/backgrounds/elvora/edge-dawn.svg</file></static><transition type="overlay"><duration>300</duration><from>/usr/share/backgrounds/elvora/edge-dawn.svg</from><to>/usr/share/backgrounds/elvora/edge-day.svg</to></transition><static><duration>35700</duration><file>/usr/share/backgrounds/elvora/edge-day.svg</file></static><transition type="overlay"><duration>300</duration><from>/usr/share/backgrounds/elvora/edge-day.svg</from><to>/usr/share/backgrounds/elvora/edge-dusk.svg</to></transition><static><duration>6900</duration><file>/usr/share/backgrounds/elvora/edge-dusk.svg</file></static><transition type="overlay"><duration>300</duration><from>/usr/share/backgrounds/elvora/edge-dusk.svg</from><to>/usr/share/backgrounds/elvora/edge-night.svg</to></transition><static><duration>14100</duration><file>/usr/share/backgrounds/elvora/edge-night.svg</file></static><transition type="overlay"><duration>300</duration><from>/usr/share/backgrounds/elvora/edge-night.svg</from><to>/usr/share/backgrounds/elvora/edge-night.svg</to></transition></background>
+WALL
+install -d "$root/usr/share/gnome-background-properties"
+cat > "$root/usr/share/gnome-background-properties/elvora.xml" <<'WALL'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers><wallpaper deleted="false"><name>Elvora Dynamic — 24 Hours</name><filename>/usr/share/backgrounds/elvora/dynamic.xml</filename><options>zoom</options></wallpaper><wallpaper deleted="false"><name>Elvora Light / Dark</name><filename>/usr/share/backgrounds/elvora/edge-light.svg</filename><filename-dark>/usr/share/backgrounds/elvora/edge-night.svg</filename-dark><options>zoom</options></wallpaper></wallpapers>
+WALL
+chroot "$root" python3 -c 'import pathlib,xml.etree.ElementTree as E; p=pathlib.Path("/usr/share/backgrounds/elvora"); [E.parse(x) for x in p.glob("*.svg")]; t=E.parse(p/"dynamic.xml"); assert sum(float(x.text) for x in t.findall(".//duration"))==86400; assert all(pathlib.Path(x.text).is_file() for tag in ("file","from","to") for x in t.findall(".//"+tag)); E.parse("/usr/share/gnome-background-properties/elvora.xml"); print("ELVORA_WALLPAPERS_OK")'
 install -d "$root/usr/share/icons/Elvora-Edge/scalable/apps"
 cat > "$root/usr/share/icons/Elvora-Edge/index.theme" <<'ICONS'
 [Icon Theme]
@@ -458,8 +483,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.32-dev"
-elvora ipc version | grep -F '0.0.32-dev'
+test "$(elvora version)" = "Elvora OS 0.0.33-dev"
+elvora ipc version | grep -F '0.0.33-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -497,6 +522,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.32-dev-part32-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.33-dev-part33-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
