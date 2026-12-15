@@ -1,0 +1,2 @@
+# Part 12 — Systemd integration
+The native Fedora systemd remains PID 1. elvora-foundation.target is pulled in by multi-user.target and requires the boot verification service. The service runs after local filesystems and validates kernel and systemd before emitting the boot marker. Failed-unit listings and boot timing are diagnostic, not a global health assertion; timing may be unavailable before boot completes. The QEMU serial log is the test evidence. ARM64 and physical hardware remain unverified.
