@@ -3,4 +3,6 @@ FROM ${BASE_IMAGE}
 COPY image/fedora-base.env /usr/share/elvora/fedora-base.env
 COPY image/foundation/elvora-boot-check.service /usr/lib/systemd/system/elvora-boot-check.service
 COPY image/foundation/elvora-kernel-check.sh /usr/libexec/elvora-kernel-check.sh
-RUN systemctl enable elvora-boot-check.service && bootc container lint
+COPY image/foundation/elvora-foundation.target /usr/lib/systemd/system/elvora-foundation.target
+COPY image/foundation/elvora-systemd-check.sh /usr/libexec/elvora-systemd-check.sh
+RUN systemd-analyze verify elvora-foundation.target elvora-boot-check.service && systemctl enable elvora-foundation.target && bootc container lint
