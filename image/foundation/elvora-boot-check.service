@@ -1,0 +1,8 @@
+[Unit]
+Description=Elvora foundation boot verification
+After=local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -ec 'test -r /usr/share/elvora/fedora-base.env; bootc status; echo ELVORA_FOUNDATION_BOOT_OK > /dev/ttyS0'
+[Install]
+WantedBy=multi-user.target
