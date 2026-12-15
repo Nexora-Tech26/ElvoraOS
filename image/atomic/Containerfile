@@ -1,0 +1,5 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+RUN test -x /usr/bin/bootc && test -x /usr/bin/gnome-shell
+COPY image/fedora-base.env /usr/share/elvora/fedora-base.env
+RUN bootc container lint
