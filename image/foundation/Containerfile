@@ -1,0 +1,5 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY image/fedora-base.env /usr/share/elvora/fedora-base.env
+COPY image/foundation/elvora-boot-check.service /usr/lib/systemd/system/elvora-boot-check.service
+RUN systemctl enable elvora-boot-check.service && bootc container lint
