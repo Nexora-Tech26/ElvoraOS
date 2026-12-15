@@ -1,0 +1,41 @@
+name: Elvora Foundation CI
+on:
+  push:
+    branches: [elvora-next]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -f build/dev/Containerfile -t elvora-dev .
+      - name: Foundation checks
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-results
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/workspace:ro" elvora-dev bash -c 'bash -n build/dev/check.sh build/build-rpm.sh build/atomic-image.sh && bash build/dev/check.sh && bash build/build-rpm.sh' 2>&1 | tee ci-results/foundation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-${{ matrix.runner }}
+          path: ci-results/
+          if-no-files-found: warn
+  gate:
+    if: always()
+    needs: foundation
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.foundation.result }}" = success
