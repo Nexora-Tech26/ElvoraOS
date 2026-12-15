@@ -6,6 +6,8 @@ After=local-fs.target
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=90
-ExecStart=/usr/bin/sh -ec 'test -r /usr/share/elvora/fedora-base.env; bootc status; /usr/bin/bash /usr/libexec/elvora-kernel-check.sh > /dev/ttyS0; /usr/bin/bash /usr/libexec/elvora-systemd-check.sh > /dev/ttyS0; /usr/bin/bash /usr/libexec/elvora-filesystem-check.sh > /dev/ttyS0; echo ELVORA_FOUNDATION_BOOT_OK > /dev/ttyS0'
+StandardOutput=journal+console
+StandardError=journal+console
+ExecStart=/usr/bin/sh -exc 'test -r /usr/share/elvora/fedora-base.env; bootc status; /usr/bin/bash -x /usr/libexec/elvora-kernel-check.sh; /usr/bin/bash -x /usr/libexec/elvora-systemd-check.sh; /usr/bin/bash -x /usr/libexec/elvora-filesystem-check.sh; echo ELVORA_FOUNDATION_BOOT_OK > /dev/ttyS0'
 [Install]
 WantedBy=multi-user.target
