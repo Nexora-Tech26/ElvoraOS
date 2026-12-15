@@ -1,0 +1,6 @@
+[Unit]
+Description=Elvora Foundation validation
+Requires=elvora-boot-check.service
+After=elvora-boot-check.service
+[Install]
+WantedBy=multi-user.target
