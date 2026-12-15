@@ -1,0 +1,43 @@
+name: Elvora Foundation Image
+on:
+  workflow_dispatch:
+  push:
+    branches: [elvora-next]
+    paths:
+      - 'image/foundation/**'
+      - 'build/foundation-image.sh'
+      - '.github/workflows/elvora-foundation-image.yml'
+permissions:
+  contents: read
+jobs:
+  amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y podman qemu-system-x86 ovmf
+      - run: bash build/foundation-image.sh
+      - name: Boot QCOW2 in QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          disk="$(find foundation-output -name '*.qcow2' -print -quit)"
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/elvora-vars.fd
+          timeout 600 qemu-system-x86_64 -machine q35 -accel tcg -m 4096 -smp 2 -display none -serial file:foundation-output/serial.log -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/elvora-vars.fd -drive file="$disk",format=qcow2,if=virtio,snapshot=on -no-reboot &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 120); do
+            if grep -q '^ELVORA_FOUNDATION_BOOT_OK' foundation-output/serial.log 2>/dev/null; then exit 0; fi
+            kill -0 "$pid" || exit 1
+            sleep 5
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Elvora-Foundation-AMD64
+          path: foundation-output/
+          if-no-files-found: warn
+          retention-days: 7
