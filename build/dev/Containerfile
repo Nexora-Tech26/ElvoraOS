@@ -1,4 +1,4 @@
 FROM registry.fedoraproject.org/fedora:45
-RUN dnf -y install gcc gcc-c++ clang rust cargo python3 python3-pip meson ninja-build git pkgconf-pkg-config gtk4-devel libadwaita-devel gjs gjs-devel glib2-devel gettext desktop-file-utils rpm-build && dnf clean all
+RUN dnf -y install gcc gcc-c++ clang rust cargo python3 python3-pip meson ninja-build git pkgconf-pkg-config gtk4-devel libadwaita-devel gjs gjs-devel glib2-devel gettext desktop-file-utils rpm-build rpm-sign gnupg2 && dnf clean all
 WORKDIR /workspace
 CMD ["bash"]
