@@ -26,7 +26,9 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ci-results
-          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/workspace:ro" elvora-dev bash -c 'bash -n build/dev/check.sh build/build-rpm.sh build/atomic-image.sh && bash build/dev/check.sh && bash build/build-rpm.sh' 2>&1 | tee ci-results/foundation.log
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/workspace:ro" elvora-dev bash -c 'for script in build/dev/check.sh build/build-rpm.sh build/atomic-image.sh build/ci-reliability.sh; do bash -n "$script" || exit 1; done && bash build/dev/check.sh && bash build/build-rpm.sh' 2>&1 | tee ci-results/foundation.log
+      - name: Capture provenance and verify checksums
+        run: bash build/ci-reliability.sh ci-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
