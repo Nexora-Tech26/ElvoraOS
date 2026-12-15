@@ -3,6 +3,6 @@ Description=Elvora foundation boot verification
 After=local-fs.target
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/sh -ec 'test -r /usr/share/elvora/fedora-base.env; bootc status; echo ELVORA_FOUNDATION_BOOT_OK > /dev/ttyS0'
+ExecStart=/usr/bin/sh -ec 'test -r /usr/share/elvora/fedora-base.env; bootc status; /usr/bin/bash /usr/libexec/elvora-kernel-check.sh > /dev/ttyS0; echo ELVORA_FOUNDATION_BOOT_OK > /dev/ttyS0'
 [Install]
 WantedBy=multi-user.target
