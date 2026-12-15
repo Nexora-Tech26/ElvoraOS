@@ -1,0 +1,25 @@
+name: Elvora RPM Packaging
+on:
+  workflow_dispatch:
+  push:
+    branches: [elvora-next]
+    paths:
+      - 'packages/**'
+      - 'build/build-rpm.sh'
+      - 'image/fedora-base.env'
+      - 'build/dev/Containerfile'
+      - '.github/workflows/elvora-rpm.yml'
+permissions:
+  contents: read
+jobs:
+  rpm:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f build/dev/Containerfile -t elvora-dev .
+      - run: docker run --rm -v "$PWD:/workspace:ro" elvora-dev bash build/build-rpm.sh
