@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.35-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.35"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 35 Gesture Engine' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.36-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.36"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 36 Haptic Engine' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.35-dev"
+        return "0.0.36-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.35-dev' ;;
+ "version ") echo 'Elvora OS 0.0.36-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.35-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.36-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -532,6 +532,65 @@ cat > "$root/usr/share/elvora/gestures.json" <<'GESTJSON'
 GESTJSON
 chroot "$root" python3 -m json.tool /usr/share/elvora/gestures.json >/dev/null
 chroot "$root" python3 -m json.tool /usr/share/gnome-shell/extensions/elvora-gestures@elvora.os/metadata.json >/dev/null
+# Part 36: read-only discovery of kernel-exposed haptic capabilities.
+cat > "$root/usr/local/bin/elvora-haptics" <<'HAPTICS'
+#!/usr/bin/python3
+import argparse
+import json
+import pathlib
+import tempfile
+
+def discover(root):
+    devices = []
+    for event in sorted(root.glob("event*")):
+        device = event / "device"
+        try:
+            name = (device / "name").read_text().strip()
+            words = (device / "capabilities" / "ev").read_text().split()
+            # Kernel bitmap words are native unsigned long, high word first.
+            import struct
+            bits = 0
+            for word in words:
+                bits = (bits << (8 * struct.calcsize("L"))) | int(word, 16)
+            ff = bool(bits & (1 << 21))
+            if ff or "touchpad" in name.lower() or "trackpad" in name.lower():
+                devices.append({"event":event.name,"name":name,"force_feedback":ff,
+                                "touchpad_candidate":any(x in name.lower() for x in ("touchpad","trackpad")),
+                                "haptic_click_verified":False})
+        except (OSError, ValueError):
+            continue
+    return devices
+
+def self_test():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        d = root / "event0" / "device"
+        (d / "capabilities").mkdir(parents=True)
+        (d / "name").write_text("Test Touchpad")
+        (d / "capabilities" / "ev").write_text("200000")
+        result = discover(root)
+        assert len(result) == 1 and result[0]["force_feedback"]
+        assert not result[0]["haptic_click_verified"]
+        (d / "capabilities" / "ev").write_text("3")
+        assert not discover(root)[0]["force_feedback"]
+    print("ELVORA_HAPTICS_SELF_TEST_OK")
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--self-test", action="store_true")
+args = parser.parse_args()
+if args.self_test:
+    self_test()
+else:
+    print(json.dumps({"devices":discover(pathlib.Path("/sys/class/input")),
+                      "backend":"kernel capability discovery",
+                      "ui_feedback":"disabled until verified device backend"},indent=2))
+HAPTICS
+chmod 0755 "$root/usr/local/bin/elvora-haptics"
+cat > "$root/usr/share/elvora/haptics.json" <<'HAPTICJSON'
+{"version":1,"policy":"verified-device-only","uiFeedback":false,"fallback":"native hardware click","discoveryCommand":"elvora-haptics","plannedEvents":["dock-activation","workspace-switch","snap","toggle"]}
+HAPTICJSON
+chroot "$root" /usr/local/bin/elvora-haptics --self-test
+chroot "$root" python3 -m json.tool /usr/share/elvora/haptics.json >/dev/null
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -560,8 +619,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.35-dev"
-elvora ipc version | grep -F '0.0.35-dev'
+test "$(elvora version)" = "Elvora OS 0.0.36-dev"
+elvora ipc version | grep -F '0.0.36-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -599,6 +658,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.35-dev-part35-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.36-dev-part36-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
