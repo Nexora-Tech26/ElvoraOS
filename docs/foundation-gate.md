@@ -1,0 +1,2 @@
+# Part 10 foundation gate
+Experimental AMD64 Fedora bootc disk build and QEMU UEFI boot test. This is a minimal base, not Silverblue desktop or installer ISO. Fedora bootc tag and builder availability must be confirmed by CI; builder tag is not pinned and base digest is resolved at build time. ARM64 boot, RPM integration, rollback, Part 1 initialization and earlier outstanding acceptance checks remain required. Do not mark the gate passed until these are verified. No production release or registry push.
