@@ -5,4 +5,5 @@ COPY image/foundation/elvora-boot-check.service /usr/lib/systemd/system/elvora-b
 COPY image/foundation/elvora-kernel-check.sh /usr/libexec/elvora-kernel-check.sh
 COPY image/foundation/elvora-foundation.target /usr/lib/systemd/system/elvora-foundation.target
 COPY image/foundation/elvora-systemd-check.sh /usr/libexec/elvora-systemd-check.sh
+COPY image/foundation/elvora-filesystem-check.sh /usr/libexec/elvora-filesystem-check.sh
 RUN systemd-analyze verify elvora-foundation.target elvora-boot-check.service && systemctl enable elvora-foundation.target && bootc container lint
