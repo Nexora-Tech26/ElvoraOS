@@ -1,0 +1,8 @@
+NAME="Elvora OS"
+PRETTY_NAME="Elvora OS Foundation"
+ID=elvora
+ID_LIKE=fedora
+VERSION_ID=45
+VERSION="Foundation (Fedora 45 base)"
+VARIANT="Foundation"
+VARIANT_ID=foundation
