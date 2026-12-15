@@ -24,13 +24,21 @@ printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"
 chmod +x "$root/usr/sbin/policy-rc.d"
 printf 'deb https://archive.ubuntu.com/ubuntu/ resolute main restricted universe multiverse\ndeb https://archive.ubuntu.com/ubuntu/ resolute-updates main restricted universe multiverse\ndeb https://security.ubuntu.com/ubuntu/ resolute-security main restricted universe multiverse\n' > "$root/etc/apt/sources.list"
 chroot "$root" apt-get update
-chroot "$root" apt-get install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gtk-3.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano
+installed=0
+for attempt in 1 2 3; do
+    if chroot "$root" apt-get update && chroot "$root" apt-get -o Acquire::Retries=3 install -y --no-install-recommends linux-generic linux-firmware libgl1-mesa-dri libegl-mesa0 libgbm1 libegl1 libgles2 libxkbcommon-x11-0 libx11-6 libxcb1 mesa-vulkan-drivers libvulkan1 vulkan-tools libwayland-client0 libwayland-server0 wayland-protocols xwayland xauth x11-utils libinput-tools libxkbcommon0 libdrm2 libdrm-tests mesa-utils edid-decode casper systemd-sysv libpam-systemd libpam-pwquality accountsservice gdm3 gnome-core gnome-shell gnome-session gnome-control-center dconf-cli adwaita-icon-theme gnome-software gnome-weather gnome-clocks gnome-music gnome-calendar gnome-calculator gnome-contacts gnome-maps gnome-text-editor gnome-disk-utility gnome-system-monitor simple-scan file-roller seahorse sudo locales network-manager systemd-resolved systemd-timesyncd dbus python3-dbus python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-gtk-3.0 nautilus gnome-console dbus-user-session fonts-dejavu bluez upower power-profiles-daemon brightnessctl pipewire wireplumber pipewire-pulse alsa-utils apparmor apparmor-utils nftables polkitd pkexec mokutil btrfs-progs zram-tools cryptsetup parted dosfstools e2fsprogs pciutils usbutils curl ca-certificates nano; then
+        installed=1
+        break
+    fi
+    sleep "$((attempt * 10))"
+done
+test "$installed" = 1
 chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.36-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.36"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 36 Haptic Engine' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.37-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.37"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 37 Window Management' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +88,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.36-dev"
+        return "0.0.37-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +224,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.36-dev' ;;
+ "version ") echo 'Elvora OS 0.0.37-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.36-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.37-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -270,7 +278,7 @@ enable-animations=true
 gtk-theme='Adwaita'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
-enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os','elvora-gestures@elvora.os']
+enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os','elvora-gestures@elvora.os','elvora-windows@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/elvora/edge-light.svg'
@@ -591,6 +599,59 @@ cat > "$root/usr/share/elvora/haptics.json" <<'HAPTICJSON'
 HAPTICJSON
 chroot "$root" /usr/local/bin/elvora-haptics --self-test
 chroot "$root" python3 -m json.tool /usr/share/elvora/haptics.json >/dev/null
+# Part 37: compositor-native window geometry via keyboard shortcuts.
+win="$root/usr/share/gnome-shell/extensions/elvora-windows@elvora.os"
+install -d "$win/schemas"
+printf '{"uuid":"elvora-windows@elvora.os","name":"Elvora Window Management","description":"Keyboard snap layouts","shell-version":["%s"],"version":1,"settings-schema":"org.gnome.shell.extensions.elvora-windows"}\n' "$major" > "$win/metadata.json"
+cat > "$win/schemas/org.gnome.shell.extensions.elvora-windows.gschema.xml" <<'SCHEMA'
+<schemalist><schema id="org.gnome.shell.extensions.elvora-windows" path="/org/gnome/shell/extensions/elvora-windows/">
+<key name="snap-left" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;Left']</default></key>
+<key name="snap-right" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;Right']</default></key>
+<key name="snap-top" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;Up']</default></key>
+<key name="snap-bottom" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;Down']</default></key>
+<key name="snap-top-left" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;7']</default></key>
+<key name="snap-top-right" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;9']</default></key>
+<key name="snap-bottom-left" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;1']</default></key>
+<key name="snap-bottom-right" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;3']</default></key>
+<key name="snap-center" type="as"><default>['&lt;Super&gt;&lt;Alt&gt;5']</default></key>
+</schema></schemalist>
+SCHEMA
+chroot "$root" glib-compile-schemas --strict "/usr/share/gnome-shell/extensions/elvora-windows@elvora.os/schemas"
+cat > "$win/extension.js" <<'WINJS'
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+const layouts = {
+    left:[0,0,.5,1], right:[.5,0,.5,1], top:[0,0,1,.5], bottom:[0,.5,1,.5],
+    'top-left':[0,0,.5,.5], 'top-right':[.5,0,.5,.5],
+    'bottom-left':[0,.5,.5,.5], 'bottom-right':[.5,.5,.5,.5], center:[.15,.1,.7,.8]
+};
+export default class ElvoraWindows extends Extension {
+    enable() {
+        this._keys=[];
+        this._settings=this.getSettings();
+        for (const [name,layout] of Object.entries(layouts)) {
+            const key='snap-'+name;
+            Main.wm.addKeybinding(key,this._settings,Meta.KeyBindingFlags.NONE,Shell.ActionMode.NORMAL,()=>this._snap(layout));
+            this._keys.push(key);
+        }
+    }
+    _snap([x,y,w,h]) {
+        const win=global.display.focus_window;
+        if (!win || win.get_window_type() !== Meta.WindowType.NORMAL || win.is_fullscreen() || !win.allows_resize() || !win.allows_move()) return;
+        const area=win.get_work_area_current_monitor();
+        win.unmaximize(Meta.MaximizeFlags.BOTH);
+        const left=Math.round(area.width*x), top=Math.round(area.height*y);
+        win.move_resize_frame(true,area.x+left,area.y+top,Math.round(area.width*(x+w))-left,Math.round(area.height*(y+h))-top);
+    }
+    disable() {
+        for (const key of this._keys ?? []) Main.wm.removeKeybinding(key);
+        this._keys=[]; this._settings=null;
+    }
+}
+WINJS
+chroot "$root" python3 -m json.tool /usr/share/gnome-shell/extensions/elvora-windows@elvora.os/metadata.json >/dev/null
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -619,8 +680,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.36-dev"
-elvora ipc version | grep -F '0.0.36-dev'
+test "$(elvora version)" = "Elvora OS 0.0.37-dev"
+elvora ipc version | grep -F '0.0.37-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -658,6 +719,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.36-dev-part36-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.37-dev-part37-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
