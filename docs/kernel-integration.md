@@ -1,0 +1,2 @@
+# Part 11 — Linux kernel
+Use the upstream Fedora kernel supplied by the bootc base, with no custom fork. The guest check verifies the running kernel's RPM ownership, module directory and virtio PCI, virtio block and Btrfs module loading. These checks cover the foundation VM, not physical hardware. ARM64 guest validation, graphics, wireless, suspend and secure boot remain pending. Record kernel version in serial logs. A failed kernel check must prevent the foundation boot success marker.
