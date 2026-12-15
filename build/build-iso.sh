@@ -29,8 +29,8 @@ chroot "$root" locale-gen en_US.UTF-8
 echo LANG=en_US.UTF-8 > "$root/etc/default/locale"
 echo elvora > "$root/etc/hostname"
 rm -f "$root/etc/os-release"
-printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.34-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.34"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
-echo 'Welcome to Elvora OS - Part 34 Animation Engine' > "$root/etc/issue"
+printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.0.35-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.0.35"\nUBUNTU_CODENAME=resolute\n' > "$root/etc/os-release"
+echo 'Welcome to Elvora OS - Part 35 Gesture Engine' > "$root/etc/issue"
 chroot "$root" systemctl enable NetworkManager systemd-resolved systemd-timesyncd
 install -d "$root/usr/local/bin" "$root/etc/systemd/system" "$root/etc/elvora"
 cat > "$root/etc/nftables.conf" <<'NFT'
@@ -80,7 +80,7 @@ from gi.repository import GLib
 class System(dbus.service.Object):
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="s")
     def GetVersion(self):
-        return "0.0.34-dev"
+        return "0.0.35-dev"
 
     @dbus.service.method("org.elvora.System1", in_signature="", out_signature="a{ss}")
     def GetSystemInfo(self):
@@ -216,13 +216,13 @@ case "${1:-} ${2:-}" in
  "performance boot") exec systemd-analyze time ;;
  "performance services") exec systemd-analyze blame ;;
  "performance storage") exec df -hT ;;
- "version ") echo 'Elvora OS 0.0.34-dev' ;;
+ "version ") echo 'Elvora OS 0.0.35-dev' ;;
  *) echo 'Usage: elvora {security|session|user|system|storage|graphics|ipc|recovery|performance|version}; session: list/status/seats/lock; user: list/info/groups'; exit 2 ;;
 esac
 CLI
 chmod 0755 "$root/usr/local/bin/elvora"
 bash -n "$root/usr/local/bin/elvora"
-chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.34-dev"
+chroot "$root" /usr/local/bin/elvora version | grep -Fx "Elvora OS 0.0.35-dev"
 chroot "$root" /usr/local/bin/elvora user list
 chroot "$root" /usr/local/bin/elvora system info
 chroot "$root" dpkg-query -W libegl-mesa0 libgbm1 mesa-vulkan-drivers libwayland-server0 libdrm2 libinput-tools
@@ -270,7 +270,7 @@ enable-animations=true
 gtk-theme='Adwaita'
 icon-theme='Elvora-Edge'
 [org/gnome/shell]
-enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os']
+enabled-extensions=['elvora-edge@elvora.os','elvora-dock@elvora.os','elvora-gestures@elvora.os']
 favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.gnome.Console.desktop']
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/elvora/edge-light.svg'
@@ -478,6 +478,60 @@ cat > "$root/usr/share/elvora/animations.json" <<'MOTION'
 {"version":1,"dock":{"enterMs":220,"exitMs":160,"hoverMs":140,"hoverScale":1.1,"slidePx":14},"reducedMotion":"org.gnome.desktop.interface enable-animations","windows":"native Mutter","workspaces":"native GNOME Shell"}
 MOTION
 chroot "$root" python3 -m json.tool /usr/share/elvora/animations.json >/dev/null
+# Part 35: preserve native three-finger GNOME gestures; add discrete four-finger actions.
+gest="$root/usr/share/gnome-shell/extensions/elvora-gestures@elvora.os"
+install -d "$gest"
+printf '{"uuid":"elvora-gestures@elvora.os","name":"Elvora Gestures","description":"Four-finger workspace and application gestures","shell-version":["%s"],"version":1}\n' "$major" > "$gest/metadata.json"
+cat > "$gest/extension.js" <<'GESTJS'
+import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+export default class ElvoraGestures extends Extension {
+    enable() {
+        this._tracking = false;
+        this._signal = global.stage.connect('captured-event', (_stage,event)=>this._event(event));
+    }
+    _event(event) {
+        if (event.type() !== Clutter.EventType.TOUCHPAD_SWIPE)
+            return Clutter.EVENT_PROPAGATE;
+        const phase = event.get_gesture_phase();
+        if (phase === Clutter.TouchpadGesturePhase.BEGIN) {
+            this._tracking = event.get_touchpad_gesture_finger_count() === 4 &&
+                Main.actionMode === 1 && !Main.overview.visible;
+            this._x = 0; this._y = 0;
+        }
+        if (!this._tracking) return Clutter.EVENT_PROPAGATE;
+        if (phase === Clutter.TouchpadGesturePhase.UPDATE) {
+            const [dx,dy] = event.get_gesture_motion_delta();
+            this._x += dx; this._y += dy;
+        } else if (phase === Clutter.TouchpadGesturePhase.END) {
+            this._tracking = false;
+            if (Math.abs(this._x) >= 100 && Math.abs(this._x) > Math.abs(this._y)*1.3) {
+                const ws = global.workspace_manager.get_active_workspace();
+                const target = ws.get_neighbor(this._x < 0 ? Meta.MotionDirection.RIGHT : Meta.MotionDirection.LEFT);
+                if (target !== ws) target.activate(global.get_current_time());
+            } else if (Math.abs(this._y) >= 100 && Math.abs(this._y) > Math.abs(this._x)*1.3) {
+                if (this._y < 0) Main.overview.showApps();
+                else Main.overview.show();
+            }
+        } else if (phase === Clutter.TouchpadGesturePhase.CANCEL) {
+            this._tracking = false;
+        }
+        return Clutter.EVENT_STOP;
+    }
+    disable() {
+        if (this._signal) global.stage.disconnect(this._signal);
+        this._signal = 0; this._tracking = false;
+    }
+}
+GESTJS
+sed -i "s/import Meta from 'gi:\/\/Meta';/import Meta from 'gi:\/\/Meta';\nimport Shell from 'gi:\/\/Shell';/;s/Main.actionMode === 1/Main.actionMode === Shell.ActionMode.NORMAL/" "$gest/extension.js"
+cat > "$root/usr/share/elvora/gestures.json" <<'GESTJSON'
+{"version":1,"threeFinger":"native GNOME interactive gestures","fourFinger":{"left":"next workspace","right":"previous workspace","up":"applications","down":"overview"},"threshold":100,"axisDominance":1.3,"customTracking":"discrete on release"}
+GESTJSON
+chroot "$root" python3 -m json.tool /usr/share/elvora/gestures.json >/dev/null
+chroot "$root" python3 -m json.tool /usr/share/gnome-shell/extensions/elvora-gestures@elvora.os/metadata.json >/dev/null
 chroot "$root" dconf update
 chroot "$root" systemctl enable gdm3.service
 chroot "$root" systemctl set-default graphical.target
@@ -506,8 +560,8 @@ UNIT
 cat > "$root/usr/local/bin/elvora-boot-check" <<'CHECK'
 #!/bin/bash
 set -euo pipefail
-test "$(elvora version)" = "Elvora OS 0.0.34-dev"
-elvora ipc version | grep -F '0.0.34-dev'
+test "$(elvora version)" = "Elvora OS 0.0.35-dev"
+elvora ipc version | grep -F '0.0.35-dev'
 systemctl is-active --quiet elvora-system.service
 echo ELVORA_BOOT_OK > /dev/console
 CHECK
@@ -545,6 +599,6 @@ menuentry "Elvora OS - Diagnostics" {
  initrd /casper/initrd
 }
 EOF
-grub-mkrescue -o "$base/output/elvora-os-0.0.34-dev-part34-amd64.iso" "$iso"
+grub-mkrescue -o "$base/output/elvora-os-0.0.35-dev-part35-amd64.iso" "$iso"
 cd "$base/output"
 sha256sum *.iso > SHA256SUMS
