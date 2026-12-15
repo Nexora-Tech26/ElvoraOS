@@ -10,7 +10,12 @@ Updated 2026-12-15. Development branch: elvora-next. Previous generation: archiv
 | 7–9 | Partial | Atomic architecture and CI implemented; full image reproducibility and rollback not verified. |
 | 10 | Partial | AMD64 boot passed in run 49612899136; later regression, ARM64 and full gate pending. |
 | 11–13 | Implemented, blocked | Run 49629972267 failed boot validation; CI 49629972179 passed. Guest reached local-fs and sysinit; elvora-boot-check.service failed. Exact failing command unknown. |
-| 14–200 | Not accepted | Do not advance until earlier gates are resolved. |
+| 14–19 | Initial integration, unverified | Core packages, locked test account lifecycle, NetworkManager, audio and firmware component checks, persistent journal and development identity. |
+| 20 | Implemented gate, unverified | Core checks required before final boot marker in a185ec53237726d2d10d2348911a5421857f32e6. |
+| 21–200 | Not implemented | Development may overlap CI; acceptance remains gated. |
 
 ## Active regression
 Commit bf1730b535215d55bf65cff680f51ae3a85ddd7d enables command tracing and journal+console diagnostics for boot validation. All existing assertions and final marker remain mandatory. SELinux remains unchanged. Await new QEMU evidence before choosing a functional fix. A separate AVC for chcon is observed but causality is not established.
+
+## Combined core integration
+User authorized overlapping builds. Audio playback, Bluetooth, firmware updates, physical hardware, PAM login, full account lifecycle, network connectivity and ARM64 remain unverified. Fedora identity is preserved separately; bootc and package compatibility with the new identity must be tested. No installer ISO is produced by this workflow. Kernel virtual RPM provide failure identified in run 49641897903; fallback committed in f93dbf328da16d0c2816bc2589f0c70d7a0badcc.
