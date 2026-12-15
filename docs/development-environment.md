@@ -1,0 +1,3 @@
+# Development environment — Part 5
+Build and test in GitHub Actions on elvora-next using native x86_64 and aarch64 runners. The development container uses Fedora 45 and installs C/C++, Rust, Python, GJS, GTK4, libadwaita and RPM tooling. The smoke check compiles and executes minimal C and Rust programs, imports GTK4 through GJS, checks pkg-config and runs earlier configuration and license-register tests.
+The base tag and RPM versions are not immutable locks yet; resolve image digests and package versions before reproducible production builds. Runner availability and package resolution must be confirmed by CI. This workflow does not build an ISO. Part 8 will consolidate CI. Prior acceptance gates remain open.
