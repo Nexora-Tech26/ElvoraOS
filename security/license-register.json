@@ -1,0 +1,67 @@
+{
+  "components": [
+    {
+      "name": "linux",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "gnome-shell",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "mutter",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "gtk4",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "libadwaita",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "systemd",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    },
+    {
+      "name": "elvora-product-layer",
+      "status": "pending",
+      "version": "",
+      "license": "",
+      "source": "",
+      "obligations": "",
+      "evidence": ""
+    }
+  ]
+}
