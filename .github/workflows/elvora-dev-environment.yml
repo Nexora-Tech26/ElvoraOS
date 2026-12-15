@@ -1,0 +1,28 @@
+name: Elvora Development Environment
+on:
+  workflow_dispatch:
+  push:
+    branches: [elvora-next]
+    paths:
+      - 'build/dev/**'
+      - 'build/validate-fedora-base.sh'
+      - 'image/fedora-base.env'
+      - 'security/**'
+      - 'tests/test_license_register.py'
+      - '.github/workflows/elvora-dev-environment.yml'
+permissions:
+  contents: read
+jobs:
+  toolchain:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f build/dev/Containerfile -t elvora-dev .
+      - run: docker run --rm -v "$PWD:/workspace:ro" elvora-dev bash build/dev/check.sh
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
