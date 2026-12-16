@@ -25,6 +25,11 @@ for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-fon
     echo "GNOME application unavailable: $pkg"
   fi
 done
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends epiphany-browser libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3
+desktop="$root/usr/share/applications/org.gnome.Epiphany.desktop"
+sudo test -f "$desktop"
+sudo sed -i '/^Name\[/d; s/^Name=Web$/Name=Internet/' "$desktop"
+sudo grep -qx 'Name=Internet' "$desktop"
 sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
