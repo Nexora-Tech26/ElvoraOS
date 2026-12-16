@@ -12,5 +12,6 @@ COPY image/foundation/elvora-journald.conf /usr/lib/systemd/journald.conf.d/60-e
 COPY image/foundation/elvora-os-release /usr/share/elvora/os-release
 RUN cp /usr/lib/os-release /usr/share/elvora/fedora-os-release && cp /usr/share/elvora/os-release /usr/lib/os-release && ln -sfn ../usr/lib/os-release /etc/os-release && systemctl enable NetworkManager.service && mkdir -p /var/log/journal
 RUN dnf -y install gnome-shell mutter gnome-session gtk4 libadwaita mesa-dri-drivers && rpm -q gnome-shell mutter gnome-session gtk4 libadwaita > /usr/share/elvora/gnome-packages.lock && dnf clean all
+RUN test "$(rpm -q --qf '%{VERSION}' gnome-shell | cut -d. -f1)" = 50 && test "$(rpm -q --qf '%{VERSION}' mutter | cut -d. -f1)" = 50
 RUN test -x /usr/bin/gnome-shell && test -x /usr/bin/gnome-session && test -s /usr/share/elvora/gnome-packages.lock
 RUN systemd-analyze verify elvora-foundation.target elvora-boot-check.service && systemctl enable elvora-foundation.target && bootc container lint
