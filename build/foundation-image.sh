@@ -17,9 +17,47 @@ sha256sum "$disk" > foundation-output/SHA256SUMS
 # Generate an Anaconda bootable installer, not a live GNOME session.
 # Use an isolated osbuild store; do not reuse previously cached RPM blobs.
 # Keep RPM signature checks enabled and store a diagnostic log.
+# Fedora 45's unified image-builder needs a distinct installer environment.
+# Build the installer on Fedora 45 bootc and embed Elvora's container payload.
+installer=localhost/elvora-installer:45
+sudo podman build -t "$installer" -f - . <<'EOF'
+FROM quay.io/fedora/fedora-bootc:45
+RUN dnf -y install anaconda anaconda-install-img-deps anaconda-dracut \
+    dracut-config-generic dracut-network net-tools grub2-efi-x64-cdboot \
+    plymouth cockpit-ws cockpit-bridge anaconda-webui firefox gnome-kiosk \
+    mesa-dri-drivers default-fonts-core-sans jq xorrisofs squashfs-tools \
+    && dnf clean all
+RUN mkdir -p /boot/efi && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
+RUN mkdir -p /usr/lib/image-builder/bootc && printf '%s\\n' \
+    'label: "Elvora-Installer"' \
+    'grub2:' \
+    '  timeout: 5' \
+    '  entries:' \
+    '    - name: "Install Elvora OS"' \
+    '      linux: ${kernelpath} ${root} inst.webui console=tty0 console=ttyS0' \
+    '      initrd: ${initrdpath}' \
+    > /usr/lib/image-builder/bootc/iso.yaml
+RUN mkdir -p /usr/share/anaconda && printf '%s\\n' \
+    'bootc --source-imgref containers-storage:localhost/elvora-foundation:dev --target-imgref localhost/elvora-foundation:dev' \
+    > /usr/share/anaconda/interactive-defaults.ks
+RUN printf '%s\\n' 'install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda' >> /etc/passwd && \
+    printf '%s\\n' 'install::14438:0:99999:7:::' >> /etc/shadow && passwd -d root
+RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives && \
+    if [ -d /etc/yum.repos.d ]; then mv /etc/yum.repos.d /etc/anaconda.repos.d; \
+    elif [ -d /usr/share/dnf5/repos.d ]; then mv /usr/share/dnf5/repos.d /etc/anaconda.repos.d; fi && \
+    ln -sfn /usr/lib/systemd/system/anaconda.target /etc/systemd/system/default.target && \
+    rm -f /usr/lib/systemd/system-generators/systemd-gpt-auto-generator && \
+    ln -sfn /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
+RUN mkdir -p /usr/lib/systemd/logind.conf.d && printf '%s\\n' '[Login]' 'ReserveVT=2' \
+    > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
+RUN kernel="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -V | tail -n 1)" && \
+    test -n "$kernel" && DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
+    --add "anaconda" "/usr/lib/modules/$kernel/initramfs.img" "$kernel"
+RUN mkdir -p /etc/systemd/user/pipewire.service.d /etc/systemd/user/pipewire.socket.d && \
+    printf '%s\\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.service.d/allowroot.conf && \
+    printf '%s\\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.socket.d/allowroot.conf
+EOF
 builder=localhost/elvora-iso-builder:45
-# Fedora 45 distributes the unified image-builder CLI, not bootc-image-builder.
-# Use Fedora 45's RPM 6-compatible osbuild environment for installer RPM stages.
 sudo podman build -t "$builder" -f - . <<'EOF'
 FROM quay.io/fedora/fedora:45
 RUN dnf -y install image-builder osbuild osbuild-tools osbuild-depsolve-dnf podman && dnf clean all
@@ -27,14 +65,14 @@ ENTRYPOINT ["/usr/bin/image-builder"]
 EOF
 store="$(mktemp -d)"
 trap 'sudo rm -rf "$store"' EXIT
-# The unified builder uses its cache under /root/.cache/image-builder/store.
 if sudo podman run --rm --privileged --security-opt label=disable \
   -v /var/lib/containers/storage:/var/lib/containers/storage \
   -v "$PWD/foundation-output:/output" \
   -v "$store:/root/.cache/image-builder/store" \
-  "$builder" build --bootc-ref localhost/elvora-foundation:dev \
+  "$builder" build --bootc-ref "$installer" \
+    --bootc-installer-payload-ref localhost/elvora-foundation:dev \
     --bootc-default-fs btrfs --output-dir /output/iso-build \
-    --with-manifest --with-buildlog anaconda-iso \
+    --with-manifest --with-buildlog bootc-generic-iso \
   > foundation-output/iso-build.log 2>&1; then
   tail -n 40 foundation-output/iso-build.log
 else
