@@ -18,19 +18,23 @@ sha256sum "$disk" > foundation-output/SHA256SUMS
 # Use an isolated osbuild store; do not reuse previously cached RPM blobs.
 # Keep RPM signature checks enabled and store a diagnostic log.
 builder=localhost/elvora-iso-builder:45
-# Use Fedora-native osbuild and RPM for the installer transaction.
+# Fedora 45 distributes the unified image-builder CLI, not bootc-image-builder.
+# Use Fedora 45's RPM 6-compatible osbuild environment for installer RPM stages.
 sudo podman build -t "$builder" -f - . <<'EOF'
 FROM quay.io/fedora/fedora:45
-RUN dnf -y install bootc-image-builder osbuild osbuild-tools osbuild-depsolve-dnf rpm podman && dnf clean all
-ENTRYPOINT ["/usr/bin/bootc-image-builder"]
+RUN dnf -y install image-builder osbuild osbuild-tools osbuild-depsolve-dnf podman && dnf clean all
+ENTRYPOINT ["/usr/bin/image-builder"]
 EOF
 store="$(mktemp -d)"
 trap 'sudo rm -rf "$store"' EXIT
+# The unified builder uses its cache under /root/.cache/image-builder/store.
 if sudo podman run --rm --privileged --security-opt label=disable \
   -v /var/lib/containers/storage:/var/lib/containers/storage \
   -v "$PWD/foundation-output:/output" \
-  -v "$store:/store" \
-  "$builder" --type anaconda-iso --rootfs btrfs localhost/elvora-foundation:dev \
+  -v "$store:/root/.cache/image-builder/store" \
+  "$builder" build --bootc-ref localhost/elvora-foundation:dev \
+    --bootc-default-fs btrfs --output-dir /output/iso-build \
+    --with-manifest --with-buildlog anaconda-iso \
   > foundation-output/iso-build.log 2>&1; then
   tail -n 40 foundation-output/iso-build.log
 else
