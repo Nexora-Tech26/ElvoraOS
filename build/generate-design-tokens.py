@@ -9,5 +9,12 @@ for mode in ("dark","light"):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}",v):raise ValueError(v)
     names={"window_bg_color":"background","window_fg_color":"text","view_bg_color":"surface","view_fg_color":"text","headerbar_bg_color":"frame","headerbar_fg_color":"text","accent_color":"accent","accent_bg_color":"accent"}
     css="/* Generated Elvora palette */\n"+"".join("@define-color "+name+" "+p[key]+";\n" for name,key in names.items())
+    radius=t["geometry"]["inner_radius"]
+    outer=t["geometry"]["outer_radius"]
+    for role in ("background","inset","surface","frame","floating"):
+        css+=f".elvora-{role} {{ background-color: {p[role]}; color: {p['text']}; border-radius: {radius}px; }}\n"
+    css+=f".elvora-inset-frame {{ background-color: {p['frame']}; border-radius: {outer}px; }}\n"
+    css+=".elvora-inset { box-shadow: inset 0 2px 5px alpha(black,0.22); }\n"
+    css+=".elvora-floating { box-shadow: 0 4px 12px alpha(black,0.22); }\n"
     (out/(mode+".css")).write_text(css)
 (out/"design.json").write_text(json.dumps(t,indent=2)+"\n")
