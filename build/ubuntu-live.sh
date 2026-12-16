@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=33
+part=34
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -42,8 +42,10 @@ sudo chroot "$root" systemctl is-enabled gdm3
 sudo chroot "$root" dpkg-query -W gdm3 gnome-session
 sudo mkdir -p "$root/etc/xdg"
 printf '%s\n' '[Default Applications]' 'x-scheme-handler/http=org.gnome.Epiphany.desktop;' 'x-scheme-handler/https=org.gnome.Epiphany.desktop;' 'text/html=org.gnome.Epiphany.desktop;' | sudo tee "$root/etc/xdg/mimeapps.list"
-sudo chroot "$root" dpkg-query -W -f='\${Package}\n' | grep -Ex 'code|code-insiders|virtualbox|gnome-builder|gnome-boxes|kdeconnect' > "$work/unwanted-packages" || true
+sudo chroot "$root" dpkg-query -W -f='${Package}\n' | grep -Ex 'code|code-insiders|virtualbox|gnome-builder|gnome-boxes|kdeconnect' > "$work/unwanted-packages" || true
 test ! -s "$work/unwanted-packages"
+sudo install -Dm755 image/ubuntu/display-inventory "$root/usr/local/libexec/elvora/display-inventory"
+sudo chroot "$root" python3 -m py_compile /usr/local/libexec/elvora/display-inventory
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -55,7 +57,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part33-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part34-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part33-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part33-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part34-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part34-AMD64.iso" > "$out/iso-size-bytes.txt"
