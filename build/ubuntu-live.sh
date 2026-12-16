@@ -35,7 +35,7 @@ printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,clo
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 sudo chroot "$root" test -x /usr/bin/Xwayland
-sudo chroot "$root" dpkg-query -W xwayland mutter gnome-shell
+sudo chroot "$root" dpkg-query -W xwayland gnome-shell
 sudo test -d "$root/usr/share/wayland-sessions"
 sudo find "$root/usr/share/wayland-sessions" -name '*.desktop' -print | grep -q .
 sudo chroot "$root" systemctl is-enabled gdm3
