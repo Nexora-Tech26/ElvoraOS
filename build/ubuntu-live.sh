@@ -42,12 +42,12 @@ sudo chroot "$root" systemctl is-enabled gdm3
 sudo chroot "$root" dpkg-query -W gdm3 gnome-session
 sudo mkdir -p "$root/etc/xdg"
 printf '%s\n' '[Default Applications]' 'x-scheme-handler/http=org.gnome.Epiphany.desktop;' 'x-scheme-handler/https=org.gnome.Epiphany.desktop;' 'text/html=org.gnome.Epiphany.desktop;' | sudo tee "$root/etc/xdg/mimeapps.list"
-sudo chroot "$root" dpkg-query -W -f='${Package}\n' | grep -Ex 'code|code-insiders|virtualbox|gnome-builder|gnome-boxes|kdeconnect' > "$work/unwanted-packages" || true
+sudo chroot "$root" dpkg-query -W -f='${binary:Package}\n' | grep -Ex 'code|code-insiders|virtualbox|gnome-builder|gnome-boxes|kdeconnect' > "$work/unwanted-packages" || true
 test ! -s "$work/unwanted-packages"
 sudo install -Dm755 image/ubuntu/display-inventory "$root/usr/local/libexec/elvora/display-inventory"
 sudo chroot "$root" python3 -m py_compile /usr/local/libexec/elvora/display-inventory
 sudo install -Dm755 image/ubuntu/desktop-gate.sh "$root/usr/local/libexec/elvora/desktop-gate"
-sudo chroot "$root" /usr/local/libexec/elvora/desktop-gate | tee "$out/desktop-gate.txt"
+sudo chroot "$root" /usr/local/libexec/elvora/desktop-gate 2>&1 | tee "$out/desktop-gate.txt"
 python3 build/generate-design-tokens.py "$work/design"
 sudo mkdir -p "$root/usr/share/elvora/design" "$root/etc/skel/.config/gtk-4.0"
 sudo cp "$work/design/"* "$root/usr/share/elvora/design/"

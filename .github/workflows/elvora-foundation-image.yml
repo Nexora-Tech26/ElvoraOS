@@ -18,6 +18,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Preflight build sources
+        run: |
+          set -euo pipefail
+          bash -n image/ubuntu/desktop-gate.sh build/ubuntu-live.sh
+          python3 -m py_compile build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py
+          test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
+          ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh
+          ! grep -Fq '\\${Package}' build/ubuntu-live.sh
       - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf
       - run: |
           sudo ln -sf gutsy /usr/share/debootstrap/scripts/resolute

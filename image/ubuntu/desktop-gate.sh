@@ -3,10 +3,10 @@ set -euo pipefail
 export LC_ALL=C
 die() { echo "DESKTOP_GATE_FAIL: $*" >&2; exit 1; }
 for pkg in gnome-shell mutter gdm3 gnome-session xwayland nautilus gnome-control-center gnome-software gnome-calculator gnome-calendar gnome-clocks gnome-text-editor epiphany-browser libreoffice-writer libreoffice-calc libreoffice-impress; do
-  status="$(dpkg-query -W -f='\${db:Status-Status}' "$pkg" 2>/dev/null || true)"
+  status="$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null || true)"
   if [[ "$status" != installed ]]; then
     # Mutter is a source package on Ubuntu; the runtime binaries are libmutter-*.
-    if [[ "$pkg" == mutter ]] && dpkg-query -W -f='\${db:Status-Status}\n' 'libmutter-*' 2>/dev/null | grep -qx installed; then
+    if [[ "$pkg" == mutter ]] && dpkg-query -W -f='${db:Status-Status}\n' 'libmutter-*' 2>/dev/null | grep -qx installed; then
       echo "OK: Mutter libraries installed"
       continue
     fi
