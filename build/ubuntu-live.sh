@@ -25,7 +25,10 @@ for app in explorer about monitor disks clock calendar calculator notepad emoji 
   case "$app" in
     explorer) icon=system-file-manager;; clock) icon=org.gnome.clocks;; calendar) icon=x-office-calendar;; calculator) icon=accessories-calculator;; notepad) icon=accessories-text-editor;; disks) icon=drive-harddisk;; monitor) icon=utilities-system-monitor;; browser) icon=web-browser;; mail) icon=internet-mail;; maps) icon=applications-internet;; contacts) icon=x-office-address-book;; tasks) icon=view-list-symbolic;; store) icon=system-software-install;; updater) icon=system-software-update;; screenshot) icon=applets-screenshooter;; backup) icon=drive-removable-media;; *) icon=applications-utilities;;
   esac
-  printf '[Desktop Entry]\nType=Application\nName=Elvora %s\nExec=elvora-app %s\nTerminal=false\nIcon=%s\nCategories=Utility;\n' "$app" "$app" "$icon" | sudo tee "$root/usr/share/applications/elvora-$app.desktop" >/dev/null
+  case "$app" in
+    about) name='About PC';; monitor) name='System Monitor';; *) name="${app^}";;
+  esac
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=elvora-app %s\nTerminal=false\nIcon=%s\nCategories=Utility;\n' "$name" "$app" "$icon" | sudo tee "$root/usr/share/applications/elvora-$app.desktop" >/dev/null
 done
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
