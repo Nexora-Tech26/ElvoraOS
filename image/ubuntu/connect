@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+import gi, subprocess, threading
+gi.require_version("Gtk","4.0")
+gi.require_version("Adw","1")
+from gi.repository import Gtk, Adw, GLib
+app=Adw.Application(application_id="org.elvora.Connect")
+def activate(a):
+    w=Adw.ApplicationWindow(application=a,default_width=820,default_height=580)
+    tv=Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Connect")))
+    page=Adw.PreferencesPage(); tv.set_content(page); w.set_content(tv)
+    devices=Adw.PreferencesGroup(title="Nearby devices",description="Connect devices on the same trusted network."); page.add(devices)
+    status=Adw.ActionRow(title="Connection status",subtitle="Searching for devices"); devices.add(status)
+    rows=[]; selected=[None]; busy=[False]
+    def run(args,callback=None):
+        def worker():
+            try:
+                p=subprocess.run(["kdeconnect-cli"]+args,capture_output=True,text=True,timeout=25)
+                result=(p.returncode,p.stdout,p.stderr)
+            except Exception as e: result=(1,"",str(e))
+            def finish():
+                busy[0]=False
+                status.set_subtitle((result[2] if result[0] else result[1]).strip()[:1000] or ("Failed" if result[0] else "Completed"))
+                if callback: callback(result)
+                return False
+            GLib.idle_add(finish)
+        if busy[0]:return
+        busy[0]=True; threading.Thread(target=worker,daemon=True).start()
+    def refresh():
+        def listed(result):
+            if result[0]:return
+            for row in rows:devices.remove(row)
+            rows.clear(); selected[0]=None
+            for line in result[1].splitlines():
+                parts=line.split()
+                if not parts:continue
+                ident=parts[0]
+                row=Adw.ActionRow(title=" ".join(parts[1:]) or ident,subtitle=ident)
+                b=Gtk.Button(label="Select",valign=Gtk.Align.CENTER)
+                def choose(_,i=ident):
+                    selected[0]=i; status.set_subtitle("Selected: "+i)
+                b.connect("clicked",choose); row.add_suffix(b); devices.add(row); rows.append(row)
+        run(["--list-devices","--id-name-only"],listed)
+    refresh_button=Gtk.Button(label="Refresh devices"); devices.add(refresh_button)
+    refresh_button.connect("clicked",lambda _:run(["--refresh"],lambda _:refresh()))
+    actions=Adw.PreferencesGroup(title="Device actions"); page.add(actions)
+    def action(args):
+        if not selected[0]:status.set_subtitle("Select a device first"); return
+        run(["--device",selected[0]]+args)
+    for label,args in [("Request pairing",["--pair"]),("Unpair",["--unpair"]),("Ping device",["--ping"])]:
+        b=Gtk.Button(label=label); actions.add(b); b.connect("clicked",lambda _,v=args:action(v))
+    def share(_):
+        if not selected[0]:status.set_subtitle("Select a paired device first"); return
+        ident=selected[0]; dialog=Gtk.FileDialog(title="Send file")
+        def chosen(d,result):
+            try:
+                f=d.open_finish(result); path=f.get_path()
+                if path:run(["--device",ident,"--share",path])
+            except GLib.Error:pass
+        dialog.open(w,None,chosen)
+    b=Gtk.Button(label="Send file",css_classes=["suggested-action"]); actions.add(b); b.connect("clicked",share)
+    Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.PREFER_DARK)
+    w.present(); refresh()
+app.connect("activate",activate); app.run([])
