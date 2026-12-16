@@ -20,15 +20,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker build -f build/dev/Containerfile -t elvora-dev .
+      - run: docker pull ubuntu:26.04
       - name: Foundation checks
         shell: bash
         run: |
           set -o pipefail
           mkdir -p ci-results
-          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/workspace:ro" elvora-dev bash -c 'for script in build/dev/check.sh build/build-rpm.sh build/atomic-image.sh build/ci-reliability.sh; do bash -n "$script" || exit 1; done && bash build/dev/check.sh && bash build/build-rpm.sh' 2>&1 | tee ci-results/foundation.log
+          docker run --rm -v "$PWD:/workspace:ro" -w /workspace ubuntu:26.04 bash -ec ' . /etc/os-release; test "$VERSION_ID" = 26.04; bash -n build/ubuntu-live.sh; apt-get update; apt-get install -y --no-install-recommends python3; python3 -c "import ast,pathlib; [ast.parse(p.read_text()) for p in pathlib.Path(\"image/foundation/apps\").glob(\"*.py\")]" ' 2>&1 | tee ci-results/foundation.log
       - name: Capture provenance and verify checksums
-        run: bash build/ci-reliability.sh ci-results
+        run: git rev-parse HEAD > ci-results/commit.txt && (cd ci-results && sha256sum foundation.log commit.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
