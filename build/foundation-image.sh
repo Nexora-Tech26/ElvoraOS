@@ -15,27 +15,22 @@ disk="$(find foundation-output -name '*.qcow2' -print -quit)"
 test -n "$disk"
 sha256sum "$disk" > foundation-output/SHA256SUMS
 # Generate an Anaconda bootable installer, not a live GNOME session.
-# Use isolated osbuild stores so a failed RPM content cache is not reused.
-# Keep RPM signature checks enabled; record full logs for both attempts.
+# Use an isolated osbuild store; do not reuse previously cached RPM blobs.
+# Keep RPM signature checks enabled and store a diagnostic log.
 builder=quay.io/centos-bootc/bootc-image-builder:latest
-for attempt in 1 2; do
-  store="foundation-output/osbuild-store-attempt-${attempt}"
-  mkdir -p "$store"
-  if sudo podman run --rm --privileged --security-opt label=disable \
-    -v /var/lib/containers/storage:/var/lib/containers/storage \
-    -v "$PWD/foundation-output:/output" \
-    -v "$PWD/$store:/store" \
-    "$builder" --type anaconda-iso --rootfs btrfs localhost/elvora-foundation:dev \
-    > "foundation-output/iso-build-attempt-${attempt}.log" 2>&1; then
-    tail -n 40 "foundation-output/iso-build-attempt-${attempt}.log"
-    break
-  fi
-  tail -n 100 "foundation-output/iso-build-attempt-${attempt}.log" >&2
-  if [[ "$attempt" -eq 2 ]]; then
-    printf 'Anaconda ISO failed on both isolated attempts.\n' >&2
-    exit 1
-  fi
-done
+store="$(mktemp -d)"
+trap 'sudo rm -rf "$store"' EXIT
+if sudo podman run --rm --privileged --security-opt label=disable \
+  -v /var/lib/containers/storage:/var/lib/containers/storage \
+  -v "$PWD/foundation-output:/output" \
+  -v "$store:/store" \
+  "$builder" --type anaconda-iso --rootfs btrfs localhost/elvora-foundation:dev \
+  > foundation-output/iso-build.log 2>&1; then
+  tail -n 40 foundation-output/iso-build.log
+else
+  tail -n 120 foundation-output/iso-build.log >&2
+  exit 1
+fi
 sudo chown -R "$(id -u):$(id -g)" foundation-output
 iso="$(find foundation-output -name '*.iso' -print -quit)"
 test -s "$iso"
