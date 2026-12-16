@@ -1,0 +1,3 @@
+# Elvora Shell source architecture
+
+GNOME Shell 50 / GJS / St / Mutter Wayland. GTK4 is used for applications, not shell actors. Maintain upstream-compatible patches separately from shell modules. Modules: islands/start, islands/taskbar, islands/files, islands/clock, islands/control-center, pulse. Each module owns actor lifecycle, signal cleanup and settings; shared layout owns work area, monitor geometry and scaling. System services expose real state through D-Bus; UI must not invent device or notification state. Preserve stock shell recovery session. This document defines boundaries; it does not implement the islands.
