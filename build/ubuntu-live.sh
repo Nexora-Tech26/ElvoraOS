@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=28
+part=29
 out="$PWD/foundation-output"
 mkdir -p "$out"
 work="$(mktemp -d)"
@@ -15,7 +15,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme update-manager sudo dbus-user-session xwayland x11-utils gnome-terminal nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe evince file-roller gnome-characters gnome-contacts gnome-maps rhythmbox totem flatpak gnome-software-plugin-flatpak
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme update-manager sudo dbus-user-session xwayland x11-utils gnome-terminal nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe evince file-roller gnome-characters gnome-contacts gnome-maps rhythmbox totem flatpak gnome-software-plugin-flatpak
 sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
@@ -28,6 +28,12 @@ printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=VM' 'Exec=elvora-vm' 'I
 sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-vm
 sudo chroot "$root" test -x /usr/bin/Xwayland
 sudo chroot "$root" dpkg-query -W xwayland mutter gnome-shell
+sudo install -Dm755 image/ubuntu/internet "$root/usr/local/bin/elvora-internet"
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Internet' 'Exec=elvora-internet' 'Icon=web-browser' 'Categories=Network;WebBrowser;' 'Terminal=false' | sudo tee "$root/usr/share/applications/elvora-internet.desktop"
+sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-internet
+sudo chroot "$root" python3 -c 'import gi; gi.require_version("WebKit","6.0"); from gi.repository import WebKit'
+sudo test -d "$root/usr/share/wayland-sessions"
+sudo find "$root/usr/share/wayland-sessions" -name '*.desktop' -print | grep -q .
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -39,7 +45,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part28-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part29-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part28-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part28-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part29-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part29-AMD64.iso" > "$out/iso-size-bytes.txt"
