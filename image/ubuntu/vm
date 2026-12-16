@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+import gi, subprocess, threading, shutil
+gi.require_version("Gtk","4.0")
+gi.require_version("Adw","1")
+from gi.repository import Gtk, Adw, GLib
+PROFILES={"Ubuntu":(4,4096,40),"Fedora":(4,4096,40),"Debian":(2,2048,25),"Arch Linux":(2,2048,30),"Windows 11":(4,8192,80),"Windows 10":(4,4096,64),"Custom ISO":(2,2048,30)}
+app=Adw.Application(application_id="org.elvora.VM")
+def activate(a):
+    w=Adw.ApplicationWindow(application=a,default_width=850,default_height=620)
+    tv=Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="VM")))
+    page=Adw.PreferencesPage(); tv.set_content(page); w.set_content(tv)
+    group=Adw.PreferencesGroup(title="New virtual machine"); page.add(group)
+    profile=Adw.ComboRow(title="Operating system",model=Gtk.StringList.new(list(PROFILES))); group.add(profile)
+    name=Adw.EntryRow(title="Machine name"); group.add(name)
+    iso=Adw.EntryRow(title="ISO path"); group.add(iso)
+    def spin(title,lo,hi):
+        row=Adw.SpinRow.new_with_range(lo,hi,1); row.set_title(title); group.add(row); return row
+    cpu=spin("CPU cores",1,64); ram=spin("Memory (MiB)",512,262144); disk=spin("Disk (GiB)",8,2048)
+    def preset(*_):
+        c,m,d=PROFILES[list(PROFILES)[profile.get_selected()]]; cpu.set_value(c); ram.set_value(m); disk.set_value(d)
+    profile.connect("notify::selected",preset); preset()
+    status=Adw.ActionRow(title="Status",subtitle="Requires virt-install and libvirt on the host"); group.add(status)
+    def run(args,done=None):
+        def worker():
+            try:
+                p=subprocess.run(args,capture_output=True,text=True,timeout=180)
+                msg=(p.stdout if p.returncode==0 else p.stderr).strip() or ("Completed" if p.returncode==0 else "Failed")
+            except Exception as e: msg=str(e)
+            GLib.idle_add(status.set_subtitle,msg[:2000])
+            if done: GLib.idle_add(done)
+        threading.Thread(target=worker,daemon=True).start()
+    create=Gtk.Button(label="Create",css_classes=["suggested-action"]); group.add(create)
+    def make(_):
+        import pathlib,re
+        n=name.get_text(); p=pathlib.Path(iso.get_text()).expanduser()
+        if not re.fullmatch(r"[A-Za-z0-9_-]+",n) or not p.is_file() or "," in str(p):
+            status.set_subtitle("Enter a valid name and existing ISO path"); return
+        if not shutil.which("virt-install"):
+            status.set_subtitle("Install virtinst and libvirt-daemon-system first"); return
+        create.set_sensitive(False)
+        run(["virt-install","--connect","qemu:///system","--name",n,"--vcpus",str(int(cpu.get_value())),"--memory",str(int(ram.get_value())),"--disk","size="+str(int(disk.get_value())),"--cdrom",str(p.resolve()),"--osinfo","detect=on,require=off","--graphics","spice","--noautoconsole"],lambda:create.set_sensitive(True))
+    create.connect("clicked",make)
+    manage=Adw.PreferencesGroup(title="Existing machines"); page.add(manage)
+    target=Adw.EntryRow(title="Machine name"); manage.add(target)
+    for title,cmd in [("List machines","list"),("Start","start"),("Shut down","shutdown")]:
+        b=Gtk.Button(label=title); manage.add(b)
+        b.connect("clicked",lambda _,c=cmd:run(["virsh","-c","qemu:///system",c]+(["--all"] if c=="list" else ["--domain",target.get_text()])))
+    Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.PREFER_DARK)
+    w.present()
+app.connect("activate",activate); app.run([])
