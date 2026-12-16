@@ -28,7 +28,9 @@ jobs:
           set -euo pipefail
           cd foundation-output
           sha256sum -c ISO-SHA256SUMS
-          iso=ElvoraOS-Part24-AMD64.iso
+          mapfile -t images < <(find . -maxdepth 1 -name "ElvoraOS-Part*-AMD64.iso" -type f)
+          test "${#images[@]}" -eq 1
+          iso="${images[0]}"
           xorriso -indev "$iso" -report_el_torito plain
           timeout 300 qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none -serial file:iso-serial.log -cdrom "$iso" -boot d -no-reboot &
           pid=$!
@@ -38,10 +40,11 @@ jobs:
             kill -0 "$pid" || exit 1
             sleep 5
           done
+          cat iso-serial.log || true
           exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Elvora-Part24-AMD64
+          name: Elvora-AMD64-${{ github.run_number }}
           path: foundation-output/
           retention-days: 7
