@@ -28,7 +28,7 @@ RUN dnf -y install anaconda anaconda-install-img-deps anaconda-dracut \
     mesa-dri-drivers default-fonts-core-sans jq xorrisofs squashfs-tools \
     && dnf clean all
 RUN mkdir -p /boot/efi && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
-RUN mkdir -p /usr/lib/image-builder/bootc && printf '%s\\n' \
+RUN mkdir -p /usr/lib/image-builder/bootc && printf '%s\n' \
     'label: "Elvora-Installer"' \
     'grub2:' \
     '  timeout: 5' \
@@ -37,25 +37,28 @@ RUN mkdir -p /usr/lib/image-builder/bootc && printf '%s\\n' \
     '      linux: ${kernelpath} ${root} inst.webui console=tty0 console=ttyS0' \
     '      initrd: ${initrdpath}' \
     > /usr/lib/image-builder/bootc/iso.yaml
-RUN mkdir -p /usr/share/anaconda && printf '%s\\n' \
+RUN mkdir -p /usr/share/anaconda && printf '%s\n' \
     'bootc --source-imgref containers-storage:localhost/elvora-foundation:dev --target-imgref localhost/elvora-foundation:dev' \
     > /usr/share/anaconda/interactive-defaults.ks
-RUN printf '%s\\n' 'install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda' >> /etc/passwd && \
-    printf '%s\\n' 'install::14438:0:99999:7:::' >> /etc/shadow && passwd -d root
+# Fedora bootc uses nss-altfiles for image-owned users; /etc/passwd is not an
+# ordinary writable file in this base image. Only the ephemeral installer
+# environment needs the install alias; never unlock the root password.
+RUN printf '%s\n' 'install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda' >> /usr/lib/passwd && \
+    getent passwd install >/dev/null
 RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives && \
     if [ -d /etc/yum.repos.d ]; then mv /etc/yum.repos.d /etc/anaconda.repos.d; \
     elif [ -d /usr/share/dnf5/repos.d ]; then mv /usr/share/dnf5/repos.d /etc/anaconda.repos.d; fi && \
     ln -sfn /usr/lib/systemd/system/anaconda.target /etc/systemd/system/default.target && \
     rm -f /usr/lib/systemd/system-generators/systemd-gpt-auto-generator && \
     ln -sfn /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
-RUN mkdir -p /usr/lib/systemd/logind.conf.d && printf '%s\\n' '[Login]' 'ReserveVT=2' \
+RUN mkdir -p /usr/lib/systemd/logind.conf.d && printf '%s\n' '[Login]' 'ReserveVT=2' \
     > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
-RUN kernel="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -V | tail -n 1)" && \
+RUN mkdir -p "$(realpath /root)" && kernel="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -V | tail -n 1)" && \
     test -n "$kernel" && DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
     --add "anaconda" "/usr/lib/modules/$kernel/initramfs.img" "$kernel"
 RUN mkdir -p /etc/systemd/user/pipewire.service.d /etc/systemd/user/pipewire.socket.d && \
-    printf '%s\\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.service.d/allowroot.conf && \
-    printf '%s\\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.socket.d/allowroot.conf
+    printf '%s\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.service.d/allowroot.conf && \
+    printf '%s\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.socket.d/allowroot.conf
 EOF
 builder=localhost/elvora-iso-builder:45
 sudo podman build -t "$builder" -f - . <<'EOF'
