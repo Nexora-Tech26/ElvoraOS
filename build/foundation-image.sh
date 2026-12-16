@@ -14,3 +14,12 @@ sudo chown -R "$(id -u):$(id -g)" foundation-output
 disk="$(find foundation-output -name '*.qcow2' -print -quit)"
 test -n "$disk"
 sha256sum "$disk" > foundation-output/SHA256SUMS
+# Generate an Anaconda bootable installer, not a live GNOME session.
+sudo podman run --rm --privileged --security-opt label=disable -v /var/lib/containers/storage:/var/lib/containers/storage -v "$PWD/foundation-output:/output" quay.io/centos-bootc/bootc-image-builder:latest --type anaconda-iso --rootfs btrfs localhost/elvora-foundation:dev
+sudo chown -R "$(id -u):$(id -g)" foundation-output
+iso="$(find foundation-output -name '*.iso' -print -quit)"
+test -s "$iso"
+part="${ELVORA_PART:-21}"
+[[ "$part" =~ ^[0-9]+$ ]]
+mv "$iso" "foundation-output/ElvoraOS-Part${part}-AMD64.iso"
+(cd foundation-output && sha256sum "ElvoraOS-Part${part}-AMD64.iso" > ISO-SHA256SUMS)
