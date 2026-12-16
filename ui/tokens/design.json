@@ -1,0 +1,36 @@
+{
+  "dark": {
+    "background": "#10141C",
+    "surface": "#1C2330",
+    "frame": "#29313F",
+    "accent": "#5685F5",
+    "text": "#E5EBF5",
+    "secondary": "#9DA9BC"
+  },
+  "light": {
+    "background": "#F0F3FA",
+    "surface": "#FFFFFF",
+    "frame": "#DFE5EF",
+    "accent": "#345DB8",
+    "text": "#18202D",
+    "secondary": "#526075"
+  },
+  "geometry": {
+    "outer_radius": 22,
+    "inner_radius": 16,
+    "spacing": 8,
+    "inset_depth": "medium"
+  },
+  "typography": {
+    "family": "Inter"
+  },
+  "motion": {
+    "duration_ms": 220,
+    "spring_damping": 0.85
+  },
+  "dynamic_color": {
+    "enabled": false,
+    "source": "wallpaper",
+    "fallback": "accent"
+  }
+}
