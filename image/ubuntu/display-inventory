@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Read-only Mutter monitor inventory for the active Wayland session."""
+import gi,json
+from gi.repository import Gio
+def inventory():
+    proxy=Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SESSION,Gio.DBusProxyFlags.NONE,None,"org.gnome.Mutter.DisplayConfig","/org/gnome/Mutter/DisplayConfig","org.gnome.Mutter.DisplayConfig",None)
+    serial,monitors,logical,properties=proxy.call_sync("GetCurrentState",None,Gio.DBusCallFlags.NONE,5000,None).unpack()
+    return {"serial":serial,"monitors":[{"connector":spec[0],"vendor":spec[1],"product":spec[2],"modes":[{"id":m[0],"width":m[1],"height":m[2],"refresh_hz":m[3],"preferred_scale":m[4],"supported_scales":m[5],"current":m[6].get("is-current",False)} for m in modes]} for spec,modes,props in monitors],"logical_monitors":[{"x":x,"y":y,"scale":scale,"transform":transform,"primary":primary,"connectors":[s[0] for s in specs]} for x,y,scale,transform,primary,specs,props in logical]}
+if __name__=="__main__":
+    try: print(json.dumps(inventory(),indent=2))
+    except Exception as e: raise SystemExit("Mutter display inventory unavailable: "+str(e))
