@@ -1,7 +1,8 @@
 import ast, operator, datetime, pathlib, shutil, subprocess
 import gi
 gi.require_version("Gtk","4.0")
-from gi.repository import Gtk, GLib, Gdk, Gio
+gi.require_version("Adw","1")
+from gi.repository import Gtk, GLib, Gdk, Gio, Adw
 
 def label(s):
     return Gtk.Label(label=s,wrap=True,xalign=0,selectable=True)
@@ -13,7 +14,28 @@ def clock(box):
     tick(); GLib.timeout_add_seconds(1,tick)
 
 def calendar(box):
-    box.append(Gtk.Calendar())
+    split=Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL,vexpand=True)
+    box.append(split)
+    sidebar=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,width_request=220)
+    cal=Gtk.Calendar(); sidebar.append(cal); split.set_start_child(sidebar)
+    main=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,hexpand=True)
+    split.set_end_child(main)
+    heading=Gtk.Label(xalign=0); heading.add_css_class("title-1"); main.append(heading)
+    grid=Gtk.Grid(column_homogeneous=True,row_homogeneous=True,vexpand=True,column_spacing=4,row_spacing=4); main.append(grid)
+    import calendar as monthcal
+    def refresh(*_):
+        while grid.get_first_child(): grid.remove(grid.get_first_child())
+        date=cal.get_date(); y,m=date.get_year(),date.get_month()
+        heading.set_text(datetime.date(y,m,1).strftime("%B %Y"))
+        for i,name in enumerate(["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]): grid.attach(Gtk.Label(label=name),i,0,1,1)
+        for row,week in enumerate(monthcal.monthcalendar(y,m),1):
+            for col,day in enumerate(week):
+                if day:
+                    b=Gtk.Button(label=str(day))
+                    if day==date.get_day_of_month(): b.add_css_class("suggested-action")
+                    b.connect("clicked",lambda _,d=day:cal.select_day(GLib.DateTime.new_local(y,m,d,12,0,0)))
+                    grid.attach(b,col,row,1,1)
+    cal.connect("day-selected",refresh); refresh()
 
 def calculator(box):
     entry=Gtk.Entry(placeholder_text="Expression"); result=label(""); box.append(entry); box.append(result)
@@ -29,7 +51,20 @@ def calculator(box):
             if len(s)>256: raise ValueError("Expression too long")
             result.set_text(str(evaluate(ast.parse(s,mode="eval").body)))
         except Exception as e: result.set_text(str(e))
-    entry.connect("activate",run); b=Gtk.Button(label="Calculate"); b.connect("clicked",run); box.append(b)
+    entry.connect("activate",run)
+    result.add_css_class("title-1")
+    entry.add_css_class("title-2")
+    grid=Gtk.Grid(column_homogeneous=True,row_homogeneous=True,vexpand=True,column_spacing=8,row_spacing=8); box.append(grid)
+    keys=["AC","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","(",")","="]
+    def press(_,k):
+        if k=="AC": entry.set_text(""); result.set_text("")
+        elif k=="⌫": entry.set_text(entry.get_text()[:-1])
+        elif k=="=": run()
+        else: entry.set_text(entry.get_text()+{"÷":"/","×":"*","−":"-"}.get(k,k))
+    for i,k in enumerate(keys):
+        b=Gtk.Button(label=k); b.add_css_class("title-2")
+        if k=="=": b.add_css_class("suggested-action")
+        b.connect("clicked",press,k); grid.attach(b,i%4,i//4,4 if k=="=" else 1,1)
 
 def notepad(box):
     path=Gtk.Entry(placeholder_text="File path"); box.append(path)
