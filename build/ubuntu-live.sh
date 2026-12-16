@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=32
+part=33
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -18,7 +18,7 @@ printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restr
 sudo chroot "$root" apt-get update
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak
 # Install available GNOME applications; report unavailable archive packages.
-for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-connections gnome-boxes gnome-logs baobab gnome-builder gnome-text-pieces; do
+for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
     sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$pkg"
   else
@@ -32,13 +32,18 @@ printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE=
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
 printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
-sudo chroot "$root" glib-compile-schemas /usr/share/glib-2.0/schemas
+printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
+sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 sudo chroot "$root" test -x /usr/bin/Xwayland
 sudo chroot "$root" dpkg-query -W xwayland mutter gnome-shell
 sudo test -d "$root/usr/share/wayland-sessions"
 sudo find "$root/usr/share/wayland-sessions" -name '*.desktop' -print | grep -q .
 sudo chroot "$root" systemctl is-enabled gdm3
 sudo chroot "$root" dpkg-query -W gdm3 gnome-session
+sudo mkdir -p "$root/etc/xdg"
+printf '%s\n' '[Default Applications]' 'x-scheme-handler/http=org.gnome.Epiphany.desktop;' 'x-scheme-handler/https=org.gnome.Epiphany.desktop;' 'text/html=org.gnome.Epiphany.desktop;' | sudo tee "$root/etc/xdg/mimeapps.list"
+sudo chroot "$root" dpkg-query -W -f='\${Package}\n' | grep -Ex 'code|code-insiders|virtualbox|gnome-builder|gnome-boxes|kdeconnect' > "$work/unwanted-packages" || true
+test ! -s "$work/unwanted-packages"
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -50,7 +55,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part32-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part33-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part32-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part32-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part33-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part33-AMD64.iso" > "$out/iso-size-bytes.txt"
