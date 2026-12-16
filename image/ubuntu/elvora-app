@@ -11,10 +11,10 @@ title,build=apps[key]
 app=Adw.Application(application_id="org.elvora."+key)
 def activate(a):
     Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-    w=Adw.ApplicationWindow(application=a,title="Elvora "+title,default_width=760,default_height=520)
+    w=Adw.ApplicationWindow(application=a,title=title,default_width=760,default_height=520)
     toolbar=Adw.ToolbarView()
     header=Adw.HeaderBar()
-    header.set_title_widget(Adw.WindowTitle(title="Elvora "+title))
+    header.set_title_widget(Adw.WindowTitle(title=title))
     toolbar.add_top_bar(header)
     clamp=Adw.Clamp(maximum_size=480) if key=="calculator" else None
     b=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin_top=24,margin_bottom=24,margin_start=24,margin_end=24)
