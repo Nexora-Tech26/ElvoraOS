@@ -1,0 +1,67 @@
+#!/usr/bin/python3
+import gi,json,urllib.request,threading,os,pathlib
+gi.require_version("Gtk","4.0")
+gi.require_version("Adw","1")
+from gi.repository import Gtk,Adw,GLib
+app=Adw.Application(application_id="org.elvora.AI")
+def activate(a):
+    w=Adw.ApplicationWindow(application=a,default_width=950,default_height=700)
+    tv=Adw.ToolbarView(); header=Adw.HeaderBar(title_widget=Adw.WindowTitle(title="AI")); tv.add_top_bar(header); w.set_content(tv)
+    root=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8,margin_start=16,margin_end=16,margin_bottom=16); tv.set_content(root)
+    settings=Gtk.Box(spacing=8); root.append(settings)
+    endpoint=Gtk.Entry(text="http://127.0.0.1:11434/v1",hexpand=True,placeholder_text="API base URL"); settings.append(endpoint)
+    model=Gtk.Entry(placeholder_text="Model",text="llama3.2"); settings.append(model)
+    key=Gtk.PasswordEntry(placeholder_text="API key (optional)"); settings.append(key)
+    scroll=Gtk.ScrolledWindow(vexpand=True); root.append(scroll)
+    chat=Gtk.TextView(editable=False,wrap_mode=Gtk.WrapMode.WORD_CHAR,cursor_visible=False); scroll.set_child(chat)
+    buf=chat.get_buffer(); messages=[]
+    path=pathlib.Path.home()/".local/share/elvora-ai/history.json"
+    try:
+        data=json.loads(path.read_text())
+        messages.extend(x for x in data if isinstance(x,dict) and x.get("role") in ("user","assistant") and isinstance(x.get("content"),str))
+    except (OSError,ValueError,TypeError):pass
+    def render():
+        buf.set_text("\n\n".join(("You" if m["role"]=="user" else "AI")+"\n"+m["content"] for m in messages))
+        chat.scroll_to_iter(buf.get_end_iter(),0,False,0,0)
+    def save():
+        path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+        fd=os.open(path.with_suffix(".tmp"),os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+        with os.fdopen(fd,"w") as f:json.dump(messages,f)
+        os.replace(path.with_suffix(".tmp"),path)
+    entry=Gtk.Entry(hexpand=True,placeholder_text="Ask anything")
+    bottom=Gtk.Box(spacing=8); root.append(bottom); bottom.append(entry)
+    send=Gtk.Button(label="Send",css_classes=["suggested-action"]); bottom.append(send)
+    status=Gtk.Label(label="Messages are sent to the configured endpoint.",wrap=True); root.append(status)
+    clear=Gtk.Button(icon_name="document-new-symbolic",tooltip_text="New conversation"); header.pack_start(clear)
+    def submit(*_):
+        if not send.get_sensitive():return
+        prompt=entry.get_text().strip(); url=endpoint.get_text().rstrip("/"); token=key.get_text(); m=model.get_text().strip()
+        if not prompt or not m:return
+        from urllib.parse import urlparse
+        u=urlparse(url)
+        if u.scheme!="https" and not (u.scheme=="http" and u.hostname in ("localhost","127.0.0.1","::1")):
+            status.set_text("Use HTTPS for remote endpoints.");return
+        messages.append({"role":"user","content":prompt}); entry.set_text(""); render(); send.set_sensitive(False); clear.set_sensitive(False)
+        payload=json.dumps({"model":m,"messages":messages,"stream":False}).encode()
+        def worker():
+            try:
+                headers={"Content-Type":"application/json"}
+                if token:headers["Authorization"]="Bearer "+token
+                req=urllib.request.Request(url+"/chat/completions",data=payload,headers=headers)
+                with urllib.request.urlopen(req,timeout=120) as r:answer=json.load(r)["choices"][0]["message"]["content"]
+                error=None
+            except Exception as e:answer=None;error=str(e)
+            def finish():
+                if answer is not None:messages.append({"role":"assistant","content":answer})
+                render()
+                try:save()
+                except OSError as e:status.set_text(str(e))
+                else:status.set_text(error or "Ready")
+                send.set_sensitive(True); clear.set_sensitive(True);return False
+            GLib.idle_add(finish)
+        threading.Thread(target=worker,daemon=True).start()
+    def reset(*_):
+        messages.clear();render();save()
+    clear.connect("clicked",reset);send.connect("clicked",submit);entry.connect("activate",submit)
+    render();Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.PREFER_DARK);w.present()
+app.connect("activate",activate);app.run([])
