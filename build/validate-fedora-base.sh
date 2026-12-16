@@ -2,7 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$root/image/fedora-base.env"
-[[ "$FEDORA_RELEASE" == 45 && "$FEDORA_VARIANT" == silverblue ]]
+[[ "$FEDORA_RELEASE" == 44 && "$FEDORA_VARIANT" == silverblue ]]
 [[ "$TARGET_ARCHES" == 'x86_64 aarch64' ]]
 [[ "$FEDORA_REPOS" == 'fedora updates' ]]
 if [[ "${1:-}" == --online ]]; then
