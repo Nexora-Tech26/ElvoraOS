@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+import sys
+sys.path.insert(0,"/usr/share/elvora/apps")
+import part22, part23
+from gi.repository import Gtk
+apps={**part22.APPS,**part23.APPS}
+key=sys.argv[1]
+title,build=apps[key]
+app=Gtk.Application(application_id="org.elvora."+key)
+def activate(a):
+    w=Gtk.ApplicationWindow(application=a,title="Elvora "+title,default_width=760,default_height=520)
+    b=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,margin_top=16,margin_bottom=16,margin_start=16,margin_end=16)
+    w.set_child(b); build(b); w.present()
+app.connect("activate",activate)
+app.run([])
