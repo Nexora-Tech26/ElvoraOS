@@ -5,7 +5,9 @@
     "frame": "#29313F",
     "accent": "#5685F5",
     "text": "#E5EBF5",
-    "secondary": "#9DA9BC"
+    "secondary": "#9DA9BC",
+    "inset": "#151B25",
+    "floating": "#354054"
   },
   "light": {
     "background": "#F0F3FA",
@@ -13,7 +15,9 @@
     "frame": "#DFE5EF",
     "accent": "#345DB8",
     "text": "#18202D",
-    "secondary": "#526075"
+    "secondary": "#526075",
+    "inset": "#E6EBF4",
+    "floating": "#F8FAFF"
   },
   "geometry": {
     "outer_radius": 22,
