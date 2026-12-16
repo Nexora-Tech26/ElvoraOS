@@ -1,15 +1,23 @@
 #!/usr/bin/python3
-import sys
+import sys, gi
+gi.require_version("Gtk","4.0")
+gi.require_version("Adw","1")
 sys.path.insert(0,"/usr/share/elvora/apps")
-import part22, part23
-from gi.repository import Gtk
-apps={**part22.APPS,**part23.APPS}
+import part22, part23, part24
+from gi.repository import Gtk, Adw
+apps={**part22.APPS,**part23.APPS,**part24.APPS}
 key=sys.argv[1]
 title,build=apps[key]
-app=Gtk.Application(application_id="org.elvora."+key)
+app=Adw.Application(application_id="org.elvora."+key)
 def activate(a):
-    w=Gtk.ApplicationWindow(application=a,title="Elvora "+title,default_width=760,default_height=520)
-    b=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,margin_top=16,margin_bottom=16,margin_start=16,margin_end=16)
-    w.set_child(b); build(b); w.present()
+    w=Adw.ApplicationWindow(application=a,title="Elvora "+title,default_width=760,default_height=520)
+    toolbar=Adw.ToolbarView()
+    header=Adw.HeaderBar()
+    header.set_title_widget(Adw.WindowTitle(title="Elvora "+title))
+    toolbar.add_top_bar(header)
+    clamp=Adw.Clamp(maximum_size=900)
+    b=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin_top=24,margin_bottom=24,margin_start=24,margin_end=24)
+    clamp.set_child(b); toolbar.set_content(clamp); w.set_content(toolbar)
+    build(b); w.present()
 app.connect("activate",activate)
 app.run([])
