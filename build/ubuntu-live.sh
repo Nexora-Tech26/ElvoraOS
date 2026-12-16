@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=30
+part=31
 out="$PWD/foundation-output"
 mkdir -p "$out"
 work="$(mktemp -d)"
@@ -40,6 +40,9 @@ sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-connect
 sudo chroot "$root" test -x /usr/bin/kdeconnect-cli
 sudo chroot "$root" systemctl is-enabled gdm3
 sudo chroot "$root" dpkg-query -W gdm3 gnome-session
+sudo install -Dm755 image/ubuntu/ai "$root/usr/local/bin/elvora-ai"
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=AI' 'Exec=elvora-ai' 'Icon=system-search' 'Categories=Utility;' 'Terminal=false' | sudo tee "$root/usr/share/applications/elvora-ai.desktop"
+sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-ai
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -51,7 +54,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part30-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part31-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part30-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part30-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part31-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part31-AMD64.iso" > "$out/iso-size-bytes.txt"
