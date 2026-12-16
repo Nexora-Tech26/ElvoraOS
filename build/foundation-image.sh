@@ -15,10 +15,8 @@ disk="$(find foundation-output -name '*.qcow2' -print -quit)"
 test -n "$disk"
 sha256sum "$disk" > foundation-output/SHA256SUMS
 # Generate an Anaconda bootable installer, not a live GNOME session.
-# Use a clean, per-attempt osbuild store; a corrupted content-addressed RPM
-# should never be silently accepted or reused from a previous failed attempt.
-# Retry only the ISO creation with an isolated store while keeping RPM
-# signature verification enabled. Preserve diagnostics for failed attempts.
+# Use isolated osbuild stores so a failed RPM content cache is not reused.
+# Keep RPM signature checks enabled; record full logs for both attempts.
 builder=quay.io/centos-bootc/bootc-image-builder:latest
 for attempt in 1 2; do
   store="foundation-output/osbuild-store-attempt-${attempt}"
@@ -28,14 +26,15 @@ for attempt in 1 2; do
     -v "$PWD/foundation-output:/output" \
     -v "$PWD/$store:/store" \
     "$builder" --type anaconda-iso --rootfs btrfs localhost/elvora-foundation:dev \
-    2>&1 | tee "foundation-output/iso-build-attempt-${attempt}.log"; then
+    > "foundation-output/iso-build-attempt-${attempt}.log" 2>&1; then
+    tail -n 40 "foundation-output/iso-build-attempt-${attempt}.log"
     break
   fi
+  tail -n 100 "foundation-output/iso-build-attempt-${attempt}.log" >&2
   if [[ "$attempt" -eq 2 ]]; then
-    printf 'Anaconda ISO failed on both isolated attempts. See iso-build-attempt-*.log.\n' >&2
+    printf 'Anaconda ISO failed on both isolated attempts.\n' >&2
     exit 1
   fi
-  printf 'ISO build attempt %s failed; retrying with a fresh osbuild store.\n' "$attempt" >&2
 done
 sudo chown -R "$(id -u):$(id -g)" foundation-output
 iso="$(find foundation-output -name '*.iso' -print -quit)"
