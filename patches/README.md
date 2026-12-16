@@ -1,0 +1,2 @@
+# Upstream patch management
+Register each patch in manifest.json with file, exact upstream Git revision and license. Use build/manage-patches.py to validate the registry; use --component NAME --source CHECKOUT to check applicability and --apply to apply. Empty registries are intentional until real patches exist. Preserve upstream license notices and source distribution obligations. No upstream source is modified by this stage.
