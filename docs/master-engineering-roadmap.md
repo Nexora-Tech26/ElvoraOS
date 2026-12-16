@@ -1,6 +1,6 @@
 # ELVORA OS
 ## Next Generation Desktop Operating System
-### Master Engineering Prompt — Part 1–200
+### Master Engineering Prompt — Part 1–205
 
 # 1. Rola i odpowiedzialność
 
@@ -49,11 +49,11 @@ System pakietów bazowych: RPM.
 
 Aplikacje użytkownika: Flatpak oraz odpowiednio izolowane aplikacje natywne.
 
-Sklep: oryginalny GNOME Software.
+Sklep: Elvora Store po osiągnięciu parytetu funkcjonalnego.
 
-Menedżer plików: oryginalny GNOME Files — Nautilus.
+Menedżer plików: Elvora Explorer po osiągnięciu parytetu funkcjonalnego.
 
-Instalator: zmodyfikowany Anaconda WebUI, zachowujący sprawdzone mechanizmy instalacyjne Fedory.
+Instalator: własny GTK4 frontend, zachowujący sprawdzone mechanizmy instalacyjne Fedory.
 
 Nie tworzyć własnego jądra, compositora ani menedżera pakietów bez uzasadnionej konieczności.
 
@@ -737,7 +737,7 @@ Zakazane:
 - Deklarowanie pełnej kompatybilności bez testów.
 - Przechodzenie dalej pomimo krytycznych regresji.
 
-# 30. Roadmapa implementacyjna — Part 1–200
+# 30. Roadmapa implementacyjna — Part 1–205
 
 ## Faza I — Fundament projektu
 
@@ -787,417 +787,429 @@ Zakazane:
 
 **Part 21 — GNOME Integration:** zainstalować przypiętą wersję GNOME.
 
-**Part 22 — Mutter Integration:** skonfigurować compositor Wayland.
+**Part 22 — Elvora System Apps:** GTK4 UI Kit, Explorer, About PC, Settings, Terminal, System Monitor, Disks.
 
-**Part 23 — XWayland Compatibility:** zapewnić uruchamianie starszych aplikacji.
+**Part 23 — Elvora Everyday Apps:** Weather, Clock, Calculator, Calendar, Notepad, Emoji, Screenshot, Backup.
 
-**Part 24 — GNOME Session:** stworzyć dedykowaną sesję Elvora.
+**Part 24 — Elvora Connected Apps:** Store, Mail, Browser, Maps, AI, Connect, Contacts, Tasks, Updater.
 
-**Part 25 — Display Manager:** dostosować GDM i ekran logowania.
+**Part 25 — Elvora Media Apps:** Gallery, Music, Player, Camera, Paint, Image Editor, Voice Recorder.
 
-**Part 26 — Shell Source Architecture:** przygotować modularną warstwę modyfikacji GNOME Shell.
+**Part 26 — Elvora Office:** Documents, Presentations, Sheets, PDF Viewer.
 
-**Part 27 — Upstream Patch Management:** wdrożyć wersjonowane patche i kontrolę konfliktów.
+All five stages require real backends, tests and GTK4 interfaces; incomplete implementations remain open. Target ISO 1–2 GB, measured in CI, optional large dependencies. Installer frontend GTK4, Fedora installation backend. Fedora 44 / GNOME 50. Existing application stages are retained for refinement and validation.
 
-**Part 28 — Display Scaling:** obsłużyć HiDPI i skalowanie ułamkowe.
+**Part 27 — Mutter Integration:** skonfigurować compositor Wayland.
 
-**Part 29 — Multi-Monitor Core:** wdrożyć obsługę wielu monitorów i hotplug.
+**Part 28 — XWayland Compatibility:** zapewnić uruchamianie starszych aplikacji.
 
-**Part 30 — Desktop Gate:** zweryfikować działającą sesję graficzną i jej odzyskiwanie po błędzie.
+**Part 29 — GNOME Session:** stworzyć dedykowaną sesję Elvora.
+
+**Part 30 — Display Manager:** dostosować GDM i ekran logowania.
+
+**Part 31 — Shell Source Architecture:** przygotować modularną warstwę modyfikacji GNOME Shell.
+
+**Part 32 — Upstream Patch Management:** wdrożyć wersjonowane patche i kontrolę konfliktów.
+
+**Part 33 — Display Scaling:** obsłużyć HiDPI i skalowanie ułamkowe.
+
+**Part 34 — Multi-Monitor Core:** wdrożyć obsługę wielu monitorów i hotplug.
+
+**Part 35 — Desktop Gate:** zweryfikować działającą sesję graficzną i jej odzyskiwanie po błędzie.
 
 ## Faza IV — Elvora UI Toolkit
 
-**Part 31 — Design Tokens:** stworzyć centralny system tokenów Material UI.
+**Part 36 — Design Tokens:** stworzyć centralny system tokenów Material UI.
 
-**Part 32 — Toolkit Architecture:** zaprojektować API Elvora UI i backend GTK4/GSK.
+**Part 37 — Toolkit Architecture:** zaprojektować API Elvora UI i backend GTK4/GSK.
 
-**Part 33 — Squircle Geometry:** zaimplementować spójne kształty i maski.
+**Part 38 — Squircle Geometry:** zaimplementować spójne kształty i maski.
 
-**Part 34 — Surface System:** stworzyć warstwy powierzchni, kontrast i głębokość.
+**Part 39 — Surface System:** stworzyć warstwy powierzchni, kontrast i głębokość.
 
-**Part 35 — Inset Frame Component:** zaimplementować zagłębioną ramę aplikacji.
+**Part 40 — Inset Frame Component:** zaimplementować zagłębioną ramę aplikacji.
 
-**Part 36 — Inset Sidebar:** stworzyć komponent zagłębionego sidebara.
+**Part 41 — Inset Sidebar:** stworzyć komponent zagłębionego sidebara.
 
-**Part 37 — Inset Content:** stworzyć główną zagłębioną powierzchnię treści.
+**Part 42 — Inset Content:** stworzyć główną zagłębioną powierzchnię treści.
 
-**Part 38 — Integrated Header:** zaimplementować niewydzielony obszar tytułu.
+**Part 43 — Integrated Header:** zaimplementować niewydzielony obszar tytułu.
 
-**Part 39 — Window Controls:** stworzyć kolorowe przyciski okien po prawej stronie.
+**Part 44 — Window Controls:** stworzyć kolorowe przyciski okien po prawej stronie.
 
-**Part 40 — Toolkit Gate:** przygotować aplikację demonstracyjną i testy komponentów.
+**Part 45 — Toolkit Gate:** przygotować aplikację demonstracyjną i testy komponentów.
 
 ## Faza V — Komponenty i branding
 
-**Part 41 — Material Buttons:** zaimplementować przyciski, stany hover, focus i pressed.
+**Part 46 — Material Buttons:** zaimplementować przyciski, stany hover, focus i pressed.
 
-**Part 42 — Input Components:** stworzyć pola tekstowe, suwaki, przełączniki i checkboxy.
+**Part 47 — Input Components:** stworzyć pola tekstowe, suwaki, przełączniki i checkboxy.
 
-**Part 43 — Lists and Navigation:** wdrożyć listy, nawigację i kategorie.
+**Part 48 — Lists and Navigation:** wdrożyć listy, nawigację i kategorie.
 
-**Part 44 — Dialogs and Menus:** stworzyć spójne dialogi i menu kontekstowe.
+**Part 49 — Dialogs and Menus:** stworzyć spójne dialogi i menu kontekstowe.
 
-**Part 45 — Typography:** zintegrować Inter oraz fonty zapasowe dla wszystkich języków.
+**Part 50 — Typography:** zintegrować Inter oraz fonty zapasowe dla wszystkich języków.
 
-**Part 46 — Icon Architecture:** stworzyć system nazw i mapowania ikon.
+**Part 51 — Icon Architecture:** stworzyć system nazw i mapowania ikon.
 
-**Part 47 — Application Icons:** przygotować autorskie ikony aplikacji Squircle.
+**Part 52 — Application Icons:** przygotować autorskie ikony aplikacji Squircle.
 
-**Part 48 — Symbolic Icons:** przygotować ikony nawigacji, ustawień i stanów systemowych.
+**Part 53 — Symbolic Icons:** przygotować ikony nawigacji, ustawień i stanów systemowych.
 
-**Part 49 — Minimal Wallpapers:** stworzyć oficjalne tapety i branding.
+**Part 54 — Minimal Wallpapers:** stworzyć oficjalne tapety i branding.
 
-**Part 50 — Visual Gate:** przeprowadzić audyt spójności, kontrastu i dostępności.
+**Part 55 — Visual Gate:** przeprowadzić audyt spójności, kontrastu i dostępności.
 
 ## Faza VI — Island Shell
 
-**Part 51 — Shell Layout Engine:** stworzyć mechanizm rozmieszczania wysp.
+**Part 56 — Shell Layout Engine:** stworzyć mechanizm rozmieszczania wysp.
 
-**Part 52 — Native Panel Replacement:** zastąpić standardowy widoczny panel GNOME.
+**Part 57 — Native Panel Replacement:** zastąpić standardowy widoczny panel GNOME.
 
-**Part 53 — Island Component:** stworzyć wspólny komponent pływającej wyspy.
+**Part 58 — Island Component:** stworzyć wspólny komponent pływającej wyspy.
 
-**Part 54 — Frosted Glass Engine:** zaimplementować rozmycie z bezpiecznym fallbackiem.
+**Part 59 — Frosted Glass Engine:** zaimplementować rozmycie z bezpiecznym fallbackiem.
 
-**Part 55 — Bottom Layout:** rozmieścić pięć niezależnych wysp.
+**Part 60 — Bottom Layout:** rozmieścić pięć niezależnych wysp.
 
-**Part 56 — Work Area Reservation:** zapobiec zasłanianiu zmaksymalizowanych okien.
+**Part 61 — Work Area Reservation:** zapobiec zasłanianiu zmaksymalizowanych okien.
 
-**Part 57 — Compact Layout:** dopracować wysokość, odstępy i proporcje.
+**Part 62 — Compact Layout:** dopracować wysokość, odstępy i proporcje.
 
-**Part 58 — Responsive Islands:** obsłużyć różne rozdzielczości i skalowanie.
+**Part 63 — Responsive Islands:** obsłużyć różne rozdzielczości i skalowanie.
 
-**Part 59 — Island Accessibility:** wdrożyć focus, klawiaturę i dostępność.
+**Part 64 — Island Accessibility:** wdrożyć focus, klawiaturę i dostępność.
 
-**Part 60 — Shell Gate:** zweryfikować stabilność kompletnego dolnego układu.
+**Part 65 — Shell Gate:** zweryfikować stabilność kompletnego dolnego układu.
 
 ## Faza VII — Start i Taskbar
 
-**Part 61 — Elvora Start:** zaimplementować wyspę z logo systemu.
+**Part 66 — Elvora Start:** zaimplementować wyspę z logo systemu.
 
-**Part 62 — Floating Launcher:** stworzyć pływającą siatkę aplikacji.
+**Part 67 — Floating Launcher:** stworzyć pływającą siatkę aplikacji.
 
-**Part 63 — Application Discovery:** pobierać rzeczywiste aplikacje i pliki desktop.
+**Part 68 — Application Discovery:** pobierać rzeczywiste aplikacje i pliki desktop.
 
-**Part 64 — Launcher Search:** wdrożyć wyszukiwanie i ranking wyników.
+**Part 69 — Launcher Search:** wdrożyć wyszukiwanie i ranking wyników.
 
-**Part 65 — Launcher Actions:** dodać kategorie, ostatnie aplikacje i opcje zasilania.
+**Part 70 — Launcher Actions:** dodać kategorie, ostatnie aplikacje i opcje zasilania.
 
-**Part 66 — Taskbar Core:** stworzyć wyspę aplikacji.
+**Part 71 — Taskbar Core:** stworzyć wyspę aplikacji.
 
-**Part 67 — Running Indicators:** dodać linię pod uruchomionymi aplikacjami.
+**Part 72 — Running Indicators:** dodać linię pod uruchomionymi aplikacjami.
 
-**Part 68 — Window Grouping:** zaimplementować grupowanie i podgląd okien.
+**Part 73 — Window Grouping:** zaimplementować grupowanie i podgląd okien.
 
-**Part 69 — Taskbar Actions:** wdrożyć przypinanie, przeciąganie i menu kontekstowe.
+**Part 74 — Taskbar Actions:** wdrożyć przypinanie, przeciąganie i menu kontekstowe.
 
-**Part 70 — Launcher and Taskbar Gate:** przetestować pełny cykl uruchamiania aplikacji.
+**Part 75 — Launcher and Taskbar Gate:** przetestować pełny cykl uruchamiania aplikacji.
 
 ## Faza VIII — Tabs, Time i Control Center
 
-**Part 71 — Tabs Container:** stworzyć wspólną wyspę Downloads i Photos.
+**Part 76 — Tabs Container:** stworzyć wspólną wyspę Downloads i Photos.
 
-**Part 72 — Downloads Integration:** pobierać rzeczywiste pliki z katalogu pobierania.
+**Part 77 — Downloads Integration:** pobierać rzeczywiste pliki z katalogu pobierania.
 
-**Part 73 — Photos Integration:** generować miniatury i listę zdjęć.
+**Part 78 — Photos Integration:** generować miniatury i listę zdjęć.
 
-**Part 74 — Tabs File Actions:** wdrożyć otwieranie, kopiowanie i przeciąganie.
+**Part 79 — Tabs File Actions:** wdrożyć otwieranie, kopiowanie i przeciąganie.
 
-**Part 75 — Elvora Time:** stworzyć wyspę zegara i daty.
+**Part 80 — Elvora Time:** stworzyć wyspę zegara i daty.
 
-**Part 76 — Calendar Popup:** zintegrować kalendarz i wydarzenia.
+**Part 81 — Calendar Popup:** zintegrować kalendarz i wydarzenia.
 
-**Part 77 — Control Center Core:** stworzyć modularny panel kart.
+**Part 82 — Control Center Core:** stworzyć modularny panel kart.
 
-**Part 78 — Connectivity Cards:** zintegrować Wi-Fi, Ethernet i Bluetooth.
+**Part 83 — Connectivity Cards:** zintegrować Wi-Fi, Ethernet i Bluetooth.
 
-**Part 79 — Media and Power Cards:** wdrożyć dźwięk, jasność, baterię i profile energii.
+**Part 84 — Media and Power Cards:** wdrożyć dźwięk, jasność, baterię i profile energii.
 
-**Part 80 — Island Integration Gate:** przetestować wszystkie dolne wyspy i rzeczywiste stany usług.
+**Part 85 — Island Integration Gate:** przetestować wszystkie dolne wyspy i rzeczywiste stany usług.
 
 ## Faza IX — Elvora Pulse
 
-**Part 81 — Attached Notch:** stworzyć niewielki notch przy górnej krawędzi.
+**Part 86 — Attached Notch:** stworzyć niewielki notch przy górnej krawędzi.
 
-**Part 82 — Pulse State Engine:** wdrożyć zarządzanie stanami i priorytetami.
+**Part 87 — Pulse State Engine:** wdrożyć zarządzanie stanami i priorytetami.
 
-**Part 83 — Notification Integration:** zintegrować powiadomienia GNOME.
+**Part 88 — Notification Integration:** zintegrować powiadomienia GNOME.
 
-**Part 84 — Notification History:** dodać historię, grupowanie i czyszczenie.
+**Part 89 — Notification History:** dodać historię, grupowanie i czyszczenie.
 
-**Part 85 — Expanded Pulse Panel:** stworzyć wielofunkcyjny rozwijany panel.
+**Part 90 — Expanded Pulse Panel:** stworzyć wielofunkcyjny rozwijany panel.
 
-**Part 86 — Media Activities:** zintegrować MPRIS i sterowanie multimediami.
+**Part 91 — Media Activities:** zintegrować MPRIS i sterowanie multimediami.
 
-**Part 87 — Progress Activities:** obsłużyć pobieranie, aktualizacje i transfery.
+**Part 92 — Progress Activities:** obsłużyć pobieranie, aktualizacje i transfery.
 
-**Part 88 — Timers and Privacy:** dodać minutniki oraz wskaźniki prywatności.
+**Part 93 — Timers and Privacy:** dodać minutniki oraz wskaźniki prywatności.
 
-**Part 89 — Activity API:** przygotować bezpieczne API aktywności na żywo.
+**Part 94 — Activity API:** przygotować bezpieczne API aktywności na żywo.
 
-**Part 90 — Pulse Gate:** przetestować wszystkie stany, animacje i powiadomienia.
+**Part 95 — Pulse Gate:** przetestować wszystkie stany, animacje i powiadomienia.
 
 ## Faza X — Okna i animacje
 
-**Part 91 — Classic Window Management:** dopracować klasyczne zarządzanie oknami.
+**Part 96 — Classic Window Management:** dopracować klasyczne zarządzanie oknami.
 
-**Part 92 — Window Decorations:** zintegrować ramy i przyciski okien.
+**Part 97 — Window Decorations:** zintegrować ramy i przyciski okien.
 
-**Part 93 — Dynamic Workspaces:** skonfigurować dynamiczne pulpity.
+**Part 98 — Dynamic Workspaces:** skonfigurować dynamiczne pulpity.
 
-**Part 94 — Window Overview:** dostosować przegląd okien do Elvora UI.
+**Part 99 — Window Overview:** dostosować przegląd okien do Elvora UI.
 
-**Part 95 — Motion Engine:** stworzyć centralny system animacji Smooth Spring.
+**Part 100 — Motion Engine:** stworzyć centralny system animacji Smooth Spring.
 
-**Part 96 — Window Animations:** dopracować otwieranie, zamykanie i minimalizację.
+**Part 101 — Window Animations:** dopracować otwieranie, zamykanie i minimalizację.
 
-**Part 97 — Shell Animations:** zintegrować animacje wysp, launchera i Pulse.
+**Part 102 — Shell Animations:** zintegrować animacje wysp, launchera i Pulse.
 
-**Part 98 — Gesture Engine:** rozbudować gesty 1:1 trzema i czterema palcami.
+**Part 103 — Gesture Engine:** rozbudować gesty 1:1 trzema i czterema palcami.
 
-**Part 99 — Haptic Engine:** wdrożyć diagnostykę i zweryfikowane backendy haptyki.
+**Part 104 — Haptic Engine:** wdrożyć diagnostykę i zweryfikowane backendy haptyki.
 
-**Part 100 — Desktop Alpha Gate:** przeprowadzić pełne testy środowiska graficznego.
+**Part 105 — Desktop Alpha Gate:** przeprowadzić pełne testy środowiska graficznego.
 
 ## Faza XI — Aplikacje GNOME
 
-**Part 101 — Application Integration Framework:** przygotować system patchowania i stylowania aplikacji.
+**Part 106 — Application Integration Framework:** przygotować system patchowania i stylowania aplikacji.
 
-**Part 102 — Nautilus:** dostosować oryginalny menedżer plików do Inset Frame.
+**Part 107 — Nautilus:** dostosować oryginalny menedżer plików do Inset Frame.
 
-**Part 103 — GNOME Settings:** wdrożyć minimalistyczną strukturę ustawień.
+**Part 108 — GNOME Settings:** wdrożyć minimalistyczną strukturę ustawień.
 
-**Part 104 — GNOME Software:** dostosować oryginalny sklep aplikacji.
+**Part 109 — GNOME Software:** dostosować oryginalny sklep aplikacji.
 
-**Part 105 — Calendar and Clocks:** ujednolicić kalendarz i zegary.
+**Part 110 — Calendar and Clocks:** ujednolicić kalendarz i zegary.
 
-**Part 106 — Weather and Maps:** dostosować pogodę i mapy.
+**Part 111 — Weather and Maps:** dostosować pogodę i mapy.
 
-**Part 107 — Music and Media:** ujednolicić aplikacje multimedialne.
+**Part 112 — Music and Media:** ujednolicić aplikacje multimedialne.
 
-**Part 108 — Photos and Camera:** dostosować przeglądanie zdjęć i kamerę.
+**Part 113 — Photos and Camera:** dostosować przeglądanie zdjęć i kamerę.
 
-**Part 109 — Text Editor and Console:** dostosować edytor tekstu i terminal.
+**Part 114 — Text Editor and Console:** dostosować edytor tekstu i terminal.
 
-**Part 110 — Applications Gate:** zweryfikować funkcjonalność i wygląd podstawowych aplikacji.
+**Part 115 — Applications Gate:** zweryfikować funkcjonalność i wygląd podstawowych aplikacji.
 
 ## Faza XII — Spójność aplikacji
 
-**Part 111 — Calculator and Utilities:** dostosować kalkulator i narzędzia.
+**Part 116 — Calculator and Utilities:** dostosować kalkulator i narzędzia.
 
-**Part 112 — Contacts and Documents:** ujednolicić kontakty i dokumenty.
+**Part 117 — Contacts and Documents:** ujednolicić kontakty i dokumenty.
 
-**Part 113 — Disks and System Monitor:** dostosować narzędzia diagnostyczne.
+**Part 118 — Disks and System Monitor:** dostosować narzędzia diagnostyczne.
 
-**Part 114 — Archives and Fonts:** dostosować archiwa i zarządzanie fontami.
+**Part 119 — Archives and Fonts:** dostosować archiwa i zarządzanie fontami.
 
-**Part 115 — GTK3 Compatibility:** wdrożyć bezpieczną warstwę stylistyczną GTK3.
+**Part 120 — GTK3 Compatibility:** wdrożyć bezpieczną warstwę stylistyczną GTK3.
 
-**Part 116 — GTK4 Compatibility:** dopracować integrację aplikacji GTK4.
+**Part 121 — GTK4 Compatibility:** dopracować integrację aplikacji GTK4.
 
-**Part 117 — Libadwaita Integration:** przygotować wspierane patche i adaptery.
+**Part 122 — Libadwaita Integration:** przygotować wspierane patche i adaptery.
 
-**Part 118 — Qt Compatibility:** ujednolicić możliwe elementy wyglądu Qt5 i Qt6.
+**Part 123 — Qt Compatibility:** ujednolicić możliwe elementy wyglądu Qt5 i Qt6.
 
-**Part 119 — Electron Integration:** skonfigurować Wayland i integrację aplikacji Electron.
+**Part 124 — Electron Integration:** skonfigurować Wayland i integrację aplikacji Electron.
 
-**Part 120 — Application Consistency Gate:** przeprowadzić audyt aplikacji i regresji wizualnych.
+**Part 125 — Application Consistency Gate:** przeprowadzić audyt aplikacji i regresji wizualnych.
 
 ## Faza XIII — Hardware Engine
 
-**Part 121 — Hardware Inventory:** stworzyć mechanizm identyfikacji sprzętu.
+**Part 126 — Hardware Inventory:** stworzyć mechanizm identyfikacji sprzętu.
 
-**Part 122 — Intel Support:** zweryfikować CPU, GPU i platformy Intel.
+**Part 127 — Intel Support:** zweryfikować CPU, GPU i platformy Intel.
 
-**Part 123 — AMD Support:** zweryfikować CPU, GPU i platformy AMD.
+**Part 128 — AMD Support:** zweryfikować CPU, GPU i platformy AMD.
 
-**Part 124 — NVIDIA Support:** przygotować bezpieczną integrację dostępnych sterowników.
+**Part 129 — NVIDIA Support:** przygotować bezpieczną integrację dostępnych sterowników.
 
-**Part 125 — ARM64 Support:** przygotować obraz ARM64 i macierz kompatybilności urządzeń.
+**Part 130 — ARM64 Support:** przygotować obraz ARM64 i macierz kompatybilności urządzeń.
 
-**Part 126 — Network Hardware:** rozbudować obsługę Wi-Fi, Ethernet i Bluetooth.
+**Part 131 — Network Hardware:** rozbudować obsługę Wi-Fi, Ethernet i Bluetooth.
 
-**Part 127 — Audio Hardware:** zweryfikować głośniki, mikrofony i zestawy słuchawkowe.
+**Part 132 — Audio Hardware:** zweryfikować głośniki, mikrofony i zestawy słuchawkowe.
 
-**Part 128 — Input Hardware:** obsłużyć touchpady, touchscreeny i klawiatury.
+**Part 133 — Input Hardware:** obsłużyć touchpady, touchscreeny i klawiatury.
 
-**Part 129 — Peripheral Hardware:** zweryfikować kamery, czytniki, USB-C i stacje dokujące.
+**Part 134 — Peripheral Hardware:** zweryfikować kamery, czytniki, USB-C i stacje dokujące.
 
-**Part 130 — Hardware Gate:** opublikować wyniki testów i macierz kompatybilności.
+**Part 135 — Hardware Gate:** opublikować wyniki testów i macierz kompatybilności.
 
 ## Faza XIV — Wydajność i bateria
 
-**Part 131 — Power Profiles:** wdrożyć profile energetyczne.
+**Part 136 — Power Profiles:** wdrożyć profile energetyczne.
 
-**Part 132 — CPU Power Management:** dopracować skalowanie częstotliwości.
+**Part 137 — CPU Power Management:** dopracować skalowanie częstotliwości.
 
-**Part 133 — GPU Power Management:** zoptymalizować zarządzanie energią GPU.
+**Part 138 — GPU Power Management:** zoptymalizować zarządzanie energią GPU.
 
-**Part 134 — Hybrid Graphics:** wdrożyć obsługę laptopów z dwoma GPU.
+**Part 139 — Hybrid Graphics:** wdrożyć obsługę laptopów z dwoma GPU.
 
-**Part 135 — Memory Optimization:** skonfigurować ZRAM i zarządzanie pamięcią.
+**Part 140 — Memory Optimization:** skonfigurować ZRAM i zarządzanie pamięcią.
 
-**Part 136 — Suspend and Resume:** przetestować usypianie i wybudzanie.
+**Part 141 — Suspend and Resume:** przetestować usypianie i wybudzanie.
 
-**Part 137 — Thermal Management:** wdrożyć diagnostykę temperatur i throttlingu.
+**Part 142 — Thermal Management:** wdrożyć diagnostykę temperatur i throttlingu.
 
-**Part 138 — Battery Diagnostics:** przygotować monitoring baterii i zużycia energii.
+**Part 143 — Battery Diagnostics:** przygotować monitoring baterii i zużycia energii.
 
-**Part 139 — Rendering Optimization:** zoptymalizować blur, animacje i wysokie odświeżanie.
+**Part 144 — Rendering Optimization:** zoptymalizować blur, animacje i wysokie odświeżanie.
 
-**Part 140 — Performance Gate:** przeprowadzić powtarzalne benchmarki.
+**Part 145 — Performance Gate:** przeprowadzić powtarzalne benchmarki.
 
 ## Faza XV — Android i Windows
 
-**Part 141 — Waydroid Foundation:** przygotować środowisko Android.
+**Part 146 — Waydroid Foundation:** przygotować środowisko Android.
 
-**Part 142 — Android Container Management:** wdrożyć instalację i zarządzanie kontenerem.
+**Part 147 — Android Container Management:** wdrożyć instalację i zarządzanie kontenerem.
 
-**Part 143 — Android Application Integration:** zintegrować aplikacje z launcherem i taskbarem.
+**Part 148 — Android Application Integration:** zintegrować aplikacje z launcherem i taskbarem.
 
-**Part 144 — Android System Bridge:** wdrożyć powiadomienia, schowek i uprawnienia.
+**Part 149 — Android System Bridge:** wdrożyć powiadomienia, schowek i uprawnienia.
 
-**Part 145 — Android Compatibility Tests:** zweryfikować aplikacje na wspieranym sprzęcie.
+**Part 150 — Android Compatibility Tests:** zweryfikować aplikacje na wspieranym sprzęcie.
 
-**Part 146 — Wine Foundation:** zintegrować środowisko Windows.
+**Part 151 — Wine Foundation:** zintegrować środowisko Windows.
 
-**Part 147 — Prefix Management:** stworzyć zarządzanie izolowanymi prefixami.
+**Part 152 — Prefix Management:** stworzyć zarządzanie izolowanymi prefixami.
 
-**Part 148 — Graphics Translation:** zintegrować DXVK i VKD3D-Proton.
+**Part 153 — Graphics Translation:** zintegrować DXVK i VKD3D-Proton.
 
-**Part 149 — Steam and Proton:** dopracować integrację Steam i gier.
+**Part 154 — Steam and Proton:** dopracować integrację Steam i gier.
 
-**Part 150 — Compatibility Gate:** opublikować wyniki testów Android i Windows.
+**Part 155 — Compatibility Gate:** opublikować wyniki testów Android i Windows.
 
 ## Faza XVI — Elvora Connect i AI
 
-**Part 151 — Connect Architecture:** zaprojektować protokół i model zaufania.
+**Part 156 — Connect Architecture:** zaprojektować protokół i model zaufania.
 
-**Part 152 — Device Discovery:** wdrożyć wykrywanie urządzeń.
+**Part 157 — Device Discovery:** wdrożyć wykrywanie urządzeń.
 
-**Part 153 — Secure Pairing:** zaimplementować bezpieczne parowanie.
+**Part 158 — Secure Pairing:** zaimplementować bezpieczne parowanie.
 
-**Part 154 — File Transfer:** wdrożyć szyfrowany transfer plików.
+**Part 159 — File Transfer:** wdrożyć szyfrowany transfer plików.
 
-**Part 155 — Clipboard and Notifications:** zintegrować schowek i powiadomienia.
+**Part 160 — Clipboard and Notifications:** zintegrować schowek i powiadomienia.
 
-**Part 156 — Mobile Integration:** przygotować integrację Android i możliwy zakres iOS.
+**Part 161 — Mobile Integration:** przygotować integrację Android i możliwy zakres iOS.
 
-**Part 157 — Local AI Runtime:** zintegrować lokalne modele AI.
+**Part 162 — Local AI Runtime:** zintegrować lokalne modele AI.
 
-**Part 158 — Cloud AI Gateway:** wdrożyć konfigurację dostawców i kontrolę kosztów.
+**Part 163 — Cloud AI Gateway:** wdrożyć konfigurację dostawców i kontrolę kosztów.
 
-**Part 159 — AI Assistant:** zintegrować asystenta z systemem i mechanizmem zgód.
+**Part 164 — AI Assistant:** zintegrować asystenta z systemem i mechanizmem zgód.
 
-**Part 160 — Ecosystem Gate:** przetestować bezpieczeństwo i funkcjonalność Connect oraz AI.
+**Part 165 — Ecosystem Gate:** przetestować bezpieczeństwo i funkcjonalność Connect oraz AI.
 
 ## Faza XVII — Aktualizacje i bezpieczeństwo
 
-**Part 161 — Atomic Update Service:** wdrożyć aktualizacje obrazowe.
+**Part 166 — Atomic Update Service:** wdrożyć aktualizacje obrazowe.
 
-**Part 162 — Update Channels:** stworzyć kanały Stable, Beta i Nightly.
+**Part 167 — Update Channels:** stworzyć kanały Stable, Beta i Nightly.
 
-**Part 163 — Update UI:** zintegrować aktualizacje z GNOME Software i Pulse.
+**Part 168 — Update UI:** zintegrować aktualizacje z GNOME Software i Pulse.
 
-**Part 164 — Rollback:** wdrożyć i przetestować przywracanie poprzedniego wdrożenia.
+**Part 169 — Rollback:** wdrożyć i przetestować przywracanie poprzedniego wdrożenia.
 
-**Part 165 — Recovery Environment:** przygotować środowisko odzyskiwania.
+**Part 170 — Recovery Environment:** przygotować środowisko odzyskiwania.
 
-**Part 166 — SELinux Policy:** dopracować polityki bezpieczeństwa.
+**Part 171 — SELinux Policy:** dopracować polityki bezpieczeństwa.
 
-**Part 167 — Sandboxing and Portals:** zweryfikować izolację aplikacji i portale.
+**Part 172 — Sandboxing and Portals:** zweryfikować izolację aplikacji i portale.
 
-**Part 168 — Signing Infrastructure:** wdrożyć podpisywanie pakietów i obrazów.
+**Part 173 — Signing Infrastructure:** wdrożyć podpisywanie pakietów i obrazów.
 
-**Part 169 — Security Audit:** przeprowadzić audyt zależności, uprawnień i SBOM.
+**Part 174 — Security Audit:** przeprowadzić audyt zależności, uprawnień i SBOM.
 
-**Part 170 — Security Gate:** przetestować aktualizacje, rollback i mechanizmy bezpieczeństwa.
+**Part 175 — Security Gate:** przetestować aktualizacje, rollback i mechanizmy bezpieczeństwa.
 
 ## Faza XVIII — Instalator i ISO
 
-**Part 171 — Anaconda Integration:** przygotować bazę instalatora.
+**Part 176 — Anaconda Integration:** przygotować bazę instalatora.
 
-**Part 172 — Installer Material UI:** dostosować wygląd instalatora.
+**Part 177 — Installer Material UI:** dostosować wygląd instalatora.
 
-**Part 173 — Live Environment:** stworzyć tryb testowania systemu bez instalacji.
+**Part 178 — Live Environment:** stworzyć tryb testowania systemu bez instalacji.
 
-**Part 174 — Partitioning:** zweryfikować partycjonowanie automatyczne i ręczne.
+**Part 179 — Partitioning:** zweryfikować partycjonowanie automatyczne i ręczne.
 
-**Part 175 — Disk Encryption:** wdrożyć konfigurację szyfrowania.
+**Part 180 — Disk Encryption:** wdrożyć konfigurację szyfrowania.
 
-**Part 176 — User Setup:** przygotować tworzenie konta i konfigurację lokalizacji.
+**Part 181 — User Setup:** przygotować tworzenie konta i konfigurację lokalizacji.
 
-**Part 177 — Bootloader and UEFI:** zweryfikować uruchamianie systemu.
+**Part 182 — Bootloader and UEFI:** zweryfikować uruchamianie systemu.
 
-**Part 178 — AMD64 ISO:** przygotować obraz instalacyjny AMD64.
+**Part 183 — AMD64 ISO:** przygotować obraz instalacyjny AMD64.
 
-**Part 179 — ARM64 Image:** przygotować obraz instalacyjny ARM64.
+**Part 184 — ARM64 Image:** przygotować obraz instalacyjny ARM64.
 
-**Part 180 — Installer Gate:** przeprowadzić testy instalacji i odzyskiwania.
+**Part 185 — Installer Gate:** przeprowadzić testy instalacji i odzyskiwania.
 
 ## Faza XIX — Beta i globalizacja
 
-**Part 181 — Localization Framework:** przygotować infrastrukturę tłumaczeń.
+**Part 186 — Localization Framework:** przygotować infrastrukturę tłumaczeń.
 
-**Part 182 — European Localization:** wdrożyć podstawowe języki europejskie.
+**Part 187 — European Localization:** wdrożyć podstawowe języki europejskie.
 
-**Part 183 — Asian Localization:** wdrożyć języki CJK i metody wprowadzania.
+**Part 188 — Asian Localization:** wdrożyć języki CJK i metody wprowadzania.
 
-**Part 184 — Accessibility:** zweryfikować czytniki ekranu, kontrast i klawiaturę.
+**Part 189 — Accessibility:** zweryfikować czytniki ekranu, kontrast i klawiaturę.
 
-**Part 185 — Onboarding:** przygotować pierwsze uruchomienie systemu.
+**Part 190 — Onboarding:** przygotować pierwsze uruchomienie systemu.
 
-**Part 186 — Documentation:** stworzyć instrukcje użytkownika i dokumentację techniczną.
+**Part 191 — Documentation:** stworzyć instrukcje użytkownika i dokumentację techniczną.
 
-**Part 187 — Beta Release:** przygotować podpisane wydanie beta.
+**Part 192 — Beta Release:** przygotować podpisane wydanie beta.
 
-**Part 188 — Bug Reporting:** wdrożyć zgłaszanie błędów i dobrowolną diagnostykę.
+**Part 193 — Bug Reporting:** wdrożyć zgłaszanie błędów i dobrowolną diagnostykę.
 
-**Part 189 — Physical Hardware Testing:** przeprowadzić testy na rzeczywistych urządzeniach.
+**Part 194 — Physical Hardware Testing:** przeprowadzić testy na rzeczywistych urządzeniach.
 
-**Part 190 — Beta Gate:** zamknąć krytyczne błędy przed stabilizacją.
+**Part 195 — Beta Gate:** zamknąć krytyczne błędy przed stabilizacją.
 
 ## Faza XX — Elvora OS 1.0
 
-**Part 191 — Boot Optimization:** zoptymalizować start i logowanie.
+**Part 196 — Boot Optimization:** zoptymalizować start i logowanie.
 
-**Part 192 — Memory and Storage Audit:** ograniczyć zbędne zużycie pamięci i dysku.
+**Part 197 — Memory and Storage Audit:** ograniczyć zbędne zużycie pamięci i dysku.
 
-**Part 193 — Shell Stability:** usunąć wycieki pamięci, crashe i regresje Shell.
+**Part 198 — Shell Stability:** usunąć wycieki pamięci, crashe i regresje Shell.
 
-**Part 194 — Visual Polish:** dopracować wszystkie elementy Material Inset UI.
+**Part 199 — Visual Polish:** dopracować wszystkie elementy Material Inset UI.
 
-**Part 195 — Compatibility Regression:** ponownie zweryfikować sprzęt i aplikacje.
+**Part 200 — Compatibility Regression:** ponownie zweryfikować sprzęt i aplikacje.
 
-**Part 196 — Release Candidate 1:** przygotować pierwsze wydanie kandydujące.
+**Part 201 — Release Candidate 1:** przygotować pierwsze wydanie kandydujące.
 
-**Part 197 — Final Security Review:** przeprowadzić końcowy audyt bezpieczeństwa.
+**Part 202 — Final Security Review:** przeprowadzić końcowy audyt bezpieczeństwa.
 
-**Part 198 — Release Candidate 2:** przygotować poprawione wydanie kandydujące.
+**Part 203 — Release Candidate 2:** przygotować poprawione wydanie kandydujące.
 
-**Part 199 — Release Readiness:** zweryfikować kompletność dokumentacji, aktualizacji, instalatora i artefaktów.
+**Part 204 — Release Readiness:** zweryfikować kompletność dokumentacji, aktualizacji, instalatora i artefaktów.
 
-**Part 200 — Elvora OS 1.0:** wydać stabilny system wyłącznie po spełnieniu kryteriów jakości.
+**Part 205 — Elvora OS 1.0:** wydać stabilny system wyłącznie po spełnieniu kryteriów jakości.
 
 # 31. System wersjonowania
 
 Part 1–20: Foundation.
 
-Part 21–50: UI Development.
+Part 21–55: UI Development.
 
-Part 51–90: Shell Preview.
+Part 56–95: Shell Preview.
 
-Part 91–120: Desktop Alpha.
+Part 96–125: Desktop Alpha.
 
-Part 121–160: Platform Alpha.
+Part 126–165: Platform Alpha.
 
-Part 161–180: System Preview.
+Part 166–185: System Preview.
 
-Part 181–190: Beta.
+Part 186–195: Beta.
 
-Part 191–199: Release Candidate.
+Part 196–204: Release Candidate.
 
-Part 200: planowane wydanie 1.0.
+Part 205: planowane wydanie 1.0.
 
 Numer Part nie jest procentową miarą rzeczywistej gotowości produktu.
 
@@ -1263,7 +1275,7 @@ Nie przywracaj starego designu Soft Edge.
 
 Nie zastępuj Island Interface zwykłym Dockiem.
 
-Nie zastępuj oryginalnych aplikacji GNOME atrapami.
+Nie zastępuj działających aplikacji GNOME atrapami; zachowaj je do czasu funkcjonalnego parytetu.
 
 Nie rezygnuj z Material Inset UI w celu uproszczenia implementacji.
 
