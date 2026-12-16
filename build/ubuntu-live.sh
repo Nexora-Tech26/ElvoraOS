@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=37
+part=38
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -55,6 +55,8 @@ sudo install -m644 "$work/design/dark.css" "$root/etc/skel/.config/gtk-4.0/gtk.c
 sudo install -Dm644 ui/toolkit/elvora_ui.py "$root/usr/lib/python3/dist-packages/elvora_ui.py"
 sudo chroot "$root" python3 -m py_compile /usr/lib/python3/dist-packages/elvora_ui.py
 sudo chroot "$root" python3 -c 'import elvora_ui; assert issubclass(elvora_ui.InsetFrame, elvora_ui.Gtk.Box)'
+sudo install -Dm644 ui/toolkit/elvora_geometry.py "$root/usr/lib/python3/dist-packages/elvora_geometry.py"
+sudo chroot "$root" python3 -c 'from elvora_geometry import gsk_path; assert gsk_path(100,80,22) is not None; assert gsk_path(12,8,22) is not None'
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -66,7 +68,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part37-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part38-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part37-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part37-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part38-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part38-AMD64.iso" > "$out/iso-size-bytes.txt"
