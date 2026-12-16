@@ -15,14 +15,17 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 update-manager sudo dbus-user-session xwayland gnome-terminal
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme update-manager sudo dbus-user-session xwayland gnome-terminal
 sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo mkdir -p "$root/usr/share/elvora/apps" "$root/usr/local/bin" "$root/usr/share/applications"
 sudo cp image/foundation/apps/part2{2,3,4}.py "$root/usr/share/elvora/apps/"
 sudo cp image/ubuntu/elvora-app "$root/usr/local/bin/elvora-app"
 sudo chmod 755 "$root/usr/local/bin/elvora-app"
 for app in explorer about monitor disks clock calendar calculator notepad emoji screenshot backup store mail browser maps contacts tasks updater; do
-  printf '[Desktop Entry]\nType=Application\nName=Elvora %s\nExec=elvora-app %s\nTerminal=false\nCategories=Utility;\n' "$app" "$app" | sudo tee "$root/usr/share/applications/elvora-$app.desktop" >/dev/null
+  case "$app" in
+    explorer) icon=system-file-manager;; clock) icon=org.gnome.clocks;; calendar) icon=x-office-calendar;; calculator) icon=accessories-calculator;; notepad) icon=accessories-text-editor;; disks) icon=drive-harddisk;; monitor) icon=utilities-system-monitor;; browser) icon=web-browser;; mail) icon=internet-mail;; maps) icon=applications-internet;; contacts) icon=x-office-address-book;; tasks) icon=view-list-symbolic;; store) icon=system-software-install;; updater) icon=system-software-update;; screenshot) icon=applets-screenshooter;; backup) icon=drive-removable-media;; *) icon=applications-utilities;;
+  esac
+  printf '[Desktop Entry]\nType=Application\nName=Elvora %s\nExec=elvora-app %s\nTerminal=false\nIcon=%s\nCategories=Utility;\n' "$app" "$app" "$icon" | sudo tee "$root/usr/share/applications/elvora-$app.desktop" >/dev/null
 done
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
