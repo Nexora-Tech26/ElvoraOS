@@ -53,8 +53,8 @@ RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives && \
     ln -sfn /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
 RUN mkdir -p /usr/lib/systemd/logind.conf.d && printf '%s\n' '[Login]' 'ReserveVT=2' \
     > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
-RUN mkdir -p "$(realpath /root)" && kernel="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -V | tail -n 1)" && \
-    test -n "$kernel" && DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
+RUN kernel="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)" && \
+    test -n "$kernel" && test -d "/usr/lib/modules/$kernel" && DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
     --add "anaconda" "/usr/lib/modules/$kernel/initramfs.img" "$kernel"
 RUN mkdir -p /etc/systemd/user/pipewire.service.d /etc/systemd/user/pipewire.socket.d && \
     printf '%s\n' '[Unit]' 'ConditionUser=' > /etc/systemd/user/pipewire.service.d/allowroot.conf && \
