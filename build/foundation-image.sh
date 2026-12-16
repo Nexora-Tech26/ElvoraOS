@@ -17,7 +17,13 @@ sha256sum "$disk" > foundation-output/SHA256SUMS
 # Generate an Anaconda bootable installer, not a live GNOME session.
 # Use an isolated osbuild store; do not reuse previously cached RPM blobs.
 # Keep RPM signature checks enabled and store a diagnostic log.
-builder=quay.io/centos-bootc/bootc-image-builder:latest
+builder=localhost/elvora-iso-builder:45
+# Use Fedora-native osbuild and RPM for the installer transaction.
+sudo podman build -t "$builder" -f - . <<'EOF'
+FROM quay.io/fedora/fedora:45
+RUN dnf -y install bootc-image-builder osbuild osbuild-tools osbuild-depsolve-dnf rpm podman && dnf clean all
+ENTRYPOINT ["/usr/bin/bootc-image-builder"]
+EOF
 store="$(mktemp -d)"
 trap 'sudo rm -rf "$store"' EXIT
 if sudo podman run --rm --privileged --security-opt label=disable \
