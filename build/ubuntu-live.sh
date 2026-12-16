@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=34
+part=35
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -46,6 +46,8 @@ sudo chroot "$root" dpkg-query -W -f='${Package}\n' | grep -Ex 'code|code-inside
 test ! -s "$work/unwanted-packages"
 sudo install -Dm755 image/ubuntu/display-inventory "$root/usr/local/libexec/elvora/display-inventory"
 sudo chroot "$root" python3 -m py_compile /usr/local/libexec/elvora/display-inventory
+sudo install -Dm755 image/ubuntu/desktop-gate.sh "$root/usr/local/libexec/elvora/desktop-gate"
+sudo chroot "$root" /usr/local/libexec/elvora/desktop-gate | tee "$out/desktop-gate.txt"
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -57,7 +59,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part34-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part35-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part34-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part34-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part35-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part35-AMD64.iso" > "$out/iso-size-bytes.txt"
