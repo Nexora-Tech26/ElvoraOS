@@ -33,7 +33,8 @@ journalctl --sync
 journalctl -b -t elvora-core-check --no-pager | grep -F 'foundation logging probe'
 test -d /var/log/journal
 printf 'ELVORA_LOGGING_OK\n'
-grep -qx 'ID=elvora' /usr/lib/os-release
+grep -qx 'ID=fedora' /usr/lib/os-release
+grep -qx 'ELVORA_PRODUCT_ID=elvora' /usr/lib/os-release
 grep -qx 'ID_LIKE=fedora' /usr/lib/os-release
 printf 'ELVORA_IDENTITY_OK\n'
 printf 'ELVORA_CORE_OK\n'
