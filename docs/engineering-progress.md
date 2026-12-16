@@ -12,7 +12,7 @@ Updated 2026-12-15. Development branch: elvora-next. Previous generation: archiv
 | 11–13 | AMD64 VM checks passed | Run 49653633769 confirms kernel, systemd and filesystem markers; ARM64 and physical tests pending. |
 | 14–19 | Initial integration, AMD64 VM checks passed | Core packages, locked test account lifecycle, NetworkManager, audio and firmware component checks, persistent journal and development identity. |
 | 20 | AMD64 gate passed, full acceptance pending | Core checks required before final boot marker in a185ec53237726d2d10d2348911a5421857f32e6. |
-| 21 | Initial implementation; CI pending | GNOME RPM integration, resolved version manifest, Anaconda ISO generation and installer kernel smoke test. Exact version pinning, ISO firmware boot and desktop session pending. |
+| 21 | ISO hotfix committed; rerun pending | GNOME RPM integration, Anaconda ISO builder and checks. Run 49780032726 failed after QCOW2 succeeded: cannot build manifest, requested repository not found for distribution elvora-45. Corrected os-release ID to fedora and retained ELVORA_PRODUCT_ID=elvora; updated boot identity assertion. New ISO, installer and GNOME boot remain unverified. |
 | 22–200 | Not implemented | Development may overlap CI; acceptance remains gated. |
 
 ## Active regression
@@ -26,3 +26,6 @@ Foundation Image #20 (49653633769) succeeded at commit a185ec53237726d2d10d23489
 
 ## Part 21 ISO policy
 Every subsequent part must generate a numbered AMD64 ISO in Actions, alongside QCOW2. The current ISO is an experimental Anaconda installer, not a live GNOME image. Kernel smoke testing bypasses the ISO bootloader; firmware boot and installation remain unverified. Part 178 finalizes installer ISO. Update the part number in the build and workflow together. GNOME versions are recorded after resolution, not yet pinned before installation.
+
+## Part 21 regression diagnosis (2026-12-16)
+GitHub Actions run 49780032726 failed specifically in the `anaconda-iso` manifest at distro repository lookup `elvora-45`. QCOW2 creation succeeded. Preserve `ID=fedora`/`VERSION_ID=45` for Fedora repository and bootc compatibility, with separately identified Elvora branding `NAME`, `PRETTY_NAME` and `ELVORA_PRODUCT_ID`. This is a compatibility workaround, not a fully independent distribution identity. Do not claim ISO passed until a new full Actions run and checksum/boot smoke test succeed. The image builder still uses a moving `latest` tag; digest pinning is outstanding.
