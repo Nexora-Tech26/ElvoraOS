@@ -1,417 +1,769 @@
 
 <div align="center">
 
-# E L V O R A  O S
+  <h1>Elvora OS</h1>
 
-### 为自然体验而生
+  <h3>Designed as one.</h3>
 
-**Designed to feel natural.**
+  <p>
+    A refined, expressive and unified Linux desktop experience.
+    <br>
+    Built for the next generation of personal computing.
+  </p>
 
-新一代高端桌面操作系统，为现代个人计算而设计。
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=white">
+    <img src="https://img.shields.io/badge/Base-Ubuntu_26.04_LTS-E95420?style=for-the-badge&logo=ubuntu&logoColor=white">
+    <img src="https://img.shields.io/badge/Desktop-GNOME_50-4A86CF?style=for-the-badge&logo=gnome&logoColor=white">
+    <img src="https://img.shields.io/badge/Display-Wayland-65758B?style=for-the-badge">
+  </p>
 
-<br>
+  <p>
+    <img src="https://img.shields.io/badge/Version-0.1.0--dev-5685F5?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Status-In_Development-27875C?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Architecture-AMD64-5865A0?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Toolkit-GTK4-478A45?style=for-the-badge&logo=gtk&logoColor=white">
+  </p>
 
-![Status](https://img.shields.io/badge/Status-Early_Development-64748b?style=for-the-badge)
-![Linux](https://img.shields.io/badge/Linux-26.04_LTS-111827?style=for-the-badge)
-![Rust](https://img.shields.io/badge/Rust-Systems-111827?style=for-the-badge&logo=rust)
-![Wayland](https://img.shields.io/badge/Wayland-Native-111827?style=for-the-badge)
+  <p>
+    <img src="https://img.shields.io/github/actions/workflow/status/Nexora-Tech26/ElvoraOS/elvora-foundation-image.yml?branch=elvora-next&style=for-the-badge&logo=github&label=Build">
+    <img src="https://img.shields.io/badge/Design-Material_Expressive-8B7CF6?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Development-40%2F205-5685F5?style=for-the-badge">
+  </p>
 
-![AMD64](https://img.shields.io/badge/Architecture-AMD64-2563eb?style=flat-square)
-![ARM64](https://img.shields.io/badge/Architecture-ARM64-2563eb?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.21--dev-64748b?style=flat-square)
-
-[项目介绍](#关于-elvora-os) ·
-[核心体验](#核心体验) ·
-[技术架构](#技术架构) ·
-[硬件支持](#硬件支持) ·
-[开发路线](#开发路线)
+  <p>
+    <a href="#overview">Overview</a> ·
+    <a href="#design-system">Design</a> ·
+    <a href="#island-shell">Desktop</a> ·
+    <a href="#system-architecture">Architecture</a> ·
+    <a href="#roadmap">Roadmap</a> ·
+    <a href="#downloads">Downloads</a>
+  </p>
 
 </div>
 
 ---
 
-## 关于 Elvora OS
+## Overview
 
-Elvora OS 是一款正在开发的新一代高端 Linux 桌面操作系统，专为现代笔记本电脑和个人计算设备打造。
+**Elvora OS** is a next-generation Linux desktop operating system designed around visual consistency, native performance, intelligent integration and a carefully refined user experience.
 
-我们致力于将优雅的视觉设计、自然的交互体验、先进的系统架构与广泛的硬件兼容性融为一体。
+Built on Ubuntu 26.04 LTS and GNOME 50, Elvora OS combines a mature Linux foundation with an original desktop design system, native application integration and a reimagined approach to personal computing.
 
-Elvora OS 起源于波兰，面向全球用户，并特别关注中国市场及中国品牌的现代计算设备。
+Elvora is not intended to be another collection of disconnected desktop customizations. Its objective is to create a cohesive operating system where applications, system services, hardware and visual components work together as a single product.
 
-我们的目标不仅是打造一个 Linux 发行版，更是构建一个完整、独立且具有统一设计语言的个人计算平台。
-
-> 让技术融入生活，让每一次交互都自然发生。
+> Every interaction should feel intentional. Every component should feel connected.
 
 ---
 
-## 设计理念
+## Design Philosophy
 
-### 自然 · 优雅 · 流畅 · 安全
+Elvora OS is developed around six fundamental principles.
 
-Elvora OS 遵循以下核心设计原则：
-
-- 简洁而精致的视觉语言。
-- 自然、直观且一致的交互方式。
-- 流畅的动画与实时手势反馈。
-- 高性能与低资源占用。
-- 安全、稳定且可靠的系统架构。
-- 尊重用户隐私与设备选择自由。
-- 为现代高端硬件提供深度优化。
-
-每一个细节都应服务于用户体验。
-
----
-
-## 核心体验
-
-以下功能为 Elvora OS 的规划目标，部分功能尚未实现。
-
-### Elvora Desktop Environment
-
-独立开发的现代桌面环境。
-
-- 自定义 Wayland 合成器。
-- 统一的桌面交互体验。
-- 智能窗口管理。
-- 多显示器支持。
-- 高刷新率显示支持。
-- 自适应显示缩放。
-- 精细的视觉反馈。
-
-### Elvora Glass
-
-新一代系统视觉渲染技术。
-
-- 实时背景模糊。
-- 多层透明材质。
-- 光线与折射效果。
-- 动态阴影。
-- 自适应透明度。
-- GPU 加速渲染。
-- 高性能与节能模式。
-
-### Elvora Flow
-
-为自然交互而设计的动画与手势系统。
-
-- 实时跟手动画。
-- 多指触控板手势。
-- 平滑的窗口切换。
-- 工作空间切换。
-- 自然的动画过渡。
-- 兼容设备上的触觉反馈。
-
-### Elvora Shell
-
-统一、简洁的桌面操作界面。
-
-- Floating Dock。
-- 顶部状态栏。
-- 应用启动器。
-- 控制中心。
-- 通知中心。
-- 全局搜索。
-- Elvora Spaces。
-- Elvora Snap。
-- 锁定屏幕。
-
-### Elvora Hardware Engine
-
-面向现代计算设备的智能硬件管理平台。
-
-- 自动硬件识别。
-- 设备专属配置。
-- 驱动程序管理。
-- 固件管理。
-- 电源与性能优化。
-- 电池健康管理。
-- 触控板与触觉反馈支持。
-- 安全的驱动更新与回滚机制。
-
-### Elvora UI
-
-统一的系统设计语言与应用开发框架。
-
-- 一致的视觉组件。
-- 浅色与深色模式。
-- 自适应布局。
-- 统一的字体与图标体系。
-- GTK4 应用集成。
-- 无障碍设计。
-- 跨应用视觉一致性。
-
-### Elvora UI Bridge
-
-面向第三方应用程序的界面集成技术。
-
-旨在改善 GTK、Qt、Electron 及其他 Linux 应用程序在 Elvora OS 中的视觉一致性。
-
-具体兼容性取决于应用程序及其技术架构。
-
----
-
-## 应用生态
-
-Elvora OS 计划构建完整的应用程序生态系统。
-
-| 组件 | 功能 |
+| Principle | Description |
 | :--- | :--- |
-| Elvora Store | 应用发现、安装与更新 |
-| Elvora EAP | 原生应用程序分发格式 |
-| Elvora Runtime | 应用运行环境 |
-| Elvora SDK | 应用开发工具包 |
-| Elvora Developer Center | 开发者与应用发布平台 |
-| Elvora Connect | 跨设备连接与协同 |
-| Elvora Update | 系统与组件更新 |
-| Elvora Care | 系统维护与诊断 |
+| **Consistency** | A unified visual language across applications and system interfaces. |
+| **Simplicity** | Clear, purposeful interfaces without unnecessary complexity. |
+| **Performance** | Responsive interactions and efficient resource management. |
+| **Integration** | Applications and system services designed to work together. |
+| **Reliability** | A stable foundation supported by automated validation. |
+| **Accessibility** | An adaptable experience for different users, devices and workflows. |
 
-系统计划兼容现有 Linux 应用生态，包括 Flatpak 和传统 Linux 软件包。
+The operating system prioritizes meaningful improvements over unnecessary features.
 
 ---
 
-## 原生应用
+## Key Features
 
-Elvora OS 计划提供统一设计的原生系统应用。
+The following features describe the intended direction of Elvora OS. Some components are currently under development.
 
-| 应用程序 | 功能 |
-| :--- | :--- |
-| Elvora Files | 文件管理 |
-| Elvora Settings | 系统设置 |
-| Elvora Terminal | 终端 |
-| Elvora Notes | 笔记 |
-| Elvora Photos | 照片管理 |
-| Elvora Monitor | 系统资源监控 |
-| Elvora Care | 设备维护 |
-| Elvora Update | 系统更新 |
-| Elvora Store | 应用商店 |
-| Elvora Connect | 设备连接 |
+- **Elvora Material UI** — a unified desktop design system.
+- **Material Inset** — recessed application surfaces and integrated window architecture.
+- **Island Shell** — a reimagined desktop interface.
+- **Elvora Pulse** — contextual system activities and notifications.
+- **Dynamic Color** — wallpaper-driven system palettes.
+- **Connected UI** — adaptive and coordinated interface components.
+- **Native Applications** — GNOME applications with planned visual integration.
+- **Cross-platform Compatibility** — planned Windows and Android application support.
+- **Intelligent Hardware Integration** — modern hardware detection and power management.
+- **Secure System Updates** — planned signed updates and recovery mechanisms.
 
 ---
 
-## 技术架构
+## Design System
 
-Elvora OS 基于成熟的 Linux 技术，并在其基础上构建独立的产品层。
+### Elvora Material UI
 
-| 技术 | 规划方案 |
+Elvora Material UI is an original design system inspired by Material 3 Expressive, adapted specifically for desktop computing.
+
+It combines expressive geometry, tonal surfaces, adaptive components and coordinated motion with a desktop-oriented window architecture.
+
+The objective is to provide a recognizable visual identity without compromising usability or productivity.
+
+### Material Inset
+
+Material Inset introduces a layered application architecture in which content is visually recessed into the surrounding window frame.
+
+Its core characteristics include:
+
+- Integrated window headers.
+- Recessed content areas.
+- Recessed navigation sidebars.
+- Continuous-corner geometry.
+- Tonal surface hierarchy.
+- Subtle internal and external shadows.
+- Consistent spacing and component proportions.
+- Minimal window controls.
+- Native GTK4 and libadwaita components.
+
+### Connected UI
+
+Connected UI is a planned component architecture that visually connects related interface elements.
+
+Its design direction includes:
+
+- Connected button groups.
+- Adaptive component shapes.
+- Contextual toolbars.
+- Coordinated state transitions.
+- Expressive interaction feedback.
+- Shape morphing.
+- Shared component surfaces.
+
+### Dynamic Color
+
+The planned Dynamic Color engine will generate coordinated system palettes from the active desktop wallpaper.
+
+These palettes will influence supported components across the operating system, including:
+
+- Application surfaces.
+- Accent colors.
+- Selected interface elements.
+- System controls.
+- Desktop islands.
+- Notifications.
+- Interactive components.
+
+Color generation will account for contrast, readability and accessibility.
+
+### Design Specifications
+
+| Property | Specification |
 | :--- | :--- |
-| 系统基础 | Ubuntu 26.04 LTS |
-| 内核 | Linux Kernel |
-| 系统架构 | AMD64 / ARM64 |
-| 显示协议 | Wayland |
-| 合成器 | Elvora Compositor / Smithay |
-| 主要开发语言 | Rust |
-| 应用工具包 | GTK4 |
-| 图形基础 | Mesa / DRM / KMS |
-| 输入系统 | libinput |
-| 音频系统 | PipeWire |
-| 网络管理 | NetworkManager |
-| 蓝牙 | BlueZ |
-| 系统服务 | systemd |
-| 进程间通信 | D-Bus |
-| 文件系统 | Btrfs |
-| 安全机制 | AppArmor / Polkit |
-| 磁盘加密 | LUKS2 |
-| 应用分发 | EAP / Flatpak |
-| 自动化构建 | GitHub Actions |
+| Design language | Material 3 Expressive inspired |
+| Geometry | Squircle |
+| Window radius | 22 px |
+| Inner component radius | 16 px |
+| Base spacing | 8 px |
+| Surface architecture | Material Inset |
+| Typography | Inter |
+| Motion | Smooth Spring |
+| Default appearance | Dark |
+| Color architecture | Dynamic tonal palettes |
+| Window controls | Minimize and Close |
+| Native toolkit | GTK4 and libadwaita |
 
-### 系统分层
+### Reference Color Palette
+
+The following colors represent the initial fallback palette.
+
+| Token | Dark | Light |
+| :--- | :---: | :---: |
+| Background | `#10141C` | `#F0F3FA` |
+| Inset | `#151B25` | `#E6EBF4` |
+| Surface | `#1C2330` | `#FFFFFF` |
+| Frame | `#29313F` | `#DFE5EF` |
+| Floating | `#354054` | `#F8FAFF` |
+| Accent | `#5685F5` | `#345DB8` |
+| Primary Text | `#E5EBF5` | `#18202D` |
+| Secondary Text | `#9DA9BC` | `#526075` |
+
+---
+
+## Island Shell
+
+Island Shell is the planned desktop environment interface of Elvora OS.
+
+Instead of relying on a conventional desktop panel, Island Shell organizes essential interactions into independent interface regions called islands.
+
+### Desktop Layout
 
 ```text
-┌──────────────────────────────────────┐
-│          Elvora Ecosystem            │
-│    Store · Connect · Applications    │
-├──────────────────────────────────────┤
-│       Elvora Application Layer       │
-│       UI · SDK · EAP · Runtime       │
-├──────────────────────────────────────┤
-│       Elvora Desktop Environment     │
-│     Shell · Dock · Spaces · Snap     │
-├──────────────────────────────────────┤
-│        Elvora Graphics Engine        │
-│    Compositor · Glass · Flow         │
-├──────────────────────────────────────┤
-│         Elvora System Services       │
-│   Hardware · Power · Update · Care   │
-├──────────────────────────────────────┤
-│              Linux Core              │
-│      Kernel · systemd · Drivers      │
-├──────────────────────────────────────┤
-│               Hardware               │
-│          AMD64 · ARM64 · GPU         │
-└──────────────────────────────────────┘
+                       ┌──────────┐
+                       │  PULSE   │
+                       └──────────┘
+
+
+                  DESKTOP WORKSPACE
+
+
+ ┌───────┐ ┌─────────┐ ┌─────────┐       ┌──────┐ ┌─────────┐
+ │ START │ │ TASKBAR │ │  FILES  │       │ TIME │ │ CONTROL │
+ └───────┘ └─────────┘ └─────────┘       └──────┘ └─────────┘
 ```
 
----
+### Desktop Islands
 
-## 硬件支持
-
-Elvora OS 将重点关注中国品牌的现代笔记本电脑，同时支持其他主流计算设备。
-
-### 优先适配品牌
-
-| 品牌 | 目标产品系列 |
+| Island | Purpose |
 | :--- | :--- |
-| Xiaomi 小米 | Xiaomi Book / Book Pro |
-| Redmi 红米 | RedmiBook / RedmiBook Pro |
-| HUAWEI 华为 | MateBook |
-| HONOR 荣耀 | MagicBook |
-| Lenovo 联想 | Yoga / ThinkBook / ThinkPad |
-| Dell 戴尔 | XPS |
-| ASUS 华硕 | Zenbook / ProArt |
-| Microsoft 微软 | Surface |
+| **Start** | Application discovery, search and system actions. |
+| **Taskbar** | Running applications, pinned applications and window management. |
+| **Files** | Immediate access to downloads and photos. |
+| **Time** | Clock, date and calendar integration. |
+| **Control Center** | Connectivity, audio, brightness and system controls. |
 
-### 处理器平台
+### Elvora Start
 
-| 平台 | 开发目标 |
+The planned application launcher provides a focused environment for discovering and launching applications.
+
+- Application search.
+- Application categories.
+- Pinned applications.
+- Recent applications.
+- Contextual application actions.
+- System and power controls.
+- Keyboard navigation.
+
+### Elvora Control Center
+
+A unified interface for managing essential system functions.
+
+Planned controls include:
+
+- Wi-Fi and Ethernet.
+- Bluetooth.
+- Audio input and output.
+- Display brightness.
+- Battery information.
+- Power profiles.
+- Airplane mode.
+- Do Not Disturb.
+- Privacy indicators.
+- Accessibility settings.
+
+---
+
+## Elvora Pulse
+
+Elvora Pulse is a planned contextual activity interface positioned at the top of the desktop.
+
+It is designed to provide relevant information without unnecessarily interrupting the user's workflow.
+
+### Planned Activities
+
+| Activity | Function |
 | :--- | :--- |
-| Intel Core / Core Ultra | 优先支持 |
-| AMD Ryzen / Ryzen AI | 优先支持 |
-| Qualcomm Snapdragon | ARM64 适配目标 |
-| Huawei Kirin | 实验性研究 |
-| Apple Silicon | 实验性研究 |
+| Notifications | Incoming notifications and history. |
+| Media | Playback information and controls. |
+| Downloads | Download progress and completion. |
+| Transfers | File transfer status. |
+| Updates | System update progress. |
+| Timers | Active timers and countdowns. |
+| Privacy | Camera, microphone and recording indicators. |
+| Devices | Connected device activities. |
 
-**注意：以上列表为计划适配目标，并不代表已经通过硬件兼容性认证。**
-
-实际兼容性将根据设备型号、固件、驱动程序及真实硬件测试结果公布。
-
----
-
-## 面向中国市场
-
-Elvora OS 采用 China-first, but not China-only 的产品战略。
-
-我们计划为中国用户提供：
-
-- 针对中国品牌笔记本电脑的硬件优化。
-- 简体中文与繁体中文本地化。
-- 中文输入法支持。
-- 区域化软件源与更新服务。
-- 中国常用应用程序的兼容性研究。
-- 本地化开发者文档。
-- 面向中国开发者的应用生态。
-
-### 当前语言
-
-目前系统处于早期开发阶段，系统界面暂时仅使用英语。
-
-中文及其他语言将在后续开发阶段逐步引入。
+Pulse is intended to expand dynamically according to the active system activity.
 
 ---
 
-## 系统安全与隐私
+## Native Applications
 
-安全与隐私是 Elvora OS 的基础设计原则。
+Elvora OS prioritizes established applications instead of unnecessarily recreating existing software.
 
-计划中的安全机制包括：
+The default application collection is based on GNOME applications and LibreOffice.
 
-- 安全启动。
-- 全盘加密。
-- 应用程序沙箱。
-- 应用权限管理。
-- 数字签名与完整性验证。
-- 驱动程序来源验证。
-- 系统快照与回滚。
-- 安全恢复环境。
-- 最小权限原则。
-- 无强制遥测。
-
-用户应始终拥有对设备、数据与隐私的控制权。
-
----
-
-## 开发路线
-
-Elvora OS 采用从 Part 0 到 Part 100 的阶段式开发模式。
-
-| 阶段 | 开发内容 |
+| Category | Applications |
 | :--- | :--- |
-| Part 0–10 | 系统基础与构建架构 |
-| Part 11–20 | Wayland 合成器 |
-| Part 21–30 | Elvora Shell |
-| Part 31–40 | Elvora UI、Glass 与 Flow |
-| Part 41–50 | 硬件引擎与驱动程序 |
-| Part 51–60 | 原生应用与系统集成 |
-| Part 61–70 | 应用生态与开发工具 |
-| Part 71–80 | 安装程序与系统安全 |
-| Part 81–90 | 跨设备协同与中国市场适配 |
-| Part 91–100 | 性能优化、稳定性与正式发布 |
+| Internet | GNOME Web |
+| File Management | Files, Archive Manager |
+| Productivity | Calendar, Clocks, Calculator, Text Editor |
+| Documents | Papers |
+| Multimedia | Music, Videos, Image Viewer |
+| Capture | Camera, Sound Recorder |
+| Communication | Contacts |
+| Information | Weather, Maps |
+| System | Settings, Software, Disks, System Monitor |
+| Utilities | Console, Logs, Fonts, Characters |
+| Storage | Disk Usage Analyzer |
+| Office | LibreOffice Writer, Calc, Impress, Draw, Base, Math |
 
-### 当前开发阶段
+The exact application collection may change according to package availability and release requirements.
+
+### Application Integration
+
+Supported GNOME applications are intended to receive carefully maintained visual and structural modifications.
+
+The integration strategy prioritizes:
+
+- Native GTK4 components.
+- libadwaita integration.
+- Consistent application layouts.
+- Shared design tokens.
+- Unified typography.
+- Coordinated animations.
+- Accessible interaction patterns.
+
+Third-party applications remain available through supported software distribution mechanisms.
+
+LibreOffice currently uses its GTK3 integration backend. Further visual integration is planned.
+
+---
+
+## System Architecture
+
+Elvora OS builds upon established Linux technologies while developing its own desktop integration and visual components.
+
+| System Layer | Technology |
+| :--- | :--- |
+| Distribution Foundation | Ubuntu 26.04 LTS |
+| Kernel | Linux |
+| Init System | systemd |
+| Desktop Foundation | GNOME 50 |
+| Compositor | Mutter |
+| Display Protocol | Wayland |
+| Legacy Display Support | XWayland |
+| Display Manager | GDM |
+| Native Toolkit | GTK4 |
+| Application Framework | libadwaita |
+| Rendering | GSK |
+| Audio | PipeWire |
+| Audio Session Management | WirePlumber |
+| Networking | NetworkManager |
+| Package Management | APT / DEB |
+| Application Distribution | Flatpak |
+| Build Infrastructure | GitHub Actions |
+| Virtualization Testing | QEMU |
+| Image Format | ISO |
+
+### Target Architecture
 
 ```text
-Part 0 — Project Foundation
+                       ELVORA OS
+                           │
+           ┌───────────────┴───────────────┐
+           │                               │
+      Island Shell                  Applications
+           │                               │
+      Elvora Pulse                  Elvora UI Toolkit
+           │                               │
+           ├──────── Design System ────────┤
+           │                               │
+      GNOME / Mutter                GTK4 / libadwaita
+           │                               │
+           └──────────── Wayland ──────────┘
+                           │
+                    System Services
+                           │
+                   Ubuntu 26.04 LTS
+                           │
+                      Linux Kernel
+                           │
+                        Hardware
 ```
 
-当前重点：
-
-- 系统架构设计。
-- 项目基础设施。
-- AMD64 与 ARM64 构建环境。
-- 自动化测试。
-- 依赖管理。
-- 安全与许可策略。
-
-开发路线可能根据实际测试结果和技术需求进行调整。
+This diagram represents the target architecture. Individual components are implemented progressively.
 
 ---
 
-## 发布计划
+## Application Compatibility
 
-| 版本 | 状态 |
+Elvora OS aims to support a broad software ecosystem while maintaining its native desktop experience.
+
+| Platform | Technology | Status |
+| :--- | :--- | :--- |
+| Linux | Native applications | Foundation available |
+| Linux Packages | APT / DEB | Foundation available |
+| Universal Applications | Flatpak | Foundation available |
+| Windows | Wine | Planned |
+| Windows Graphics | DXVK / VKD3D | Planned |
+| Windows Gaming | Steam / Proton | Planned |
+| Android | Waydroid | Planned |
+| macOS | Experimental compatibility research | Under consideration |
+
+### Windows Compatibility
+
+The planned Windows compatibility architecture will focus on:
+
+- Wine integration.
+- Isolated application environments.
+- DirectX graphics translation.
+- DXVK and VKD3D integration.
+- Steam and Proton.
+- Application launcher integration.
+
+Compatibility will depend on individual application requirements and upstream support.
+
+### Android Compatibility
+
+Waydroid is planned as the foundation for Android application support on compatible hardware.
+
+The integration direction includes:
+
+- Android container management.
+- Application launcher integration.
+- Taskbar integration.
+- Notification integration.
+- Clipboard integration.
+- Application permission management.
+
+### macOS Compatibility
+
+Experimental macOS application compatibility may be investigated through projects such as Darling.
+
+Full macOS application compatibility is not currently promised.
+
+---
+
+## Hardware Support
+
+Elvora OS aims to provide a reliable experience across modern desktop and laptop hardware.
+
+### Target Hardware
+
+- Intel processors and integrated graphics.
+- AMD processors and Radeon graphics.
+- NVIDIA graphics.
+- Modern AMD64 laptops and desktops.
+- Selected ARM64 devices in future releases.
+- High-resolution displays.
+- High-refresh-rate displays.
+- Precision touchpads.
+- Modern wireless adapters.
+
+### Display Architecture
+
+The display foundation includes GNOME and Mutter technologies for:
+
+- Wayland sessions.
+- XWayland compatibility.
+- HiDPI displays.
+- Fractional scaling.
+- Multi-monitor configurations.
+- Independent display modes.
+- Display rotation.
+- Dynamic monitor detection.
+
+Hardware compatibility remains dependent on upstream Linux drivers and physical device validation.
+
+---
+
+## Performance and Power
+
+Elvora OS is designed to balance responsiveness, visual quality and resource efficiency.
+
+Planned optimization areas include:
+
+- CPU power management.
+- GPU power management.
+- Hybrid graphics.
+- Memory optimization.
+- ZRAM integration.
+- Suspend and resume.
+- Thermal management.
+- Battery diagnostics.
+- Rendering optimization.
+- Startup optimization.
+- Background service management.
+
+Performance improvements will be evaluated through measurable testing rather than unsupported performance claims.
+
+---
+
+## Security and Reliability
+
+Security is intended to be a fundamental part of the system architecture.
+
+The development direction includes:
+
+- Signed system updates.
+- Secure software distribution.
+- Application sandboxing.
+- XDG desktop portals.
+- System permission management.
+- AppArmor integration.
+- Disk encryption.
+- Recovery mechanisms.
+- Update rollback research.
+- Software dependency auditing.
+- Automated regression testing.
+
+Elvora OS will follow applicable upstream security updates and licensing requirements.
+
+---
+
+## Repository Structure
+
+```text
+ElvoraOS/
+│
+├── architecture/       System architecture
+├── build/              Build infrastructure
+├── image/              Operating system images
+├── packages/           Package integration
+├── shell/              Desktop shell components
+├── ui/                 Design system and toolkit
+├── branding/           Visual identity
+├── icons/              Icon architecture
+├── wallpapers/         Desktop wallpapers
+├── patches/            Upstream source modifications
+├── hardware/           Hardware integration
+├── power/              Power management
+├── compatibility/      Application compatibility
+├── connect/            Device integration
+├── ai/                 Intelligent services
+├── installer/          Installation architecture
+├── updates/            System update mechanisms
+├── security/           Security architecture
+├── localization/       Language support
+├── tests/              Automated validation
+├── docs/               Technical documentation
+└── .github/workflows/  Continuous integration
+```
+
+This structure represents the intended repository organization. Some directories and components are introduced progressively.
+
+---
+
+## Development
+
+Elvora OS follows a structured engineering roadmap consisting of **205 development stages**.
+
+Each stage focuses on a defined system component or engineering objective.
+
+The development process prioritizes:
+
+1. Architecture and requirements.
+2. Implementation.
+3. Integration.
+4. Automated validation.
+5. Image generation.
+6. Regression analysis.
+7. Documentation.
+
+### Development Branches
+
+| Branch | Purpose |
 | :--- | :--- |
-| Developer Preview | 规划中 |
-| Technical Preview | 规划中 |
-| Alpha | 规划中 |
-| Beta | 规划中 |
-| Release Candidate | 规划中 |
-| Elvora OS 1.0 | 规划中 |
+| `main` | Main repository branch. |
+| `elvora-next` | Active next-generation development. |
+| `archive/previous-generation` | Archived previous development generation. |
 
-目前尚未提供面向公众的稳定版本。
+Active development takes place on `elvora-next`.
 
-正式发布日期将在系统达到质量、安全性及硬件兼容性要求后公布。
+### Current Development Stage
 
----
+**Part 40 / 205 — Inset Frame Component**
 
-## 许可与开源
+```text
+[████░░░░░░░░░░░░░░░░] 19.5%
+```
 
-Elvora OS 采用独立产品层与开源基础相结合的开发模式。
-
-- Linux 内核及第三方开源组件遵循各自的许可证。
-- 依法需要公开的源代码将按照适用许可证提供。
-- Elvora 自主开发的产品组件将根据其独立许可政策进行分发。
-- 第三方组件的版权与商标归其各自所有者所有。
-
-本项目不隶属于 Ubuntu、Canonical、Apple、Huawei 或其他第三方公司。
+This percentage represents roadmap progression, not verified overall product completion.
 
 ---
 
-## 项目状态
+## Roadmap
 
-> [!IMPORTANT]
-> Elvora OS 目前处于早期开发阶段。
->
-> 本文档描述的是项目的发展方向与规划功能，而非已经完成的产品。
->
-> 在正式发布之前，不建议将开发版本用于生产环境或重要设备。
+| Development Stage | Parts | Status |
+| :--- | :---: | :--- |
+| Project Foundation | 1–20 | Implemented, validation ongoing |
+| Desktop Foundation | 21–35 | Implemented, validation ongoing |
+| Design System | 36–55 | In Development |
+| Island Shell | 56–65 | Planned |
+| Launcher and Taskbar | 66–75 | Planned |
+| Desktop Islands | 76–85 | Planned |
+| Elvora Pulse | 86–95 | Planned |
+| Desktop Experience | 96–105 | Planned |
+| Native Applications | 106–125 | Planned |
+| Hardware Integration | 126–135 | Planned |
+| Power and Performance | 136–145 | Planned |
+| Application Compatibility | 146–155 | Planned |
+| Device and AI Integration | 156–165 | Planned |
+| Updates and Security | 166–175 | Planned |
+| Installation Architecture | 176–185 | Planned |
+| Localization and Beta | 186–195 | Planned |
+| Release Engineering | 196–205 | Planned |
+
+### Release Milestones
+
+| Milestone | Objective |
+| :--- | :--- |
+| Foundation | Establish the operating system base. |
+| UI Preview | Introduce the Elvora design system. |
+| Shell Preview | Introduce Island Shell and Pulse. |
+| Desktop Alpha | Integrate the complete desktop experience. |
+| Platform Alpha | Expand hardware and application compatibility. |
+| System Preview | Introduce installation and update mechanisms. |
+| Beta | Validate stability and usability. |
+| Release Candidate | Complete release readiness testing. |
+| Elvora OS 1.0 | First production release, subject to quality criteria. |
+
+---
+
+## Build Infrastructure
+
+Elvora OS uses GitHub Actions for automated image generation and continuous integration.
+
+The build infrastructure is designed to perform:
+
+- Ubuntu root filesystem generation.
+- Package installation.
+- Desktop configuration.
+- Design asset generation.
+- Toolkit integration.
+- Static validation.
+- SquashFS filesystem generation.
+- Bootable ISO generation.
+- SHA256 checksum generation.
+- QEMU boot validation.
+- Build artifact publication.
+
+### Build Status
+
+The current image build status is available through GitHub Actions.
+
+[View Build Infrastructure](https://github.com/Nexora-Tech26/ElvoraOS/actions/workflows/elvora-foundation-image.yml)
+
+Successful image generation does not independently establish full desktop functionality or production readiness.
+
+---
+
+## Downloads
+
+Elvora OS is currently under active development.
+
+Development images may be available through GitHub Actions artifacts.
+
+<div align="center">
+
+  <a href="https://github.com/Nexora-Tech26/ElvoraOS/actions/workflows/elvora-foundation-image.yml">
+    <img src="https://img.shields.io/badge/Development_Builds-GitHub_Actions-5685F5?style=for-the-badge&logo=github&logoColor=white">
+  </a>
+
+  <a href="https://github.com/Nexora-Tech26/ElvoraOS/releases">
+    <img src="https://img.shields.io/badge/Releases-GitHub-29313F?style=for-the-badge&logo=github&logoColor=white">
+  </a>
+
+</div>
+
+### Development Image Format
+
+```text
+ElvoraOS-PartNN-AMD64.iso
+ISO-SHA256SUMS
+iso-size-bytes.txt
+desktop-gate.txt
+```
+
+> [!WARNING]
+> Development images are experimental and may contain incomplete features, regressions or boot failures. They are not recommended for production use or installation on a primary computer.
+
+Virtual machine testing is recommended.
+
+---
+
+## Localization
+
+Elvora OS is being developed with international availability in mind.
+
+English is the primary development language.
+
+Additional localization is planned for future development stages.
+
+Target languages include:
+
+- English
+- Simplified Chinese
+- Traditional Chinese
+- Polish
+- German
+- French
+- Spanish
+- Japanese
+- Korean
+
+Localization will include system interfaces, supported applications, installation components and documentation.
+
+---
+
+## Reporting Issues
+
+Bug reports and technical feedback help improve the stability and quality of Elvora OS.
+
+When reporting an issue, please include:
+
+- Elvora OS version.
+- Development part number.
+- Hardware configuration.
+- Steps to reproduce the issue.
+- Expected behavior.
+- Actual behavior.
+- Relevant logs or screenshots.
+
+[Report an Issue](https://github.com/Nexora-Tech26/ElvoraOS/issues)
+
+---
+
+## Licensing
+
+Elvora OS incorporates open-source technologies and independently developed product components.
+
+Ubuntu, Linux, GNOME, GTK, libadwaita, Mutter and other upstream components remain subject to their respective licenses.
+
+Independently developed Elvora components may be distributed under separate licensing terms where permitted.
+
+The project intends to respect all applicable open-source licensing, attribution and source distribution obligations.
+
+Public repository availability does not automatically grant unrestricted rights to proprietary project assets.
+
+---
+
+## Acknowledgements
+
+Elvora OS builds upon the work of the global open-source community.
+
+Special acknowledgement goes to the developers and contributors behind:
+
+- Linux
+- Ubuntu
+- Debian
+- GNOME
+- GTK
+- libadwaita
+- Mutter
+- Wayland
+- PipeWire
+- Flatpak
+- LibreOffice
+- Wine
+- Proton
+- Waydroid
+- QEMU
+
+Their work provides the foundation for modern Linux desktop computing.
 
 ---
 
 <div align="center">
 
-## E L V O R A
+  <h2>Elvora OS</h2>
 
-**为自然体验而生**
+  <p><strong>Designed as one.</strong></p>
 
-Designed to feel natural.
+  <p>
+    One system. One design language. One connected experience.
+  </p>
 
-<br>
+  <p>
+    Developed by <a href="https://github.com/Nexora-Tech26">Nexora Tech</a>
+  </p>
 
-**Independent. Elegant. Intelligent.**
+  <a href="https://github.com/Nexora-Tech26/ElvoraOS">
+    <img src="https://img.shields.io/badge/Explore-Elvora_OS-5685F5?style=for-the-badge&logo=github&logoColor=white">
+  </a>
 
-源于波兰 · 面向中国 · 服务全球
-
-<br>
-
-Copyright © 2026 Elvora OS Project.
+  <p>
+    <sub>Copyright © 2026 Nexora Tech. All applicable rights reserved.</sub>
+  </p>
 
 </div>
