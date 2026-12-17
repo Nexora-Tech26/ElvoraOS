@@ -72,3 +72,54 @@ class InsetWindow(Adw.ApplicationWindow):
         self.frame=InsetFrame(context,title)
         self.set_content(self.frame)
         self.connect("notify::title",lambda window,prop: self.frame.set_title(window.get_title() or ""))
+
+
+class InsetSidebar(Adw.OverlaySplitView):
+    """Responsive navigation container with native overlay transitions."""
+    __gtype_name__ = "ElvoraInsetSidebar"
+
+    def __init__(self):
+        super().__init__()
+        self.set_min_sidebar_width(200)
+        self.set_max_sidebar_width(320)
+        self.set_sidebar_width_fraction(0.28)
+        self.navigation = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.navigation.add_css_class("elvora-inset")
+        self.navigation.set_margin_end(8)
+        self.navigation.set_margin_bottom(8)
+        self.list = Gtk.ListBox()
+        self.list.add_css_class("navigation-sidebar")
+        self.list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_child(self.list)
+        self.navigation.append(scroll)
+        self.set_sidebar(self.navigation)
+        self.set_show_sidebar(True)
+
+    def add_destination(self, title, icon_name, callback):
+        row = Gtk.ListBoxRow()
+        box = Gtk.Box(spacing=12)
+        box.set_margin_top(10)
+        box.set_margin_bottom(10)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        box.append(Gtk.Image.new_from_icon_name(icon_name))
+        box.append(Gtk.Label(label=title, xalign=0, hexpand=True))
+        row.set_child(box)
+        self.list.append(row)
+        def activate(_list, selected):
+            if selected is row:
+                callback()
+                if self.get_collapsed():
+                    self.set_show_sidebar(False)
+        self.list.connect("row-activated", activate)
+        return row
+
+    def attach_breakpoint(self, window):
+        condition = Adw.BreakpointCondition.parse("max-width: 720sp")
+        breakpoint = Adw.Breakpoint.new(condition)
+        breakpoint.add_setter(self, "collapsed", True)
+        breakpoint.add_setter(self, "show-sidebar", False)
+        window.add_breakpoint(breakpoint)
+        return breakpoint
