@@ -46,6 +46,20 @@ try:
     slider = ui.material_slider("Volume", 0, 100)
     slider.set_value(50)
     assert slider.get_value() == 50
+    listing = ui.MaterialList("Settings", selectable=True)
+    calls = []
+    row = listing.add_row("Network", "Wi-Fi", "network-wireless-symbolic", lambda: calls.append(True))
+    listing.rows.select_row(row)
+    assert listing.rows.get_selected_row() == row
+    row.emit("activated")
+    assert calls == [True]
+    navigation = ui.MaterialNavigation()
+    navigation.add_page("home", "Home", Gtk.Label(label="Home"))
+    navigation.add_page("details", "Details", Gtk.Label(label="Details"))
+    navigation.navigate("details")
+    assert navigation.view.get_visible_page().get_tag() == "details"
+    assert navigation.back()
+    assert navigation.view.get_visible_page().get_tag() == "home"
     print("ELVORA_TOOLKIT_GATE_OK")
 finally:
     context.close()

@@ -305,3 +305,61 @@ def material_slider(label, minimum, maximum, step=1, callback=None):
     if callback:
         scale.connect("value-changed", lambda w: callback(w.get_value()))
     return scale
+
+
+class MaterialList(Gtk.Box):
+    __gtype_name__ = "ElvoraMaterialList"
+
+    def __init__(self, title="", selectable=False):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        if title:
+            heading = Gtk.Label(label=title, xalign=0)
+            heading.add_css_class("heading")
+            self.append(heading)
+        self.rows = Gtk.ListBox()
+        self.rows.add_css_class("boxed-list")
+        self.rows.add_css_class("elvora-material-list")
+        self.rows.set_selection_mode(Gtk.SelectionMode.SINGLE if selectable else Gtk.SelectionMode.NONE)
+        self.append(self.rows)
+
+    def add_row(self, title, subtitle="", icon=None, callback=None):
+        row = Adw.ActionRow(title=title, subtitle=subtitle)
+        if icon:
+            row.add_prefix(Gtk.Image.new_from_icon_name(icon))
+        if callback:
+            row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+            row.set_activatable(True)
+            row.connect("activated", lambda *_: callback())
+        self.rows.append(row)
+        return row
+
+class MaterialNavigation(Gtk.Box):
+    __gtype_name__ = "ElvoraMaterialNavigation"
+
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.view = Adw.NavigationView()
+        self.view.set_vexpand(True)
+        self.view.set_hexpand(True)
+        self.append(self.view)
+        self.pages = {}
+
+    def add_page(self, tag, title, widget):
+        if not tag or tag in self.pages:
+            raise ValueError("Page tag must be unique and nonempty")
+        if widget.get_parent() is not None:
+            raise ValueError("Page content already has a parent")
+        page = Adw.NavigationPage.new(widget, title)
+        page.set_tag(tag)
+        self.view.add(page)
+        self.pages[tag] = page
+        return page
+
+    def navigate(self, tag):
+        if tag not in self.pages:
+            raise KeyError(tag)
+        if self.view.get_visible_page() != self.pages[tag]:
+            self.view.push_by_tag(tag)
+
+    def back(self):
+        return self.view.pop()
