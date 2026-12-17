@@ -74,15 +74,19 @@ class InsetWindow(Adw.ApplicationWindow):
         self.connect("notify::title",lambda window,prop: self.frame.set_title(window.get_title() or ""))
 
 
-class InsetSidebar(Adw.OverlaySplitView):
+class InsetSidebar(Gtk.Box):
     """Responsive navigation container with native overlay transitions."""
     __gtype_name__ = "ElvoraInsetSidebar"
 
     def __init__(self):
         super().__init__()
-        self.set_min_sidebar_width(200)
-        self.set_max_sidebar_width(320)
-        self.set_sidebar_width_fraction(0.28)
+        self.split = Adw.OverlaySplitView()
+        self.split.set_hexpand(True)
+        self.split.set_vexpand(True)
+        self.append(self.split)
+        self.split.set_min_sidebar_width(200)
+        self.split.set_max_sidebar_width(320)
+        self.split.set_sidebar_width_fraction(0.28)
         self.navigation = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.navigation.add_css_class("elvora-inset")
         self.navigation.set_margin_end(8)
@@ -94,8 +98,8 @@ class InsetSidebar(Adw.OverlaySplitView):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_child(self.list)
         self.navigation.append(scroll)
-        self.set_sidebar(self.navigation)
-        self.set_show_sidebar(True)
+        self.split.set_sidebar(self.navigation)
+        self.split.set_show_sidebar(True)
 
     def add_destination(self, title, icon_name, callback):
         row = Gtk.ListBoxRow()
@@ -111,15 +115,65 @@ class InsetSidebar(Adw.OverlaySplitView):
         def activate(_list, selected):
             if selected is row:
                 callback()
-                if self.get_collapsed():
-                    self.set_show_sidebar(False)
+                if self.split.get_collapsed():
+                    self.split.set_show_sidebar(False)
         self.list.connect("row-activated", activate)
         return row
 
     def attach_breakpoint(self, window):
         condition = Adw.BreakpointCondition.parse("max-width: 720sp")
         breakpoint = Adw.Breakpoint.new(condition)
-        breakpoint.add_setter(self, "collapsed", True)
-        breakpoint.add_setter(self, "show-sidebar", False)
+        breakpoint.add_setter(self.split, "collapsed", True)
+        breakpoint.add_setter(self.split, "show-sidebar", False)
         window.add_breakpoint(breakpoint)
         return breakpoint
+
+
+class InsetContent(Gtk.Box):
+    """Native content surface with optional scrolling and safe child ownership."""
+    __gtype_name__ = "ElvoraInsetContent"
+
+    def __init__(self, context, scrollable=True):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.add_css_class("elvora-inset")
+        self.set_hexpand(True)
+        self.set_vexpand(True)
+        self.set_overflow(Gtk.Overflow.HIDDEN)
+        spacing = context.tokens["geometry"]["spacing"]
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
+        for edge in ("top", "bottom", "start", "end"):
+            getattr(self.body, "set_margin_" + edge)(spacing)
+        self.body.set_hexpand(True)
+        self.body.set_vexpand(True)
+        if scrollable:
+            self.scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+            self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            self.scroll.set_child(self.body)
+            self.append(self.scroll)
+        else:
+            self.scroll = None
+            self.append(self.body)
+
+    def set_content(self, widget):
+        if widget is not None and not isinstance(widget, Gtk.Widget):
+            raise TypeError("Expected Gtk.Widget or None")
+        child = self.body.get_first_child()
+        if child is widget:
+            return
+        if widget is not None and widget.get_parent() is not None:
+            raise ValueError("Content already has a parent")
+        while child is not None:
+            self.body.remove(child)
+            child = self.body.get_first_child()
+        if widget is not None:
+            self.body.append(widget)
+
+def install_inset_content(frame, widget, sidebar=None, scrollable=True):
+    surface = InsetContent(frame.context, scrollable)
+    surface.set_content(widget)
+    if sidebar is not None:
+        sidebar.split.set_content(surface)
+        frame.set_content(sidebar)
+    else:
+        frame.set_content(surface)
+    return surface
