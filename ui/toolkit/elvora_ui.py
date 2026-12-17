@@ -27,6 +27,35 @@ class DesignContext(GObject.Object):
         self.manager.disconnect(self.handler)
         Gtk.StyleContext.remove_provider_for_display(self.display,self.provider)
 
+class IntegratedHeader(Gtk.Box):
+    """Native header with contextual actions and window controls."""
+    __gtype_name__ = "ElvoraIntegratedHeader"
+
+    def __init__(self, title=""):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.bar = Adw.HeaderBar()
+        self.bar.add_css_class("flat")
+        self.bar.set_decoration_layout(":minimize,close")
+        self.title_widget = Adw.WindowTitle(title=title)
+        self.bar.set_title_widget(self.title_widget)
+        self.append(self.bar)
+
+    def set_title(self, title):
+        self.title_widget.set_title(title)
+
+    def add_action(self, icon_name, tooltip, callback, end=False):
+        button = Gtk.Button.new_from_icon_name(icon_name)
+        button.add_css_class("flat")
+        button.set_tooltip_text(tooltip)
+        button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
+        button.connect("clicked", lambda _button: callback())
+        (self.bar.pack_end if end else self.bar.pack_start)(button)
+        return button
+
+    def bind_sidebar(self, sidebar):
+        return self.add_action("sidebar-show-symbolic", "Toggle sidebar",
+            lambda: sidebar.split.set_show_sidebar(not sidebar.split.get_show_sidebar()))
+
 class InsetFrame(Gtk.Box):
     __gtype_name__="ElvoraInsetFrame"
     def __init__(self,context,title=""):
@@ -35,11 +64,8 @@ class InsetFrame(Gtk.Box):
         self.context=context
         spacing=context.tokens["geometry"]["spacing"]
         self.set_spacing(spacing)
-        self.header=Adw.HeaderBar()
-        self.header.add_css_class("flat")
-        self.header.set_decoration_layout(":minimize,close")
-        self.title_widget=Adw.WindowTitle(title=title)
-        self.header.set_title_widget(self.title_widget)
+        self.header=IntegratedHeader(title)
+        self.title_widget=self.header.title_widget
         self.content=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.content.add_css_class("elvora-inset")
         self.content.set_vexpand(True)
