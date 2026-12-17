@@ -245,3 +245,63 @@ def connected_buttons(items, on_select):
         group.append(button)
         previous = button
     return group
+
+
+class MaterialField(Gtk.Box):
+    __gtype_name__ = "ElvoraMaterialField"
+
+    def __init__(self, label, kind="text", validator=None):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.validator = validator
+        if kind == "text":
+            self.entry = Gtk.Entry()
+        elif kind == "password":
+            self.entry = Gtk.PasswordEntry(show_peek_icon=True)
+        elif kind == "search":
+            self.entry = Gtk.SearchEntry()
+        else:
+            raise ValueError("Unknown field kind")
+        self.entry.add_css_class("elvora-material-input")
+        caption = Gtk.Label(label=label, xalign=0)
+        self.entry.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        self.error = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.error.add_css_class("elvora-input-error")
+        self.append(caption)
+        self.append(self.entry)
+        self.append(self.error)
+        self.entry.connect("changed", lambda *_: self.validate())
+
+    def validate(self):
+        message = self.validator(self.entry.get_text()) if self.validator else None
+        self.error.set_label(str(message or ""))
+        self.error.set_visible(bool(message))
+        if message:
+            self.entry.add_css_class("error")
+        else:
+            self.entry.remove_css_class("error")
+        return not bool(message)
+
+def material_switch(label, active=False, callback=None):
+    row = Adw.SwitchRow(title=label, active=active)
+    if callback:
+        row.connect("notify::active", lambda w, p: callback(w.get_active()))
+    return row
+
+def material_checkbox(label, active=False, callback=None):
+    button = Gtk.CheckButton(label=label, active=active)
+    button.add_css_class("elvora-material-check")
+    if callback:
+        button.connect("toggled", lambda w: callback(w.get_active()))
+    return button
+
+def material_slider(label, minimum, maximum, step=1, callback=None):
+    if maximum <= minimum or step <= 0:
+        raise ValueError("Invalid slider range")
+    scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, minimum, maximum, step)
+    scale.set_hexpand(True)
+    scale.set_draw_value(True)
+    scale.add_css_class("elvora-material-slider")
+    scale.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    if callback:
+        scale.connect("value-changed", lambda w: callback(w.get_value()))
+    return scale

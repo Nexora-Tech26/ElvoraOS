@@ -35,6 +35,17 @@ try:
     assert frame.title_widget.get_title() == "Updated"
     for w,h,r in [(100,80,22),(12,8,22),(1920,1080,22)]:
         assert gsk_path(w,h,r) is not None
+    field = ui.MaterialField("Name", validator=lambda value: None if value else "Required")
+    assert not field.validate()
+    field.entry.set_text("Elvora")
+    assert field.validate()
+    for kind in ("password", "search"):
+        assert ui.MaterialField("Test", kind).entry is not None
+    assert ui.material_switch("Wi-Fi", True).get_active()
+    assert ui.material_checkbox("Enabled", True).get_active()
+    slider = ui.material_slider("Volume", 0, 100)
+    slider.set_value(50)
+    assert slider.get_value() == 50
     print("ELVORA_TOOLKIT_GATE_OK")
 finally:
     context.close()
