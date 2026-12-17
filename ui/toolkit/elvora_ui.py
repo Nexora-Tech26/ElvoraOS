@@ -204,3 +204,44 @@ def install_inset_content(frame, widget, sidebar=None, scrollable=True):
     else:
         frame.set_content(surface)
     return surface
+
+
+def material_button(label="", icon_name=None, variant="filled", callback=None):
+    if variant not in ("filled", "tonal", "outlined", "text", "icon"):
+        raise ValueError("Unknown Material button variant")
+    button = Gtk.Button()
+    button.add_css_class("elvora-material-button")
+    button.add_css_class("elvora-button-" + variant)
+    if icon_name:
+        box = Gtk.Box(spacing=8)
+        box.append(Gtk.Image.new_from_icon_name(icon_name))
+        if variant != "icon":
+            box.append(Gtk.Label(label=label))
+        elif not label:
+            raise ValueError("Icon button requires an accessible label")
+        button.set_child(box)
+        button.set_tooltip_text(label)
+        button.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    else:
+        if variant == "icon":
+            raise ValueError("Icon button requires an icon")
+        button.set_label(label)
+    if callback:
+        button.connect("clicked", lambda _button: callback())
+    return button
+
+def connected_buttons(items, on_select):
+    group = Gtk.Box(spacing=2)
+    group.add_css_class("elvora-connected-buttons")
+    previous = None
+    for index, label in enumerate(items):
+        button = Gtk.ToggleButton(label=label)
+        button.add_css_class("elvora-material-button")
+        button.add_css_class("elvora-button-tonal")
+        if previous is not None:
+            button.set_group(previous)
+        button.set_active(index == 0)
+        button.connect("toggled", lambda b, i=index: on_select(i) if b.get_active() else None)
+        group.append(button)
+        previous = button
+    return group
