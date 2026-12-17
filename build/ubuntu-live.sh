@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=43
+part=44
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -31,7 +31,7 @@ sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 sudo chroot "$root" test -x /usr/bin/Xwayland
@@ -68,7 +68,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part43-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part44-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part43-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part43-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part44-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part44-AMD64.iso" > "$out/iso-size-bytes.txt"

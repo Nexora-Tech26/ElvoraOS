@@ -35,6 +35,7 @@ class IntegratedHeader(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.bar = Adw.HeaderBar()
         self.bar.add_css_class("flat")
+        self.bar.add_css_class("elvora-window-header")
         self.bar.set_decoration_layout(":minimize,close")
         self.title_widget = Adw.WindowTitle(title=title)
         self.bar.set_title_widget(self.title_widget)

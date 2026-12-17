@@ -16,5 +16,11 @@ for mode in ("dark","light"):
     css+=f".elvora-inset-frame {{ background-color: {p['frame']}; border-radius: {outer}px; }}\n"
     css+=".elvora-inset { box-shadow: inset 0 2px 5px alpha(black,0.22); }\n"
     css+=".elvora-floating { box-shadow: 0 4px 12px alpha(black,0.22); }\n"
+    css+=".elvora-window-header windowcontrols button { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; transition: background-color 150ms ease, box-shadow 150ms ease; }\n"
+    css+=".elvora-window-header windowcontrols button.minimize { background-color: alpha(@window_fg_color,0.12); }\n"
+    css+=".elvora-window-header windowcontrols button.close { background-color: #b32636; color: white; }\n"
+    css+=".elvora-window-header windowcontrols button.minimize:hover { background-color: alpha(@window_fg_color,0.24); }\n"
+    css+=".elvora-window-header windowcontrols button.close:hover { background-color: #cf394a; }\n"
+    css+=".elvora-window-header windowcontrols button:active { box-shadow: inset 0 2px 4px alpha(black,0.3); }\n"
     (out/(mode+".css")).write_text(css)
 (out/"design.json").write_text(json.dumps(t,indent=2)+"\n")
