@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+import elvora_ui as ui
+from elvora_geometry import gsk_path
+from gi.repository import Gtk, Adw
+
+Adw.init()
+context = ui.DesignContext()
+try:
+    tokens = context.tokens
+    assert tokens["geometry"]["inner_radius"] == 16
+    assert tokens["geometry"]["outer_radius"] == 22
+    for mode in ("dark", "light"):
+        css = Path("/usr/share/elvora/design", mode + ".css").read_text()
+        assert ".elvora-inset-frame" in css
+        assert ".elvora-window-header windowcontrols button.close" in css
+        provider = Gtk.CssProvider()
+        errors = []
+        provider.connect("parsing-error", lambda p, section, error: errors.append(str(error)))
+        provider.load_from_path("/usr/share/elvora/design/" + mode + ".css")
+        assert not errors, errors
+    frame = ui.InsetFrame(context, "Toolkit Gate")
+    sidebar = ui.InsetSidebar()
+    label = Gtk.Label(label="Test content")
+    content = ui.install_inset_content(frame, label, sidebar)
+    assert label.get_parent() == content.body
+    assert sidebar.split.get_content() == content
+    content.set_content(None)
+    assert label.get_parent() is None
+    content.set_content(label)
+    frame.header.bind_sidebar(sidebar)
+    assert frame.header.bar.get_decoration_layout() == ":minimize,close"
+    frame.set_title("Updated")
+    assert frame.title_widget.get_title() == "Updated"
+    for w,h,r in [(100,80,22),(12,8,22),(1920,1080,22)]:
+        assert gsk_path(w,h,r) is not None
+    print("ELVORA_TOOLKIT_GATE_OK")
+finally:
+    context.close()

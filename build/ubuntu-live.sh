@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=44
+part=45
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -57,6 +57,11 @@ sudo chroot "$root" python3 -m py_compile /usr/lib/python3/dist-packages/elvora_
 sudo chroot "$root" python3 -c 'import elvora_ui; assert issubclass(elvora_ui.InsetSidebar, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.IntegratedHeader, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetContent, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetFrame, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetWindow, elvora_ui.Adw.ApplicationWindow)'
 sudo install -Dm644 ui/toolkit/elvora_geometry.py "$root/usr/lib/python3/dist-packages/elvora_geometry.py"
 sudo chroot "$root" python3 -c 'from elvora_geometry import gsk_path; assert gsk_path(100,80,22) is not None; assert gsk_path(12,8,22) is not None'
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth
+sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
+sudo rm "$root/tmp/elvora-toolkit-gate.py"
+sudo chroot "$root" apt-get purge -y xvfb xauth
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -68,7 +73,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part44-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part45-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part44-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part44-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part45-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part45-AMD64.iso" > "$out/iso-size-bytes.txt"
