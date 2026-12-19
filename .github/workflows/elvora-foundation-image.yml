@@ -21,12 +21,12 @@ jobs:
       - name: Preflight build sources
         run: |
           set -euo pipefail
-          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
+          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh build/install-clipboard.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           python3 -m json.tool image/ubuntu/extensions/elvora-launcher@nexora-tech26/metadata.json >/dev/null
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/extension.js
           node tests/panel-layout-gate.mjs
-          python3 -m py_compile build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
+          python3 -m py_compile build/configure-clipboard.py build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
           python3 -m json.tool image/ubuntu/shell-extensions.json >/dev/null
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh

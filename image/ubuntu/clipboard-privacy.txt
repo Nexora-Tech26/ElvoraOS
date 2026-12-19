@@ -1,0 +1,11 @@
+ElvoraOS Clipboard History
+- Super+Shift+V: open the history. Super+Shift+P: toggle private mode.
+- Ordinary copies are retained in memory (up to 100 entries / 16 MiB);
+  deliberately favorited entries are saved locally and survive logout.
+- Primary selection and top bar text previews are disabled.
+- Password-manager MIME hints are ignored, but not every app marks secrets.
+  Turn on private mode before copying passwords, tokens or other secrets.
+- Clear History removes ordinary history, not favorites. Delete favorites
+  individually. It does not erase the active system clipboard.
+- Saved favorites are not encrypted by the extension. Do not pin secrets.
+- Selecting an entry restores it to the clipboard. Paste manually.

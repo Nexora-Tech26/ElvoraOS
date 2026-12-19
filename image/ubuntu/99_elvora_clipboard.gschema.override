@@ -1,0 +1,17 @@
+[org.gnome.shell.extensions.clipboard-history]
+history-size=100
+cache-size=16
+cache-only-favorites=true
+display-mode=0
+disable-down-arrow=true
+window-width-percentage=30
+notify-on-copy=false
+confirm-clear=true
+paste-on-selection=false
+process-primary-selection=false
+ignore-password-mimes=true
+private-mode=false
+enable-typeahead-search=true
+enable-keybindings=true
+toggle-menu=['<Super><Shift>V']
+toggle-private-mode=['<Super><Shift>P']
