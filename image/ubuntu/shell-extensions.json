@@ -16,7 +16,29 @@
       "revision": "e4ab0c0ae49c5cbf9b2e60984fb59c4bf4b88451",
       "license": "GPL-3.0-or-later",
       "enabled_by_default": true,
-      "purpose": "Overview, panel, folder and popup blur"
+      "purpose": "Overview, folder and popup blur; panel blur disabled to avoid rectangular backdrop behind Trilands"
+    },
+    {
+      "uuid": "openbar@neuromorph",
+      "version": 50,
+      "provider": "neuromorph / jasonpiedrasantasdk",
+      "source": "https://github.com/jasonpiedrasantasdk/openbar",
+      "revision": "a08abfc33d1511c2fa5897c910eea6298462f2b7",
+      "license": "GPL-2.0-or-later",
+      "enabled_by_default": true,
+      "purpose": "Trilands floating top bar; runtime generated stylesheet",
+      "runtime_stylesheet": true
+    },
+    {
+      "uuid": "rounded-window-corners@fxgn",
+      "version": 25,
+      "provider": "flexagoon",
+      "source": "https://github.com/flexagoon/rounded-window-corners",
+      "revision": "fa9647d7c97368d0700d3b69c129351f36ef6a51",
+      "license": "GPL-3.0-or-later",
+      "installed_by_default": true,
+      "enabled_by_default": false,
+      "purpose": "Optional rounded corners on non-libadwaita windows"
     },
     {
       "uuid": "meowterialyou@supsugam.github.com",

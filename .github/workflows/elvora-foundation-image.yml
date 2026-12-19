@@ -21,7 +21,7 @@ jobs:
       - name: Preflight build sources
         run: |
           set -euo pipefail
-          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh image/ubuntu/elvora-material-theme; do bash -n "$script"; done
+          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-rounded-corners.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           python3 -m json.tool image/ubuntu/extensions/elvora-launcher@nexora-tech26/metadata.json >/dev/null
           python3 -m py_compile build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
@@ -59,3 +59,4 @@ jobs:
           name: Elvora-AMD64-${{ github.run_number }}
           path: foundation-output/
           retention-days: 7
+

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Reset Open Bar's user preferences, not other GNOME or extension settings.
+set -euo pipefail
+if [[ "${1:-}" != --confirm ]]; then
+  printf '%s\n' 'Reset Open Bar preferences to Elvora defaults: elvora-reset-panel --confirm'
+  exit 0
+fi
+if [[ "$(id -u)" -eq 0 ]]; then
+  echo 'Run as your desktop user, not root.' >&2
+  exit 1
+fi
+gsettings --schemadir /usr/share/gnome-shell/extensions/openbar@neuromorph/schemas reset-recursively org.gnome.shell.extensions.openbar
+echo 'Panel preferences reset. Log out and back in if needed.'

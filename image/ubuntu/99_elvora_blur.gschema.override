@@ -9,7 +9,7 @@ override-overview-component-style=false
 blur=true
 
 [org.gnome.shell.extensions.blur-my-shell.panel]
-blur=true
+blur=false
 static-blur=true
 
 [org.gnome.shell.extensions.blur-my-shell.popup]
@@ -21,3 +21,4 @@ blur=false
 
 [org.gnome.shell.extensions.blur-my-shell.lockscreen]
 blur=false
+
