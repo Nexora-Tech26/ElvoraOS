@@ -96,5 +96,13 @@ assert "this.clipboardIndicator, 1, 'right'" in js
 assert "mkdir_with_parents(DATA_DIR, 0o700)" in (clip_dir / "store.js").read_text()
 assert Path("/usr/share/doc/elvora-clipboard-history/COPYING").is_file()
 assert Path("/usr/share/doc/elvora-clipboard-history/PRIVACY").is_file()
+notification_dir = Path("/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26")
+assert (notification_dir / "layout.js").is_file()
+notification_js = (notification_dir / "extension.js").read_text()
+assert "date?._messageList" in notification_js
+assert "restore(this._listRecord)" in notification_js
+assert "org.gnome.desktop.notifications" in notification_js
+assert "elvora-quick-settings" in (notification_dir / "stylesheet.css").read_text()
+assert Gio.Settings.new("org.gnome.desktop.interface").get_boolean("show-battery-percentage")
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 

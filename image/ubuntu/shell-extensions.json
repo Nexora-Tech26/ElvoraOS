@@ -59,6 +59,13 @@
       "purpose": "Right island searchable text clipboard history, favorites and private mode"
     },
     {
+      "uuid": "elvora-notifications@nexora-tech26",
+      "version": 1,
+      "provider": "ElvoraOS",
+      "enabled_by_default": true,
+      "purpose": "Separate native notifications from calendar, right bell and native Quick Settings styling"
+    },
+    {
       "uuid": "openbar@neuromorph",
       "version": 50,
       "provider": "neuromorph / jasonpiedrasantasdk",
