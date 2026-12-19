@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=50
+part=51
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -31,6 +31,7 @@ sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
 bash build/install-hatter.sh "$root" "$work"
+bash build/install-blur.sh "$root" "$work" "$out"
 for file in metadata.json extension.js stylesheet.css; do
   sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/"$file" "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/$file"
 done
@@ -41,9 +42,13 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "document-font-name='Inter 11'" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26']" "disable-user-extensions=false" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "document-font-name='Inter 11'" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx']" "disable-user-extensions=false" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
+sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
+sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
+sudo install -Dm755 tests/shell-extension-gate.py "$root/usr/local/libexec/elvora/shell-extension-gate"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'Hatter'"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions | grep -F 'elvora-launcher@nexora-tech26'
 sudo chroot "$root" test -x /usr/bin/Xwayland
@@ -85,7 +90,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part50-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part51-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part50-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part50-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part51-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part51-AMD64.iso" > "$out/iso-size-bytes.txt"
