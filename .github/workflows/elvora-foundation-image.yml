@@ -21,8 +21,8 @@ jobs:
       - name: Preflight build sources
         run: |
           set -euo pipefail
-          bash -n image/ubuntu/desktop-gate.sh build/ubuntu-live.sh
-          python3 -m py_compile build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py
+          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh; do bash -n "$script"; done
+          python3 -m py_compile build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh
           ! grep -Fq '\\${Package}' build/ubuntu-live.sh

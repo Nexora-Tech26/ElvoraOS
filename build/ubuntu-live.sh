@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=48
+part=49
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -16,7 +16,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -30,10 +30,12 @@ sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
+bash build/install-hatter.sh "$root" "$work"
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'Hatter'"
 sudo chroot "$root" test -x /usr/bin/Xwayland
 sudo chroot "$root" dpkg-query -W xwayland gnome-shell
 sudo test -d "$root/usr/share/wayland-sessions"
@@ -59,7 +61,7 @@ sudo install -Dm644 ui/toolkit/elvora_geometry.py "$root/usr/lib/python3/dist-pa
 sudo chroot "$root" python3 -c 'from elvora_geometry import gsk_path; assert gsk_path(100,80,22) is not None; assert gsk_path(12,8,22) is not None'
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
-sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" apt-get purge -y xvfb xauth
 sudo chroot "$root" apt-get clean
@@ -73,7 +75,7 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part48-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part49-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part48-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part48-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part49-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part49-AMD64.iso" > "$out/iso-size-bytes.txt"

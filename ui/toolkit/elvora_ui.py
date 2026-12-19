@@ -4,7 +4,7 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk","4.0")
 gi.require_version("Adw","1")
-from gi.repository import Gtk, Adw, Gdk, GObject
+from gi.repository import Gtk, Adw, Gdk, GObject, Gio
 
 class DesignContext(GObject.Object):
     __gsignals__ = {"palette-changed": (GObject.SignalFlags.RUN_FIRST, None, ())}
@@ -363,3 +363,36 @@ class MaterialNavigation(Gtk.Box):
 
     def back(self):
         return self.view.pop()
+
+
+def material_dialog(heading, body, confirm_label="OK", cancel_label="Cancel",
+                    destructive=False, on_response=None):
+    """Native adaptive confirmation with Escape and Enter defaults set to Cancel."""
+    dialog = Adw.AlertDialog.new(heading, body)
+    dialog.add_css_class("elvora-material-dialog")
+    dialog.add_response("cancel", cancel_label)
+    dialog.add_response("confirm", confirm_label)
+    dialog.set_close_response("cancel")
+    dialog.set_default_response("cancel")
+    appearance = (Adw.ResponseAppearance.DESTRUCTIVE if destructive
+                  else Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_response_appearance("confirm", appearance)
+    if on_response is not None:
+        dialog.connect("response", lambda _dialog, response: on_response(response))
+    return dialog
+
+
+def material_menu(model, label="Menu", icon_name="open-menu-symbolic"):
+    """Build a keyboard-accessible popup from a Gio.MenuModel of real actions."""
+    if not isinstance(model, Gio.MenuModel):
+        raise TypeError("Expected Gio.MenuModel")
+    button = Gtk.MenuButton()
+    if icon_name:
+        button.set_icon_name(icon_name)
+    else:
+        button.set_label(label)
+    button.set_tooltip_text(label)
+    button.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    button.set_menu_model(model)
+    button.get_popover().add_css_class("elvora-material-menu")
+    return button

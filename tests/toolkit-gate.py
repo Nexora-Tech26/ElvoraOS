@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import elvora_ui as ui
 from elvora_geometry import gsk_path
-from gi.repository import Gtk, Adw
+from gi.repository import Gtk, Adw, Gio
 
 Adw.init()
 context = ui.DesignContext()
@@ -60,6 +60,26 @@ try:
     assert navigation.view.get_visible_page().get_tag() == "details"
     assert navigation.back()
     assert navigation.view.get_visible_page().get_tag() == "home"
+    dialog = ui.material_dialog("Delete file?", "This cannot be undone.", "Delete", destructive=True)
+    assert dialog.get_default_response() == "cancel"
+    assert dialog.get_close_response() == "cancel"
+    assert dialog.get_response_appearance("confirm") == Adw.ResponseAppearance.DESTRUCTIVE
+    responses = []
+    notice = ui.material_dialog("Confirm", "Continue?", on_response=responses.append)
+    notice.emit("response", "cancel")
+    assert responses == ["cancel"]
+    model = Gio.Menu()
+    model.append("Open", "app.open")
+    menu = ui.material_menu(model)
+    assert menu.get_menu_model().get_n_items() == 1
+    assert menu.get_popover().has_css_class("elvora-material-menu")
+    assert Gio.Settings.new("org.gnome.desktop.interface").get_string("icon-theme") == "Hatter"
+    icons = Gtk.IconTheme.new()
+    icons.set_search_path(["/usr/share/icons"])
+    icons.set_theme_name("Hatter")
+    for name in ("org.gnome.Nautilus", "folder", "window-close-symbolic"):
+        assert icons.has_icon(name), name
+    print("ELVORA_HATTER_GATE_OK")
     print("ELVORA_TOOLKIT_GATE_OK")
 finally:
     context.close()
