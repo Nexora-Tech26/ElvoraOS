@@ -30,6 +30,24 @@
       "purpose": "Left system menu with Elvora glyph, GNOME Software, settings and power actions"
     },
     {
+      "uuid": "elvora-panel-layout@nexora-tech26",
+      "version": 1,
+      "provider": "ElvoraOS",
+      "enabled_by_default": true,
+      "purpose": "Move native clock/calendar to right island, restore on disable"
+    },
+    {
+      "uuid": "global-menu@unmade.space",
+      "version": 5,
+      "version_name": "1.1.4",
+      "provider": "unmade",
+      "source": "https://github.com/Unmade760/orbit-global-menu",
+      "revision": "a01aa27702ef6323d6b65113cbdef946ee5a161b",
+      "license": "GPL-3.0-or-later",
+      "enabled_by_default": true,
+      "purpose": "Center application menu; native D-Bus daemon, mapped shortcuts and window fallback"
+    },
+    {
       "uuid": "openbar@neuromorph",
       "version": 50,
       "provider": "neuromorph / jasonpiedrasantasdk",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=53
+part=54
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -16,7 +16,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 fonts-inter zenity curl network-manager pipewire wireplumber python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 fonts-inter zenity curl network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -34,10 +34,13 @@ bash build/install-hatter.sh "$root" "$work"
 bash build/install-blur.sh "$root" "$work" "$out"
 bash build/install-openbar.sh "$root" "$work" "$out"
 bash build/install-kiwi.sh "$root" "$work" "$out"
+bash build/install-global-menu.sh "$root" "$work" "$out"
 bash build/install-rounded-corners.sh "$root" "$work" "$out"
 sudo install -Dm755 image/ubuntu/elvora-reset-panel "$root/usr/local/bin/elvora-reset-panel"
-for file in metadata.json extension.js stylesheet.css; do
-  sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/"$file" "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/$file"
+for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26; do
+  for file in metadata.json extension.js stylesheet.css; do
+    sudo install -Dm644 "image/ubuntu/extensions/$uuid/$file" "$root/usr/share/gnome-shell/extensions/$uuid/$file"
+  done
 done
 sudo install -Dm755 image/ubuntu/elvora-material-theme "$root/usr/local/bin/elvora-material-theme"
 sudo install -Dm644 image/ubuntu/elvora-material-theme.desktop "$root/usr/share/applications/elvora-material-theme.desktop"
@@ -46,7 +49,7 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "document-font-name='Inter 11'" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','openbar@neuromorph']" "disable-user-extensions=false" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "document-font-name='Inter 11'" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','openbar@neuromorph']" "disable-user-extensions=false" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
@@ -79,6 +82,9 @@ sudo chroot "$root" python3 -c 'import elvora_ui; assert issubclass(elvora_ui.In
 sudo install -Dm644 ui/toolkit/elvora_geometry.py "$root/usr/lib/python3/dist-packages/elvora_geometry.py"
 sudo chroot "$root" python3 -c 'from elvora_geometry import gsk_path; assert gsk_path(100,80,22) is not None; assert gsk_path(12,8,22) is not None'
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth
+sudo install -Dm755 tests/global-menu-daemon-gate.sh "$root/tmp/elvora-global-menu-daemon-gate.sh"
+sudo chroot "$root" timeout 45 dbus-run-session -- xvfb-run -a bash /tmp/elvora-global-menu-daemon-gate.sh | tee "$out/global-menu-daemon-gate.txt"
+sudo rm "$root/tmp/elvora-global-menu-daemon-gate.sh"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"
@@ -94,8 +100,8 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part53-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part54-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part53-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part53-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part54-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part54-AMD64.iso" > "$out/iso-size-bytes.txt"
 

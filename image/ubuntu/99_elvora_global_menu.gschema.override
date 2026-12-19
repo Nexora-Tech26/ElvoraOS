@@ -1,0 +1,13 @@
+[org.gnome.shell.extensions.global-menu]
+enable-fallback-menu=true
+shortcut-menus-enabled=true
+hide-workspace-indicator=false
+hide-app-name=false
+bold-app-name=true
+button-spacing=6
+menu-font-size=0
+popup-corner-radius=22
+popup-opacity=95
+hide-popup-arrow=true
+blur-popups=false
+shortcut-labels='always'
