@@ -1,0 +1,9 @@
+{
+  "uuid": "elvora-launcher@nexora-tech26",
+  "name": "Elvora Launcher",
+  "description": "Animated floating application launcher prototype",
+  "shell-version": [
+    "50"
+  ],
+  "version": 1
+}

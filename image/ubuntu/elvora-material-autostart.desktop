@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Appearance Setup
+Exec=/usr/local/bin/elvora-material-theme --first-login
+OnlyShowIn=GNOME;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

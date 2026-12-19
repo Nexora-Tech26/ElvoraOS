@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Material Theme
+Comment=Activate MeowterialYou from its official release
+Exec=/usr/local/bin/elvora-material-theme
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
