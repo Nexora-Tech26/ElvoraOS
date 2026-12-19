@@ -19,6 +19,17 @@
       "purpose": "Overview, folder and popup blur; panel blur disabled to avoid rectangular backdrop behind Trilands"
     },
     {
+      "uuid": "kiwimenu@kemma",
+      "version": 36,
+      "version_name": "1.6.8",
+      "provider": "Arnis K",
+      "source": "https://github.com/kem-a/kiwi-menu",
+      "revision": "9cb445430b30f182fb2c7ec32cc4c027bc792c0e",
+      "license": "GPL-3.0-or-later",
+      "enabled_by_default": true,
+      "purpose": "Left system menu with Elvora glyph, GNOME Software, settings and power actions"
+    },
+    {
       "uuid": "openbar@neuromorph",
       "version": 50,
       "provider": "neuromorph / jasonpiedrasantasdk",

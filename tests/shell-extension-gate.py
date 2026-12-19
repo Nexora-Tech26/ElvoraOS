@@ -41,5 +41,24 @@ for key in ("menustyle", "apply-gtk", "apply-flatpak", "apply-all-shell", "neon"
 assert Path("/usr/share/doc/elvora-openbar/COPYING").is_file()
 assert Path("/usr/local/bin/elvora-reset-panel").is_file()
 assert Path("/usr/share/doc/elvora-rounded-corners/COPYING").is_file()
+kiwi_dir = Path("/usr/share/gnome-shell/extensions/kiwimenu@kemma")
+kiwi_source = Gio.SettingsSchemaSource.new_from_directory(str(kiwi_dir / "schemas"), Gio.SettingsSchemaSource.get_default(), True)
+kiwi_schema = kiwi_source.lookup("org.gnome.shell.extensions.kiwimenu", False)
+assert kiwi_schema is not None
+kiwi = Gio.Settings.new_full(kiwi_schema, None, None)
+icons = json.loads((kiwi_dir / "src/icons.json").read_text())
+assert kiwi.get_int("icon") == 19
+assert icons[19]["title"] == "Elvora"
+assert (kiwi_dir / icons[19]["path"].lstrip("/")).is_file()
+assert kiwi.get_boolean("activity-menu-visibility")
+assert kiwi.get_string("app-store-command") == "gnome-software"
+assert kiwi.get_boolean("custom-menu-enabled")
+assert kiwi.get_string("custom-menu-command") == "extension-manager"
+for key in ("hide-lock-button", "hide-power-button", "hide-settings-button", "macos-accelerators"):
+    assert not kiwi.get_boolean(key), key
+layout = json.loads((kiwi_dir / "src/menulayout.json").read_text())
+assert any(item.get("title") == "About ElvoraOS" for item in layout)
+assert Path("/usr/share/doc/elvora-kiwi-menu/COPYING").is_file()
+assert Path("/usr/bin/extension-manager").is_file()
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 

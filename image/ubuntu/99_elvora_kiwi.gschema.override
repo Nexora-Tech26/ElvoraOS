@@ -1,0 +1,13 @@
+[org.gnome.shell.extensions.kiwimenu]
+icon=19
+activity-menu-visibility=true
+hide-lock-button=false
+hide-power-button=false
+hide-settings-button=false
+app-store-command='gnome-software'
+custom-menu-enabled=true
+custom-menu-label='Extensions'
+custom-menu-command='extension-manager'
+custom-menu-shortcut=[]
+menu-icons='all'
+macos-accelerators=false
