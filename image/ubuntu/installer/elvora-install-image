@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
-# Part 81 experimental offline installation engine. Writes ONLY a newly
+# Part 83 experimental offline installation engine. Writes ONLY a newly
 # allocated VM disk image and its own loop device; no physical target supported.
 set -euo pipefail
 export LC_ALL=C
 umask 077
+stage=validate
+published=0
+phase() { stage=$1; printf 'ELVORA_INSTALL_PHASE=%s\n' "$stage"; }
+report_exit() {
+    local rc=$1
+    if (( rc == 0 && published )); then
+        echo ELVORA_INSTALL_IMAGE_OK
+    else
+        printf 'ELVORA_INSTALL_FAILED=%s\n' "$stage"
+    fi
+}
+trap 'report_exit "$?"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+phase validate
 die() { echo "INSTALL_IMAGE_FAIL: $*" >&2; exit 1; }
 encrypted=0
 account_spec=
@@ -51,9 +66,11 @@ cleanup() {
     if (( mapped )); then cryptsetup close elvora-root || rc=1; fi
     if [[ -n $loop ]]; then losetup -d "$loop" || rc=1; fi
     if ! mountpoint -q "$root" && ! mountpoint -q "$root/boot/efi"; then rm -rf -- "$work"; fi
+    report_exit "$rc"
     exit "$rc"
 }
 trap cleanup EXIT
+phase partition
 mkdir "$root"
 truncate -s 20G "$disk"
 # 1 MiB alignment, 1 GiB EFI and ext4 root filling the remainder.
@@ -80,7 +97,7 @@ mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
 volume="$rootdev"
 luks_uuid=
 if (( encrypted )); then
-    echo "ELVORA_INSTALL_PHASE=luks2"
+    phase luks2
     # Both targets have already been verified as children of our new loop disk.
     cryptsetup luksFormat --type luks2 --batch-mode --key-file "$passphrase" "$rootdev"
     cryptsetup isLuks --type luks2 "$rootdev"
@@ -97,12 +114,13 @@ if (( encrypted )); then
     mapped=1
     volume=/dev/mapper/elvora-root
 fi
+phase format
 mkfs.ext4 -F -L ELVORA_ROOT "$volume"
 root_uuid=$(blkid -s UUID -o value "$volume")
 esp_uuid=$(blkid -s UUID -o value "$esp")
 [[ $root_uuid =~ ^[0-9a-fA-F-]+$ && $esp_uuid =~ ^[0-9a-fA-F-]+$ ]] || die "Invalid filesystem identity"
 mount "$volume" "$root"
-echo "ELVORA_INSTALL_PHASE=extract"
+phase extract
 unsquashfs -processors 2 -f -d "$root" "$source_image"
 grep -q '^ID=elvora$' "$root/usr/lib/os-release" || die "Source is not ElvoraOS"
 mkdir -p "$root/boot/efi"
@@ -119,7 +137,7 @@ test -s "$initrd"
 test -s "$root/usr/lib/systemd/boot/efi/$binary"
 printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' "$root_uuid" "$esp_uuid" > "$root/etc/fstab"
 if (( encrypted )); then
-    echo "ELVORA_INSTALL_PHASE=encrypted-initramfs"
+    phase encrypted-initramfs
     printf 'elvora-root UUID=%s none luks,initramfs\n' "$luks_uuid" > "$root/etc/crypttab"
     mkdir -p "$root/etc/cryptsetup-initramfs"
     printf '\nCRYPTSETUP=y\n' >> "$root/etc/cryptsetup-initramfs/conf-hook"
@@ -136,7 +154,7 @@ else
     boot_extra=
 fi
 if [[ -n $account_spec ]]; then
-    echo "ELVORA_INSTALL_PHASE=account"
+    phase account
     helper="$(dirname "$(realpath "$0")")/elvora_account.py"
     test -f "$helper"
     mount --rbind /dev "$root/dev"
@@ -144,7 +162,7 @@ if [[ -n $account_spec ]]; then
     python3 "$helper" --root "$root" --spec "$account_spec"
     umount -R "$root/dev"
 fi
-echo "ELVORA_INSTALL_PHASE=bootloader"
+phase bootloader
 install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT/$fallback"
 install -Dm644 "$kernel" "$root/boot/efi/EFI/Elvora/vmlinuz"
 install -Dm644 "$initrd" "$root/boot/efi/EFI/Elvora/initrd"
@@ -178,6 +196,7 @@ if (( encrypted )); then
     sed -i 's@echo ELVORA_INSTALLED_ROOT_OK@cryptsetup status elvora-root >/dev/null \&\& echo ELVORA_INSTALLED_ENCRYPTED_ROOT_OK@' "$root/etc/systemd/system/elvora-installed-root-check.service"
 fi
 ln -sfn ../elvora-installed-root-check.service "$root/etc/systemd/system/multi-user.target.wants/elvora-installed-root-check.service"
+phase finalize
 sync
 umount "$root/boot/efi"
 umount "$root"
@@ -201,4 +220,4 @@ PUBLISH
     echo "ELVORA_INSTALL_ENCRYPTION_OK luks2=1 recovery=1 header=1"
 fi
 ln -T -- "$disk" "$output"
-echo "ELVORA_INSTALL_IMAGE_OK"
+published=1

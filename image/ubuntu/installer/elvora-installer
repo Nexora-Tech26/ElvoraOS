@@ -10,8 +10,9 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_installer_model as model
 import elvora_account as accounts
+import elvora_install_progress as progress
 
-PAGES = ("Welcome", "Region", "System", "Storage", "Account", "Review")
+PAGES = ("Welcome", "Region", "System", "Storage", "Account", "Review", "Progress")
 
 def label(text, css=None):
     item = Gtk.Label(label=text, xalign=0, wrap=True, selectable=False)
@@ -23,8 +24,10 @@ def state(value, yes="Enabled", no="Disabled"):
     return yes if value is True else no if value is False else "Unknown"
 
 class Installer(Adw.Application):
-    def __init__(self, testing=False):
-        super().__init__(application_id="org.elvora.Installer")
+    def __init__(self, testing=False, monitor_path=None):
+        super().__init__(application_id="org.elvora.InstallMonitor" if monitor_path else "org.elvora.Installer")
+        self.monitor_path = monitor_path
+        self.progress_source = 0
         self.testing = testing
         self.window = None
         self.index = 0
@@ -157,7 +160,85 @@ class Installer(Adw.Application):
         review.append(copy)
         self.copy_status = label("")
         review.append(self.copy_status)
-        self.goto(0)
+        page = self.page(PAGES[6], "Installation progress",
+                         "Read-only VM engine monitor." if self.monitor_path else
+                         "Simulation only — no files, accounts or disks will be changed.")
+        self.progress_icon = Gtk.Image.new_from_icon_name("system-software-install-symbolic")
+        self.progress_icon.set_pixel_size(64)
+        page.append(self.progress_icon)
+        self.progress_title = label("Waiting", "title-2")
+        page.append(self.progress_title)
+        self.progress_bar = Gtk.ProgressBar(show_text=True)
+        page.append(self.progress_bar)
+        self.progress_detail = label("", "dim-label")
+        page.append(self.progress_detail)
+        self.progress_error = label("")
+        self.progress_error.add_css_class("error")
+        page.append(self.progress_error)
+        self.progress_action = Gtk.Button(label="Preview a failure", halign=Gtk.Align.START)
+        self.progress_action.connect("clicked", lambda *_: self.start_preview(fail=self.progress_action.get_label() != "Retry simulation"))
+        self.progress_action.set_visible(not self.monitor_path)
+        page.append(self.progress_action)
+        self.window.connect("close-request", self.stop_progress)
+        if self.monitor_path:
+            self.goto(6)
+            self.monitor_tick()
+            self.progress_source = GLib.timeout_add(800, self.monitor_tick)
+        else:
+            self.goto(0)
+
+    def stop_progress(self, *_):
+        if self.progress_source:
+            GLib.source_remove(self.progress_source)
+            self.progress_source = 0
+        return False
+
+    def display_progress(self, status):
+        terminal = status.state in ("success", "failed")
+        self.progress_bar.set_fraction(status.fraction)
+        self.progress_bar.set_text("Complete" if status.state == "success" else
+                                   f"Stage {progress.INDEX[status.phase]+1} of {len(progress.PHASES)}")
+        self.progress_title.set_text({"success": "Simulation complete" if not self.monitor_path else "VM image created",
+                                      "failed": "Installation error", "waiting": "Waiting for engine"}.get(status.state, status.title))
+        self.progress_icon.set_from_icon_name("emblem-ok-symbolic" if status.state == "success" else
+                                             "dialog-error-symbolic" if status.state == "failed" else
+                                             "system-software-install-symbolic")
+        detail = ("No disk was modified." if not self.monitor_path else "The engine reported successful image creation; boot is a separate check.") if status.state == "success" else dict((key, desc) for key, _, desc in progress.PHASES)[status.phase]
+        self.progress_detail.set_text(detail)
+        self.progress_error.set_text(status.hint if status.state == "failed" else "")
+        self.progress_action.set_sensitive(terminal)
+        self.progress_action.set_label("Retry simulation" if status.state == "failed" else "Preview a failure")
+        self.next.set_label("Close" if self.monitor_path else "Done")
+        self.next.set_sensitive(True if self.monitor_path else terminal)
+        self.back.set_sensitive(terminal and not self.monitor_path)
+
+    def monitor_tick(self):
+        try:
+            self.display_progress(progress.read_log(self.monitor_path))
+        except FileNotFoundError:
+            self.display_progress(progress.Progress())
+        except (OSError, ValueError):
+            self.display_progress(progress.Progress(state="failed"))
+            self.progress_error.set_text("Cannot read the status log. Check that it is a regular, readable file.")
+        return GLib.SOURCE_CONTINUE
+
+    def start_preview(self, fail=False):
+        self.stop_progress()
+        self.goto(6)
+        events = progress.demo(encrypted=bool(self.plan and self.plan["encryption"]["enabled"]))
+        if fail:
+            events = events[:events.index("ELVORA_INSTALL_PHASE=extract")+1] + ["ELVORA_INSTALL_FAILED=extract"]
+        self.preview_events = []
+        self.display_progress(progress.Progress())
+        def tick():
+            self.preview_events.append(events.pop(0))
+            self.display_progress(progress.parse(self.preview_events))
+            if not events:
+                self.progress_source = 0
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_CONTINUE
+        if not self.testing:
+            self.progress_source = GLib.timeout_add(500, tick)
 
     def page(self, name, title, description):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
@@ -192,6 +273,11 @@ class Installer(Adw.Application):
     def advance(self, *_):
         if (self.index == 3 and self.plan is None) or (self.index == 4 and self.account_plan is None):
             return
+        if self.index == 5:
+            if self.plan is not None and self.account_plan is not None:
+                self.clear_passwords()
+                self.start_preview()
+            return
         if self.index == len(PAGES) - 1:
             self.window.close()
             return
@@ -200,11 +286,13 @@ class Installer(Adw.Application):
     def goto(self, index):
         if not 0 <= index < len(PAGES):
             return
+        if self.index == 6 and index != 6:
+            self.stop_progress()
         self.index = index
         self.stack.set_visible_child_name(PAGES[index])
         self.steps.set_text(f"{index+1} of {len(PAGES)} · {PAGES[index]}")
         self.back.set_sensitive(index > 0)
-        self.next.set_label("Done" if index == len(PAGES) - 1 else "Continue")
+        self.next.set_label("Done" if index == 6 else "Preview progress" if index == 5 else "Continue")
         if index == 2:
             if self.system is None:
                 self.scan()
@@ -217,9 +305,11 @@ class Installer(Adw.Application):
         self.update_buttons()
 
     def update_buttons(self):
+        if self.index == 6:
+            return
         self.next.set_sensitive(not (self.index == 2 and self.scanning) and
                                 not (self.index == 3 and self.plan is None) and
-                                not (self.index == 4 and self.account_plan is None))
+                                not (self.index in (4, 5) and self.account_plan is None))
         self.refresh.set_sensitive(not self.scanning)
 
     def scan(self):
@@ -443,11 +533,17 @@ class Installer(Adw.Application):
         assert self.next.get_sensitive()
         assert "test-only-password" not in json.dumps(self.account_plan)
         self.goto(5)
-        assert self.next.get_label() == "Done"
+        assert self.next.get_label() == "Preview progress"
         draft = self.regional().draft(self.system, self.zones)
         assert draft["target_disk"] is None and not draft["execution_permitted"]
         self.copy()
         assert self.copy_status.get_text() == "Setup draft copied."
+        self.advance()
+        assert self.stack.get_visible_child_name() == "Progress"
+        self.display_progress(progress.parse(progress.demo()))
+        assert self.progress_bar.get_fraction() == 1.0 and self.next.get_sensitive()
+        self.display_progress(progress.parse(["ELVORA_INSTALL_PHASE=extract", "ELVORA_INSTALL_FAILED=extract"]))
+        assert self.progress_error.get_text() == progress.FAILURES["extract"]
         self.goto(1)
         assert self.locale.get_selected() == 1
         self.goto(3)
@@ -458,9 +554,12 @@ class Installer(Adw.Application):
 
 if __name__ == "__main__":
     testing = sys.argv[1:] == ["--self-test"]
-    application = Installer(testing)
+    monitor = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--monitor-progress" else None
+    if not testing and not monitor and len(sys.argv) != 1:
+        raise SystemExit("Usage: elvora-installer [--monitor-progress LOG]")
+    application = Installer(testing, monitor)
     if testing:
         assert os.environ.get("GSETTINGS_BACKEND") == "memory"
         application.self_test()
     else:
-        raise SystemExit(application.run(sys.argv))
+        raise SystemExit(application.run([sys.argv[0]]))

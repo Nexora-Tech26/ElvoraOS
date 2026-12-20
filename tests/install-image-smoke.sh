@@ -42,6 +42,11 @@ else
 fi
 grep -Fx ELVORA_INSTALL_IMAGE_OK "$gate"
 grep -Fx ELVORA_INSTALL_ACCOUNT_OK "$gate"
+if [[ $mode == encrypted ]]; then
+    python3 "$repo/image/ubuntu/installer/elvora_install_progress.py" "$gate" --encrypted
+else
+    python3 "$repo/image/ubuntu/installer/elvora_install_progress.py" "$gate"
+fi
 sudo chmod 644 "$tmp/installed.img"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$tmp/vars.fd"
 qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none -serial "$serial_arg" -no-reboot \

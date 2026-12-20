@@ -55,7 +55,7 @@ assert schema is not None
 bar = Gio.Settings.new_full(schema, None, None)
 assert bar.get_string("bartype") == "Trilands"
 assert bar.get_string("position") == "Top"
-assert bar.get_double("bradius") == 24.0
+assert bar.get_double("bradius") == 28.0
 assert bar.get_double("isalpha") == 0.88
 for key in ("menustyle", "apply-gtk", "apply-flatpak", "apply-all-shell", "neon"):
     assert not bar.get_boolean(key), key

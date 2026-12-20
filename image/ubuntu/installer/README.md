@@ -63,3 +63,25 @@ hostname and hosts. Existing accounts, groups and home directories are rejected.
 No automatic login is enabled. Both ordinary and encrypted VM smoke paths
 require an installed-account boot marker. The GDM/PAM interactive login flow
 and physical-disk authorization remain future acceptance gates.
+
+## Part 83 — progress and error recovery
+
+The native GTK installer adds a clearly marked, animated **simulation** after
+Review, including a failed-copy preview. Password fields are cleared when
+entering the simulation. The experimental VM image engine now emits allowlisted
+phase and terminal events; successful publication is reported only after
+cleanup. A nonzero exit reports the failed stage (including preflight), without
+adding raw command output or credentials to the graphical summary.
+
+To monitor a separately authorized VM image installation, capture its stdout
+in a regular file (for example via tee), then use
+`elvora-installer --monitor-progress /path/to/engine.log`. This opens a read-only
+monitor; closing it never cancels or starts the engine. A fresh log is required
+for each invocation. Stage progress is approximate, not measured bytes/time.
+The monitor ignores arbitrary text; it cannot initiate or retry disk writes.
+The AMD64 smoke tests verify the phases on plain and LUKS2 VM images.
+Physical installation and actual execution from the graphical preview remain
+disabled.
+
+The OpenBar build gate now expects the shipped 28 px radius, consistent with
+Part 79, and source preflight checks expectations against the schema/override.

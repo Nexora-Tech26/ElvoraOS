@@ -25,6 +25,8 @@ on:
       - 'build/install-installer.sh'
       - 'build/install-oobe.sh'
       - 'tests/oobe-gate.py'
+      - 'tests/installer-progress-gate.py'
+      - 'tests/shell-extension-gate.py'
       - 'build/install-firefox.sh'
       - 'tests/installer-gate.py'
       - 'tests/install-image-smoke.sh'
@@ -69,6 +71,8 @@ jobs:
           python3 tests/app-suite-gate.py
           python3 tests/installer-gate.py
           python3 tests/oobe-gate.py
+          python3 tests/installer-progress-gate.py
+          python3 -m py_compile image/ubuntu/installer/elvora_install_progress.py
           python3 -m py_compile image/ubuntu/oobe/elvora-welcome image/ubuntu/oobe/elvora_oobe.py
           bash -n build/install-oobe.sh
           python3 -m py_compile tests/encrypted-boot-serial.py image/ubuntu/installer/elvora_account.py
@@ -123,11 +127,11 @@ jobs:
       - name: Install and boot disposable VM disk
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part82-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part83-AMD64.iso
       - name: Install LUKS2 VM disk and boot with recovery key
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part82-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part83-AMD64.iso --encrypted
       - uses: actions/upload-artifact@v4
         if: always()
         with:
