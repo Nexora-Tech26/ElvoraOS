@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Installer (Preview)
+Comment=Prepare installation preferences and check hardware
+Exec=elvora-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
+StartupNotify=true

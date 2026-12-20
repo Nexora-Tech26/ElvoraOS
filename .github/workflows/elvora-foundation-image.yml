@@ -22,6 +22,8 @@ on:
       - 'build/stage-efi.py'
       - 'build/install-encryption.sh'
       - 'build/install-app-suite.sh'
+      - 'build/install-installer.sh'
+      - 'tests/installer-gate.py'
       - 'tests/app-suite-gate.py'
       - 'tests/encryption-gate.py'
       - 'build/make-signed-uki.sh'
@@ -60,6 +62,9 @@ jobs:
           python3 tests/secure-boot-gate.py
           python3 tests/encryption-gate.py
           python3 tests/app-suite-gate.py
+          python3 tests/installer-gate.py
+          bash -n build/install-installer.sh
+          python3 -m py_compile image/ubuntu/installer/elvora-installer image/ubuntu/installer/elvora_installer_model.py
           bash -n build/install-app-suite.sh image/ubuntu/app-suite/nautilus-checksum image/ubuntu/app-suite/nautilus-compare
           bash -n build/install-encryption.sh
           bash -n image/ubuntu/encryption/elvora-encryption-smoke

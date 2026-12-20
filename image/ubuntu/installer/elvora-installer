@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Native Elvora Installer preview; no privileged or destructive operations."""
+import json
+import os
+import sys
+import threading
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk, Gio, GLib
+import elvora_installer_model as model
+
+PAGES = ("Welcome", "Region", "System", "Review")
+
+def label(text, css=None):
+    item = Gtk.Label(label=text, xalign=0, wrap=True, selectable=False)
+    if css:
+        item.add_css_class(css)
+    return item
+
+def state(value, yes="Enabled", no="Disabled"):
+    return yes if value is True else no if value is False else "Unknown"
+
+class Installer(Adw.Application):
+    def __init__(self, testing=False):
+        super().__init__(application_id="org.elvora.Installer")
+        self.testing = testing
+        self.window = None
+        self.index = 0
+        self.system = None
+        self.scanning = False
+        self.zones = model.timezones()
+
+    def do_activate(self):
+        if self.window is None:
+            self.build()
+        self.window.present()
+
+    def build(self):
+        self.window = Adw.ApplicationWindow(application=self, title="Install ElvoraOS",
+                                            default_width=820, default_height=620)
+        toolbar = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        title = Adw.WindowTitle(title="Install ElvoraOS", subtitle="Setup preview")
+        header.set_title_widget(title)
+        toolbar.add_top_bar(header)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=180, vexpand=True)
+        outer.append(self.stack)
+        self.steps = Gtk.Label(label="", xalign=0)
+        self.steps.add_css_class("dim-label")
+        self.back = Gtk.Button(label="Back")
+        self.back.connect("clicked", lambda *_: self.goto(self.index - 1))
+        self.next = Gtk.Button(label="Continue")
+        self.next.add_css_class("suggested-action")
+        self.next.connect("clicked", self.advance)
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10,
+                         margin_top=12, margin_bottom=12, margin_start=20, margin_end=20)
+        footer.append(self.steps)
+        spacer = Gtk.Box(hexpand=True)
+        footer.append(spacer)
+        footer.append(self.back)
+        footer.append(self.next)
+        toolbar.add_bottom_bar(footer)
+        toolbar.set_content(outer)
+        self.window.set_content(toolbar)
+
+        welcome = Adw.StatusPage(icon_name="elvora-menu-symbolic",
+            title="Welcome to ElvoraOS",
+            description="Prepare your regional preferences and check your computer before installation.")
+        self.stack.add_named(welcome, PAGES[0])
+
+        region = self.page(PAGES[1], "Language and region", "These preferences are saved in the draft; the live session is not changed.")
+        group = Adw.PreferencesGroup()
+        self.locale = self.combo(group, "System language", list(model.LOCALES.values()), 0)
+        self.zone = self.combo(group, "Time zone", self.zones,
+                               self.zones.index(model.current_timezone(self.zones)), True)
+        self.keyboard = self.combo(group, "Keyboard layout", list(model.KEYBOARDS.values()), 0)
+        region.append(group)
+
+        system = self.page(PAGES[2], "Your computer", "Review firmware, memory and detected disks. No disk is selected or modified.")
+        self.status = label("Checking hardware…")
+        self.status.add_css_class("dim-label")
+        system.append(self.status)
+        self.system_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        system.append(self.system_group)
+        self.disk_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        system.append(self.disk_group)
+        refresh = Gtk.Button(label="Refresh hardware", halign=Gtk.Align.START)
+        refresh.connect("clicked", lambda *_: self.scan())
+        system.append(refresh)
+        self.refresh = refresh
+
+        review = self.page(PAGES[3], "Ready for the next step",
+                           "Review your preferences. Disk selection and installation are not available in this preview.")
+        self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        review.append(self.summary)
+        copy = Gtk.Button(label="Copy setup draft", halign=Gtk.Align.START)
+        copy.connect("clicked", self.copy)
+        review.append(copy)
+        self.copy_status = label("")
+        review.append(self.copy_status)
+        self.goto(0)
+
+    def page(self, name, title, description):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
+                      margin_top=22, margin_bottom=22, margin_start=28, margin_end=28)
+        box.append(label(title, "title-1"))
+        box.append(label(description, "dim-label"))
+        clamp = Adw.Clamp(maximum_size=680)
+        clamp.set_child(box)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        scroll.set_child(clamp)
+        self.stack.add_named(scroll, name)
+        return box
+
+    def combo(self, group, title, items, selected, search=False):
+        row = Adw.ComboRow(title=title, model=Gtk.StringList.new(items), selected=selected)
+        if search:
+            try:
+                # Explicit search expression; older GI builds may not expose GtkExpression.
+                row.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject.__gtype__, None, "string"))
+                row.set_enable_search(True)
+            except (TypeError, RuntimeError, GLib.Error):
+                row.set_enable_search(False)
+        group.add(row)
+        return row
+
+    def regional(self):
+        return model.RegionalSettings(
+            list(model.LOCALES)[self.locale.get_selected()],
+            self.zones[self.zone.get_selected()],
+            list(model.KEYBOARDS)[self.keyboard.get_selected()])
+
+    def advance(self, *_):
+        if self.index == len(PAGES) - 1:
+            self.window.close()
+            return
+        self.goto(self.index + 1)
+
+    def goto(self, index):
+        if not 0 <= index < len(PAGES):
+            return
+        self.index = index
+        self.stack.set_visible_child_name(PAGES[index])
+        self.steps.set_text(f"{index+1} of {len(PAGES)} · {PAGES[index]}")
+        self.back.set_sensitive(index > 0)
+        self.next.set_label("Done" if index == 3 else "Continue")
+        if index == 2:
+            if self.system is None:
+                self.scan()
+        elif index == 3:
+            self.render_review()
+        self.update_buttons()
+
+    def update_buttons(self):
+        self.next.set_sensitive(not (self.index == 2 and self.scanning))
+        self.refresh.set_sensitive(not self.scanning)
+
+    def scan(self):
+        if self.scanning:
+            return
+        self.scanning = True
+        self.status.set_text("Checking hardware…")
+        self.update_buttons()
+        if self.testing:
+            self.scanned(model.sample_snapshot())
+            return
+        def worker():
+            try:
+                result = model.snapshot()
+            except Exception:
+                result = {"architecture": "unknown", "memory_mib": None, "firmware": "unknown",
+                          "secure_boot": None, "tpm2_detected": None, "disks": [],
+                          "disk_error": "Hardware check unavailable."}
+            GLib.idle_add(self.scanned, result)
+        threading.Thread(target=worker, daemon=True).start()
+
+    @staticmethod
+    def clear(box):
+        while box.get_first_child():
+            box.remove(box.get_first_child())
+
+    def row(self, box, title, value, icon=None, subtitle=None):
+        # Plain Gtk.Label text: device strings cannot be interpreted as markup.
+        line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
+                       margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        if icon:
+            line.append(Gtk.Image.new_from_icon_name(icon))
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True)
+        content.append(label(title, "heading"))
+        if subtitle:
+            content.append(label(subtitle, "dim-label"))
+        line.append(content)
+        value_label = label(str(value))
+        value_label.set_xalign(1)
+        value_label.set_max_width_chars(28)
+        line.append(value_label)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class("card")
+        card.append(line)
+        box.append(card)
+
+    def scanned(self, system):
+        self.system = system
+        self.scanning = False
+        self.status.set_text(system["disk_error"] or "Hardware check complete. Detected disks are shown below.")
+        self.clear(self.system_group)
+        self.clear(self.disk_group)
+        memory = system["memory_mib"]
+        for title, value, icon in [
+            ("Architecture", system["architecture"], "computer-symbolic"),
+            ("Memory", f"{memory/1024:.1f} GiB" if memory is not None else "Unknown", "computer-symbolic"),
+            ("Firmware", system["firmware"].upper(), "computer-symbolic"),
+            ("Secure Boot", state(system["secure_boot"]), "security-high-symbolic"),
+            ("TPM 2.0", state(system["tpm2_detected"], "Detected", "Not detected"), "changes-prevent-symbolic"),
+        ]:
+            self.row(self.system_group, title, value, icon)
+        self.disk_group.append(label("Storage devices", "title-3"))
+        for disk in system["disks"]:
+            flags = [x for x, active in (("Mounted", disk["mounted"]), ("Removable", disk["removable"]),
+                                        ("Read-only", disk["read_only"])) if active]
+            info = " · ".join([disk["path"], disk["transport"]] + flags)
+            self.row(self.disk_group, disk["model"], f'{disk["size_bytes"]/1024**3:.1f} GiB',
+                     "drive-harddisk-symbolic", info)
+        if not system["disks"]:
+            self.disk_group.append(label("No physical disk reported.", "dim-label"))
+        self.update_buttons()
+        return GLib.SOURCE_REMOVE
+
+    def render_review(self):
+        draft = self.regional()
+        self.clear(self.summary)
+        self.row(self.summary, "Language", model.LOCALES[draft.locale], "preferences-desktop-locale-symbolic")
+        self.row(self.summary, "Time zone", draft.timezone, "preferences-system-time-symbolic")
+        self.row(self.summary, "Keyboard", model.KEYBOARDS[draft.keyboard], "input-keyboard-symbolic")
+        self.row(self.summary, "Disk selection", "Not configured", "drive-harddisk-symbolic")
+        self.copy_status.set_text("")
+
+    def copy(self, *_):
+        draft = self.regional().draft(self.system or {}, self.zones)
+        self.window.get_clipboard().set(json.dumps(draft, indent=2))
+        self.copy_status.set_text("Setup draft copied.")
+
+    def self_test(self):
+        self.register(None)
+        self.build()
+        assert self.stack.get_visible_child_name() == "Welcome"
+        self.goto(1)
+        self.locale.set_selected(1)
+        self.keyboard.set_selected(2)
+        assert self.regional().locale == "en_GB.UTF-8"
+        assert self.regional().keyboard == "pl"
+        self.goto(2)
+        assert self.system["disks"][0]["path"] == "/dev/vda"
+        assert self.next.get_sensitive()
+        self.goto(3)
+        assert self.next.get_label() == "Done"
+        draft = self.regional().draft(self.system, self.zones)
+        assert draft["target_disk"] is None and not draft["execution_permitted"]
+        self.copy()
+        assert self.copy_status.get_text() == "Setup draft copied."
+        self.goto(1)
+        assert self.locale.get_selected() == 1
+        self.goto(3)
+        print("ELVORA_INSTALLER_GUI_GATE_OK")
+        self.window.destroy()
+
+if __name__ == "__main__":
+    testing = sys.argv[1:] == ["--self-test"]
+    application = Installer(testing)
+    if testing:
+        assert os.environ.get("GSETTINGS_BACKEND") == "memory"
+        application.self_test()
+    else:
+        raise SystemExit(application.run(sys.argv))
