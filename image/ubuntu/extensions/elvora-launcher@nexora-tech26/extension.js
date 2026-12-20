@@ -430,7 +430,26 @@ export default class ElvoraTaskbar extends Extension {
         // first open, including when PopupMenuManager switches on hover.
         menu.addMenuItem(new PopupMenu.PopupMenuItem('Loading…', {reactive: false, can_focus: false}));
         menu.connect('open-state-changed', (_menu, open) => {
-            if (open) populate(menu);
+            if (open) {
+                populate(menu);
+                // Animate only our menu content, leaving native popup positioning intact.
+                const content = menu.box;
+                content.remove_all_transitions();
+                content.set_pivot_point(0.5, 1);
+                if (this._motionEnabled()) {
+                    content.set_scale(0.96, 0.96);
+                    content.translation_y = 6;
+                    content.ease({scale_x: 1, scale_y: 1, translation_y: 0,
+                        duration: 230, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+                } else {
+                    content.set_scale(1, 1);
+                    content.translation_y = 0;
+                }
+            } else {
+                menu.box.remove_all_transitions();
+                menu.box.set_scale(1, 1);
+                menu.box.translation_y = 0;
+            }
         });
         this._menus.push(record);
         Main.uiGroup.add_child(menu.actor);
@@ -464,8 +483,8 @@ export default class ElvoraTaskbar extends Extension {
             motion, hovered: button.hover, pressed: button.pressed, dragging: this._dragging});
         actor.remove_all_transitions();
         if (motion)
-            actor.ease({scale_x: scale, scale_y: scale, duration: 130,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            actor.ease({scale_x: scale, scale_y: scale, duration: button.pressed ? 100 : 210,
+                mode: button.pressed ? Clutter.AnimationMode.EASE_OUT_QUAD : Clutter.AnimationMode.EASE_OUT_BACK});
         else
             actor.set_scale(scale, scale);
     }
@@ -475,8 +494,14 @@ export default class ElvoraTaskbar extends Extension {
         else this._root.add_style_class_name('elvora-reduced-motion');
         for (const island of [this._left, this._apps, this._right])
             for (const button of island.get_children()) this._updateIconMotion(button);
-        if (!this._motionEnabled() && this._targetVisible !== null)
-            this._setVisible(this._targetVisible, true);
+        if (!this._motionEnabled()) {
+            for (const {menu} of this._menus ?? []) {
+                menu.box.remove_all_transitions();
+                menu.box.set_scale(1, 1);
+                menu.box.translation_y = 0;
+            }
+            if (this._targetVisible !== null) this._setVisible(this._targetVisible, true);
+        }
     }
 
     _setVisible(show, immediate = false) {
@@ -493,12 +518,12 @@ export default class ElvoraTaskbar extends Extension {
             return;
         }
         if (show) {
-            if (!root.visible) { root.opacity = 0; root.translation_y = 10; }
+            if (!root.visible) { root.opacity = 0; root.translation_y = 16; }
             root.show();
-            root.ease({opacity: 255, translation_y: 0, duration: 190,
+            root.ease({opacity: 255, translation_y: 0, duration: 260,
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         } else if (root.visible) {
-            root.ease({opacity: 0, translation_y: 10, duration: 150,
+            root.ease({opacity: 0, translation_y: 16, duration: 180,
                 mode: Clutter.AnimationMode.EASE_IN_QUAD,
                 onComplete: () => { if (this._root === root && !this._targetVisible) root.hide(); }});
         }

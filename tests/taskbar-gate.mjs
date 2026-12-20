@@ -65,7 +65,7 @@ const maximum = Object.fromEntries(APPEARANCE.map(({key,max})=>[key,max]));
 const minimum = Object.fromEntries(APPEARANCE.map(({key,min})=>[key,min]));
 assert.equal(normalizeAppearance({'icon-size':999})['icon-size'],44);
 assert.equal(normalizeAppearance({'opacity':-10}).opacity,35);
-assert.equal(normalizeAppearance({'blur-strength':NaN})['blur-strength'],28);
+assert.equal(normalizeAppearance({'blur-strength':NaN})['blur-strength'],34);
 for (const width of [240,320,480,560,768,1024,1920,3840]) {
     for (const config of [maximum,minimum,{}]) {
         const g = geometry(width,config);
@@ -132,3 +132,11 @@ assert.equal(blurAllowed(true, 28, false), true);
 assert.equal(blurAllowed(true, 28, true), false);
 assert.equal(blurAllowed(true, 0, false), false);
 assert.equal(blurAllowed(false, 28, false), false);
+
+assert(surfaceStyle(geometry(1920),{},palette).includes('border: 1px solid rgba(225,240,253,0.14)'));
+assert(surfaceStyle(geometry(1920),{},palette,true,true).includes('border: 1px solid rgb(225,240,253)'));
+
+const shell = fs.readFileSync('image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js','utf8');
+assert(shell.includes('Clutter.AnimationMode.EASE_OUT_BACK'));
+assert(shell.includes('menu.box.remove_all_transitions()'));
+assert(shell.includes("'enable-animations'"));

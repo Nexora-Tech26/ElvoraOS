@@ -7,26 +7,26 @@
     spacing: 4px;
 }
 .elvora-shell-overview .icon-grid {
-    row-spacing: 12px;
-    column-spacing: 12px;
+    row-spacing: 16px;
+    column-spacing: 16px;
     max-row-spacing: 32px;
     max-column-spacing: 32px;
 }
 .elvora-shell-overview .overview-tile {
-    border-radius: 20px;
+    border-radius: 26px;
 }
 .elvora-shell-overview .search-entry {
-    border-radius: 24px;
+    border-radius: 26px;
 }
 .elvora-shell-overview .app-folder-dialog {
-    border-radius: 28px;
+    border-radius: 32px;
 }
 .elvora-shell-overview .page-navigation-arrow {
-    border-radius: 20px;
+    border-radius: 26px;
 }
 .elvora-calendar {
-    border-radius: 24px;
-    padding: 12px;
+    border-radius: 26px;
+    padding: 14px;
 }
 .elvora-calendar .datemenu-calendar-column {
     spacing: 8px;
@@ -35,10 +35,10 @@
 .elvora-calendar .events-button,
 .elvora-calendar .world-clocks-button,
 .elvora-calendar .weather-button {
-    border-radius: 16px;
+    border-radius: 20px;
 }
 .elvora-calendar .calendar-day {
-    border-radius: 16px;
+    border-radius: 20px;
 }
 .elvora-calendar .event-box {
     border-radius: 12px;

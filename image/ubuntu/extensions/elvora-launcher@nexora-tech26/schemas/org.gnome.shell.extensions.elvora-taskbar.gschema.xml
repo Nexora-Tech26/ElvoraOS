@@ -48,7 +48,7 @@
     </key>
     <key name="blur-strength" type="i">
       <range min="0" max="60"/>
-      <default>28</default>
+      <default>34</default>
       <summary>Native blur radius</summary>
     </key>
     <key name="monitor" type="i">

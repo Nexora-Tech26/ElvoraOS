@@ -2,7 +2,7 @@
     spacing: 3px;
 }
 .elvora-notifications-popup {
-    border-radius: 24px;
+    border-radius: 30px;
     padding: 12px;
 }
 .elvora-notifications-popup .message-list {
@@ -13,22 +13,22 @@
     padding: 4px;
 }
 .elvora-notifications-popup .message {
-    border-radius: 16px;
+    border-radius: 20px;
 }
 .elvora-quick-settings {
-    border-radius: 24px;
+    border-radius: 30px;
     padding: 12px;
 }
 .elvora-quick-settings .quick-settings-grid {
-    spacing-rows: 8px;
-    spacing-columns: 8px;
+    spacing-rows: 10px;
+    spacing-columns: 10px;
 }
 .elvora-quick-settings .quick-toggle,
 .elvora-quick-settings .quick-toggle-has-menu {
-    border-radius: 18px;
+    border-radius: 22px;
 }
 .elvora-quick-settings .quick-toggle-has-menu .quick-toggle:ltr {
-    border-radius: 18px 0 0 18px;
+    border-radius: 22px 0 0 18px;
 }
 .elvora-quick-settings .quick-toggle-has-menu .quick-toggle:rtl {
     border-radius: 0 18px 18px 0;
@@ -37,18 +37,24 @@
     border-radius: 0 18px 18px 0;
 }
 .elvora-quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
-    border-radius: 18px 0 0 18px;
+    border-radius: 22px 0 0 18px;
 }
 
 /* Match GNOME's split-toggle behavior when the arrow is not visible. */
 .elvora-quick-settings .quick-toggle-has-menu .quick-toggle:ltr:last-child,
 .elvora-quick-settings .quick-toggle-has-menu .quick-toggle:rtl:last-child {
-    border-radius: 18px;
+    border-radius: 22px;
 }
 .elvora-quick-settings .quick-toggle-menu,
 .elvora-quick-settings .slider-bin {
-    border-radius: 18px;
+    border-radius: 22px;
 }
 .elvora-notifications-popup .popup-menu-item {
-    border-radius: 14px;
+    border-radius: 20px;
 }
+
+.elvora-quick-settings .quick-toggle:checked,
+.elvora-quick-settings .quick-toggle-has-menu .quick-toggle:checked {
+    font-weight: 700;
+}
+.elvora-notifications-popup .message { padding: 8px; }

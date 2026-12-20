@@ -5,7 +5,7 @@
 .elvora-taskbar-button {
     border-radius: 22px;
     padding: 0;
-    transition-duration: 160ms;
+    transition-duration: 210ms;
 }
 .elvora-reduced-motion .elvora-taskbar-button { transition-duration: 0ms; }
 .elvora-taskbar-app-content { spacing: 2px; }
@@ -49,8 +49,16 @@
 
 .elvora-taskbar-menu {
     border-radius: 24px;
-    padding: 8px;
+    padding: 10px;
 }
 .elvora-taskbar-menu .popup-menu-item {
     border-radius: 14px;
 }
+
+/* Expressive geometry; retain the wallpaper-derived shell palette. */
+.elvora-taskbar-button:hover { background-color: rgba(145,150,165,0.18); }
+.elvora-taskbar-button:active { background-color: rgba(145,150,165,0.28); }
+.elvora-taskbar-button.focused { background-color: rgba(145,150,165,0.12); }
+.elvora-taskbar-menu .popup-menu-item { padding: 9px 12px; }
+.elvora-taskbar-menu .popup-menu-item:focus { border-radius: 22px; }
+.elvora-taskbar-menu .popup-separator-menu-item { padding: 4px 8px; }

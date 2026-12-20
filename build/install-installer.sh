@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# No privilege escalation at runtime; only deploy the preview application.
+# Deploy the GTK preview and separate opt-in VM image engine.
 set -euo pipefail
 [[ $# == 1 ]] || { echo "Usage: $0 ROOT" >&2; exit 2; }
 root=$1
 base=image/ubuntu/installer
 sudo install -Dm644 "$base/elvora_installer_model.py" "$root/usr/lib/python3/dist-packages/elvora_installer_model.py"
 sudo install -Dm755 "$base/elvora-installer" "$root/usr/local/bin/elvora-installer"
+sudo install -Dm755 "$base/elvora-install-image" "$root/usr/local/bin/elvora-install-image"
+sudo chroot "$root" bash -n /usr/local/bin/elvora-install-image
 sudo install -Dm644 "$base/org.elvora.Installer.desktop" "$root/usr/share/applications/org.elvora.Installer.desktop"
 sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-installer /usr/lib/python3/dist-packages/elvora_installer_model.py
 sudo chroot "$root" test -x /usr/bin/lsblk

@@ -1,11 +1,11 @@
 [org.gnome.shell.extensions.openbar]
 bartype='Trilands'
 position='Top'
-height=36.0
-margin=7.0
-bradius=24.0
+height=38.0
+margin=8.0
+bradius=28.0
 bwidth=1.0
-balpha=0.16
+balpha=0.20
 isalpha=0.88
 bgalpha=0.88
 boxalpha=0.0

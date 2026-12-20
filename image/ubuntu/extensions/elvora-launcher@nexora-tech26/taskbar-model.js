@@ -5,7 +5,7 @@ export const APPEARANCE = [
     {key: 'island-spacing', min: 4, max: 24, default: 12, title: 'Island spacing (px)', subtitle: 'Space between the three floating islands.'},
     {key: 'corner-radius', min: 8, max: 36, default: 36, title: 'Corner radius (px)', subtitle: 'From soft squares to rounded capsules.'},
     {key: 'opacity', min: 35, max: 100, default: 88, title: 'Surface opacity (%)', subtitle: '100% is fully opaque.'},
-    {key: 'blur-strength', min: 0, max: 60, default: 28, title: 'Blur strength', subtitle: '0 disables background blur.'},
+    {key: 'blur-strength', min: 0, max: 60, default: 34, title: 'Blur strength', subtitle: '0 disables background blur.'},
 ];
 
 export function normalizeAppearance(values = {}) {
@@ -106,7 +106,8 @@ export function blurAllowed(enabled, radius, highContrast) {
 export function surfaceStyle(layout, values = {}, palette = themePalette(null, null), blur = true, highContrast = false) {
     const settings = normalizeAppearance(values);
     const alpha = blur && !highContrast ? settings.opacity / 100 : 1;
-    return `spacing: ${layout.gap}px; padding: ${layout.inset}px; border-radius: ${layout.radius}px; margin: 0; background-color: rgba(${palette.background.join(',')},${alpha.toFixed(2)}); color: rgb(${palette.foreground.join(',')});`;
+    const outline = highContrast ? `rgb(${palette.foreground.join(',')})` : `rgba(${palette.foreground.join(',')},0.14)`;
+    return `spacing: ${layout.gap}px; padding: ${layout.inset}px; border-radius: ${layout.radius}px; margin: 0; background-color: rgba(${palette.background.join(',')},${alpha.toFixed(2)}); color: rgb(${palette.foreground.join(',')}); border: 1px solid ${outline};`;
 }
 
 // OpenBar consumes normalized decimal strings, not RGB byte values.

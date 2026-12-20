@@ -1,9 +1,9 @@
 """Appearance profiles deliberately leave monitors, favorites and third-party themes unchanged."""
 PRESETS = {
     "Material": {
-        "description": "Soft rounded islands, balanced translucency and motion.",
+        "description": "Expressive tonal islands, rounded surfaces and spring-like motion.",
         "taskbar": {"icon-size": 30, "icon-spacing": 8, "island-spacing": 12,
-                    "corner-radius": 36, "opacity": 88, "blur-strength": 28,
+                    "corner-radius": 36, "opacity": 88, "blur-strength": 34,
                     "blur": True, "animations": True, "hover-zoom": True},
         "shell_blur": True,
     },

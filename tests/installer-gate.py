@@ -120,13 +120,23 @@ class InstallerGate(unittest.TestCase):
     def test_firefox_packaging(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
         browser = (ROOT / "build/install-firefox.sh").read_text()
-        self.assertIn("part=78", image)
+        self.assertIn("part=79", image)
         self.assertIn("bash build/install-firefox.sh", image)
         self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
         self.assertNotIn("epiphany-browser", image)
         self.assertIn("Signed-By:", browser)
         self.assertIn("35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3", browser)
         self.assertFalse((ROOT / "image/ubuntu/internet").exists())
+
+    def test_vm_engine_integration(self):
+        engine = (ROOT / "image/ubuntu/installer/elvora-install-image").read_text()
+        self.assertIn("--create-new-image", engine)
+        self.assertIn('sfdisk "$disk"', engine)
+        self.assertIn('losetup --find --show --partscan "$disk"', engine)
+        self.assertIn('ln -T -- "$disk" "$output"', engine)
+        self.assertIn("ELVORA_INSTALLED_ROOT_OK", engine)
+        image = (ROOT / "build/install-installer.sh").read_text()
+        self.assertIn("elvora-install-image", image)
 
     def test_integration(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
