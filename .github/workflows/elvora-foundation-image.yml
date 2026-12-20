@@ -31,7 +31,7 @@ jobs:
           node tests/panel-layout-gate.mjs
           node --input-type=module --check < image/ubuntu/extensions/elvora-notifications@nexora-tech26/extension.js
           node tests/notifications-layout-gate.mjs
-          python3 -m py_compile build/configure-clipboard.py build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
+          python3 -m py_compile image/ubuntu/elvora-appearance build/configure-clipboard.py build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
           python3 -m json.tool image/ubuntu/shell-extensions.json >/dev/null
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Appearance
+Comment=Personalize the desktop, taskbar, top bar and blur
+Exec=/usr/local/bin/elvora-appearance
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupNotify=true

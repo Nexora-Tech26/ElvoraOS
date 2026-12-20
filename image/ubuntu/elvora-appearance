@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Native Elvora appearance hub; existing extension schemas remain authoritative."""
+import os
+import sys
+from pathlib import Path
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk
+
+TASKBAR = "elvora-launcher@nexora-tech26"
+OPENBAR = "openbar@neuromorph"
+BLUR = "blur-my-shell@aunetx"
+MATERIAL = "meowterialyou@supsugam.github.com"
+
+
+def extension_dir(uuid):
+    roots = [GLib.get_user_data_dir(), *GLib.get_system_data_dirs()]
+    for root in roots:
+        path = Path(root) / "gnome-shell" / "extensions" / uuid
+        if (path / "metadata.json").is_file():
+            return path
+    return None
+
+
+def settings_for(schema_id, uuid=None):
+    source = Gio.SettingsSchemaSource.get_default()
+    directory = extension_dir(uuid) if uuid else None
+    if directory and (directory / "schemas" / "gschemas.compiled").is_file():
+        try:
+            local = Gio.SettingsSchemaSource.new_from_directory(str(directory / "schemas"), source, True)
+            schema = local.lookup(schema_id, True)
+            if schema:
+                return Gio.Settings.new_full(schema, None, None)
+        except GLib.Error:
+            pass
+    schema = source.lookup(schema_id, True) if source else None
+    return Gio.Settings.new_full(schema, None, None) if schema else None
+
+
+class Appearance(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.elvora.Appearance")
+        self.window = None
+        self.controls = {}
+        self.settings = []
+        self.pending = set()
+
+    def do_activate(self):
+        if self.window is None:
+            self.build_window()
+        self.window.present()
+
+    def group(self, page, title, description=None):
+        group = Adw.PreferencesGroup(title=title)
+        if description:
+            group.set_description(description)
+        page.add(group)
+        return group
+
+    def page(self, name, icon):
+        page = Adw.PreferencesPage(title=name, icon_name=icon)
+        self.window.add(page)
+        return page
+
+    def action(self, group, title, subtitle, label, callback):
+        row = Adw.ActionRow(title=title, subtitle=subtitle)
+        button = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda *_: callback())
+        row.add_suffix(button)
+        row.set_activatable_widget(button)
+        group.add(row)
+        return row, button
+
+    def unavailable(self, group, title):
+        group.add(Adw.ActionRow(title=title, subtitle="Not available in this session."))
+
+    def remember(self, settings):
+        if settings is not None:
+            self.settings.append(settings)
+        return settings
+
+    def switch(self, group, settings, key, title, subtitle=""):
+        if settings is None or not settings.props.settings_schema.has_key(key):
+            self.unavailable(group, title)
+            return
+        row = Adw.SwitchRow(title=title, subtitle=subtitle)
+        settings.bind(key, row, "active", Gio.SettingsBindFlags.DEFAULT)
+        group.add(row)
+        self.controls[key] = row
+
+    def number(self, group, settings, key, title, lo, hi, step=1, digits=0):
+        if settings is None or not settings.props.settings_schema.has_key(key):
+            self.unavailable(group, title)
+            return
+        variant = settings.get_value(key)
+        kind = variant.get_type_string()
+        if kind not in ("i", "d"):
+            self.unavailable(group, title)
+            return
+        adjustment = Gtk.Adjustment(lower=lo, upper=hi, step_increment=step,
+                                    page_increment=step * 5, value=variant.unpack())
+        row = Adw.SpinRow(title=title, adjustment=adjustment, digits=digits, numeric=True)
+        def changed(*_):
+            value = adjustment.get_value()
+            value = int(round(value)) if kind == "i" else round(value, digits)
+            target = GLib.Variant(kind, value)
+            schema_key = settings.props.settings_schema.get_key(key)
+            if settings.is_writable(key) and schema_key.range_check(target) and settings.get_value(key) != target:
+                settings.set_value(key, target)
+        def sync(*_):
+            value = settings.get_value(key).unpack()
+            if adjustment.get_value() != value:
+                adjustment.set_value(value)
+        adjustment.connect("value-changed", changed)
+        settings.connect("changed::" + key, sync)
+        settings.bind_writable(key, row, "sensitive", False)
+        group.add(row)
+        self.controls[key] = row
+
+    def choice(self, group, settings, key, title, labels):
+        if settings is None or not settings.props.settings_schema.has_key(key):
+            self.unavailable(group, title)
+            return
+        row = Adw.ComboRow(title=title, model=Gtk.StringList.new(labels),
+                           selected=settings.get_int(key))
+        def changed(*_):
+            value = row.get_selected()
+            if value < len(labels) and settings.is_writable(key) and settings.get_int(key) != value:
+                settings.set_int(key, value)
+        row.connect("notify::selected", changed)
+        settings.connect("changed::" + key, lambda *_: row.set_selected(settings.get_int(key)))
+        settings.bind_writable(key, row, "sensitive", False)
+        group.add(row)
+        self.controls[key] = row
+
+    def run_command(self, command, refresh=None):
+        if tuple(command) in self.pending:
+            return
+        try:
+            process = Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+        except GLib.Error as error:
+            self.window.add_toast(Adw.Toast.new("Unable to open: " + error.message))
+            return
+        key = tuple(command)
+        self.pending.add(key)
+        def done(proc, result):
+            self.pending.discard(key)
+            try:
+                proc.wait_check_finish(result)
+            except GLib.Error:
+                if self.window:
+                    self.window.add_toast(Adw.Toast.new("The action could not be completed."))
+            if refresh and self.window:
+                refresh()
+        process.wait_check_async(None, done)
+
+    def extension_link(self, group, title, uuid):
+        row, button = self.action(group, title, "Open the extension's complete preferences.",
+                                  "Open", lambda: self.run_command(["gnome-extensions", "prefs", uuid]))
+        button.set_sensitive(extension_dir(uuid) is not None)
+        if not button.get_sensitive():
+            row.set_subtitle("Extension not installed.")
+
+    def material_status(self, group, shell):
+        row = Adw.ActionRow(title="MeowterialYou")
+        install = Gtk.Button(valign=Gtk.Align.CENTER)
+        prefs = Gtk.Button(label="Settings", valign=Gtk.Align.CENTER)
+        row.add_suffix(install)
+        row.add_suffix(prefs)
+        def update(*_):
+            installed = extension_dir(MATERIAL) is not None
+            enabled = shell is not None and MATERIAL in shell.get_strv("enabled-extensions")
+            row.set_subtitle(("Enabled in GNOME settings" if enabled else "Installed, not enabled")
+                             if installed else "Optional Material theme; internet and confirmation required.")
+            install.set_label("Enable" if installed and not enabled else "Install" if not installed else "Installed")
+            install.set_sensitive(not installed or not enabled)
+            prefs.set_sensitive(installed)
+        def activate(*_):
+            if extension_dir(MATERIAL):
+                self.run_command(["gnome-extensions", "enable", MATERIAL], update)
+            else:
+                self.run_command(["/usr/local/bin/elvora-material-theme"], update)
+        install.connect("clicked", activate)
+        prefs.connect("clicked", lambda *_: self.run_command(["gnome-extensions", "prefs", MATERIAL]))
+        if shell:
+            shell.connect("changed::enabled-extensions", update)
+        update()
+        group.add(row)
+
+    def build_window(self):
+        self.window = Adw.PreferencesWindow(application=self, title="Elvora Appearance",
+                                            default_width=720, default_height=760)
+        self.window.set_search_enabled(True)
+        interface = self.remember(settings_for("org.gnome.desktop.interface"))
+        shell = self.remember(settings_for("org.gnome.shell"))
+        taskbar = self.remember(settings_for("org.gnome.shell.extensions.elvora-taskbar", TASKBAR))
+        openbar = self.remember(settings_for("org.gnome.shell.extensions.openbar", OPENBAR))
+
+        page = self.page("Appearance", "preferences-desktop-theme-symbolic")
+        group = self.group(page, "System appearance", "Choose the system color scheme and icon theme.")
+        if interface and interface.props.settings_schema.has_key("color-scheme"):
+            values = ["default", "prefer-light", "prefer-dark"]
+            color_row = Adw.ComboRow(title="Color scheme",
+                               model=Gtk.StringList.new(["System default", "Light", "Dark"]))
+            def sync(*_):
+                current = interface.get_string("color-scheme")
+                color_row.set_selected(values.index(current) if current in values else 0)
+            def change(*_):
+                index = color_row.get_selected()
+                if index < len(values) and interface.is_writable("color-scheme"):
+                    if interface.get_string("color-scheme") != values[index]:
+                        interface.set_string("color-scheme", values[index])
+            sync()
+            color_row.connect("notify::selected", change)
+            interface.connect("changed::color-scheme", sync)
+            interface.bind_writable("color-scheme", color_row, "sensitive", False)
+            group.add(color_row)
+            self.controls["color-scheme"] = color_row
+            icons, restore = self.action(group, "Icon theme", interface.get_string("icon-theme"),
+                                         "Use Hatter", lambda: interface.set_string("icon-theme", "Hatter"))
+            def icon_status(*_):
+                icons.set_subtitle(interface.get_string("icon-theme"))
+                restore.set_sensitive(interface.is_writable("icon-theme") and interface.get_string("icon-theme") != "Hatter")
+            interface.connect("changed::icon-theme", icon_status)
+            icon_status()
+        else:
+            self.unavailable(group, "System appearance")
+        material = self.group(page, "Material theme", "MeowterialYou is installed only with your approval.")
+        self.material_status(material, shell)
+
+        page = self.page("Taskbar", "view-app-grid-symbolic")
+        group = self.group(page, "Floating islands")
+        for key, title in [("show-launcher", "Application launcher"), ("show-apps", "Application icons"),
+                           ("show-folders", "Folder shortcuts"), ("auto-hide", "Intelligent auto-hide"),
+                           ("animations", "Animations"), ("hover-zoom", "Icon magnification")]:
+            self.switch(group, taskbar, key, title)
+        group = self.group(page, "Geometry and surface")
+        for key, title, lo, hi in [("icon-size", "Icon size (px)", 24, 44),
+            ("icon-spacing", "Icon spacing (px)", 4, 16), ("island-spacing", "Island spacing (px)", 4, 24),
+            ("corner-radius", "Corner radius (px)", 8, 36), ("opacity", "Opacity (%)", 35, 100),
+            ("blur-strength", "Blur strength", 0, 60)]:
+            self.number(group, taskbar, key, title, lo, hi)
+        self.switch(group, taskbar, "blur", "Taskbar blur")
+        group = self.group(page, "Display and positioning")
+        self.choice(group, taskbar, "monitor", "Display", ["Primary display", *["Monitor " + str(i) for i in range(1, 17)]])
+        self.choice(group, taskbar, "alignment", "Bottom alignment", ["Center", "Left", "Right"])
+        self.extension_link(group, "Advanced taskbar settings", TASKBAR)
+
+        page = self.page("Top bar & blur", "preferences-desktop-display-symbolic")
+        group = self.group(page, "OpenBar", "Adjust the top bar with the original extension settings.")
+        # OpenBar's full settings manage coordinated theme generation.
+        self.extension_link(group, "Top bar layout, colors and Trilands", OPENBAR)
+        if openbar and openbar.props.settings_schema.has_key("bartype"):
+            row = Adw.ActionRow(title="Current top bar layout", subtitle=openbar.get_string("bartype"))
+            openbar.connect("changed::bartype", lambda *_: row.set_subtitle(openbar.get_string("bartype")))
+            group.add(row)
+        group = self.group(page, "Blur My Shell", "Panel blur stays disabled by default to preserve separate top islands.")
+        for section, title in [("overview", "Overview blur"), ("appfolder", "Application folder blur"),
+                               ("popup", "Popup blur")]:
+            blur = self.remember(settings_for("org.gnome.shell.extensions.blur-my-shell." + section, BLUR))
+            self.switch(group, blur, "blur", title)
+        self.extension_link(group, "Advanced blur settings", BLUR)
+
+    def self_test(self):
+        self.register(None)
+        self.build_window()
+        assert self.window is not None
+        assert {"color-scheme", "icon-size", "show-apps", "opacity", "auto-hide"} <= self.controls.keys()
+        taskbar = settings_for("org.gnome.shell.extensions.elvora-taskbar", TASKBAR)
+        assert taskbar is not None
+        original = taskbar.get_int("icon-size")
+        self.controls["icon-size"].set_value(34)
+        assert taskbar.get_int("icon-size") == 34
+        taskbar.set_int("icon-size", original)
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        assert int(self.controls["icon-size"].get_value()) == original
+        original = taskbar.get_boolean("show-apps")
+        self.controls["show-apps"].set_active(not original)
+        assert taskbar.get_boolean("show-apps") == (not original)
+        taskbar.set_boolean("show-apps", original)
+        assert extension_dir(OPENBAR) and extension_dir(BLUR)
+        interface = settings_for("org.gnome.desktop.interface")
+        original = interface.get_string("color-scheme")
+        self.controls["color-scheme"].set_selected(2)
+        assert interface.get_string("color-scheme") == "prefer-dark"
+        interface.set_string("color-scheme", original)
+        original = taskbar.get_int("alignment")
+        self.controls["alignment"].set_selected(2)
+        assert taskbar.get_int("alignment") == 2
+        taskbar.set_int("alignment", original)
+        print("ELVORA_APPEARANCE_GATE_OK")
+        self.window.destroy()
+
+
+if __name__ == "__main__":
+    app = Appearance()
+    if sys.argv[1:] == ["--self-test"]:
+        if os.environ.get("GSETTINGS_BACKEND") != "memory":
+            raise SystemExit("Self-test requires the memory GSettings backend")
+        app.self_test()
+    else:
+        raise SystemExit(app.run(sys.argv))

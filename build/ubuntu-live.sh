@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=62
+part=63
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -48,6 +48,9 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
 sudo install -Dm644 image/ubuntu/extensions/elvora-notifications@nexora-tech26/layout.js "$root/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26/layout.js"
+sudo install -Dm755 image/ubuntu/elvora-appearance "$root/usr/local/bin/elvora-appearance"
+sudo install -Dm644 image/ubuntu/elvora-appearance.desktop "$root/usr/share/applications/elvora-appearance.desktop"
+sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-appearance
 sudo install -Dm755 image/ubuntu/elvora-material-theme "$root/usr/local/bin/elvora-material-theme"
 sudo install -Dm644 image/ubuntu/elvora-material-theme.desktop "$root/usr/share/applications/elvora-material-theme.desktop"
 sudo install -Dm644 image/ubuntu/elvora-material-autostart.desktop "$root/etc/xdg/autostart/elvora-material-autostart.desktop"
@@ -94,6 +97,7 @@ sudo rm "$root/tmp/elvora-global-menu-daemon-gate.sh"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-appearance --self-test 2>&1 | tee "$out/appearance-gate.txt"
 sudo chroot "$root" apt-get purge -y xvfb xauth
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
@@ -106,8 +110,8 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part62-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part63-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part62-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part62-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part63-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part63-AMD64.iso" > "$out/iso-size-bytes.txt"
 
