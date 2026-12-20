@@ -9,8 +9,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_installer_model as model
+import elvora_account as accounts
 
-PAGES = ("Welcome", "Region", "System", "Storage", "Review")
+PAGES = ("Welcome", "Region", "System", "Storage", "Account", "Review")
 
 def label(text, css=None):
     item = Gtk.Label(label=text, xalign=0, wrap=True, selectable=False)
@@ -129,7 +130,25 @@ class Installer(Adw.Application):
         self.recovery_ack.connect("toggled", self.plan_changed)
         self.root_size.connect("value-changed", self.plan_changed)
 
-        review = self.page(PAGES[4], "Review installation plan",
+        account = self.page(PAGES[4], "Your account", "Set up the first administrator. This preview does not create an account in the live session.")
+        group = Adw.PreferencesGroup()
+        self.full_name = Adw.EntryRow(title="Full name")
+        self.username = Adw.EntryRow(title="Username")
+        self.hostname = Adw.EntryRow(title="Computer name", text="elvora-pc")
+        self.password = Adw.PasswordEntryRow(title="Password")
+        self.confirm_password = Adw.PasswordEntryRow(title="Confirm password")
+        for field in (self.full_name, self.username, self.hostname, self.password, self.confirm_password):
+            group.add(field)
+        account.append(group)
+        account.append(label("Administrator · password required for system changes · automatic login off", "dim-label"))
+        self.account_status = label("")
+        account.append(self.account_status)
+        self.account_plan = None
+        for field in (self.full_name, self.username, self.hostname, self.password, self.confirm_password):
+            field.connect("changed", self.account_changed)
+        self.window.connect("close-request", self.clear_passwords)
+
+        review = self.page(PAGES[5], "Review installation plan",
                            "This is a non-executable preview. Installation and disk writes are not available.")
         self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         review.append(self.summary)
@@ -171,7 +190,7 @@ class Installer(Adw.Application):
             list(model.KEYBOARDS)[self.keyboard.get_selected()])
 
     def advance(self, *_):
-        if self.index == 3 and self.plan is None:
+        if (self.index == 3 and self.plan is None) or (self.index == 4 and self.account_plan is None):
             return
         if self.index == len(PAGES) - 1:
             self.window.close()
@@ -185,19 +204,22 @@ class Installer(Adw.Application):
         self.stack.set_visible_child_name(PAGES[index])
         self.steps.set_text(f"{index+1} of {len(PAGES)} · {PAGES[index]}")
         self.back.set_sensitive(index > 0)
-        self.next.set_label("Done" if index == 4 else "Continue")
+        self.next.set_label("Done" if index == len(PAGES) - 1 else "Continue")
         if index == 2:
             if self.system is None:
                 self.scan()
         elif index == 3:
             self.plan_changed()
         elif index == 4:
+            self.account_changed()
+        elif index == 5:
             self.render_review()
         self.update_buttons()
 
     def update_buttons(self):
         self.next.set_sensitive(not (self.index == 2 and self.scanning) and
-                                not (self.index == 3 and self.plan is None))
+                                not (self.index == 3 and self.plan is None) and
+                                not (self.index == 4 and self.account_plan is None))
         self.refresh.set_sensitive(not self.scanning)
 
     def scan(self):
@@ -345,6 +367,21 @@ class Installer(Adw.Application):
                 self.storage_status.set_text(str(error))
         self.update_buttons()
 
+    def account_changed(self, *_):
+        self.account_plan = None
+        try:
+            self.account_plan = accounts.preview(self.full_name.get_text(), self.username.get_text(),
+                self.hostname.get_text(), self.password.get_text(), self.confirm_password.get_text())
+            self.account_status.set_text("Account preview ready. Password is not exported.")
+        except ValueError as error:
+            self.account_status.set_text(str(error))
+        self.update_buttons()
+
+    def clear_passwords(self, *_):
+        self.password.set_text("")
+        self.confirm_password.set_text("")
+        return False
+
     def render_review(self):
         draft = self.regional()
         self.clear(self.summary)
@@ -355,12 +392,17 @@ class Installer(Adw.Application):
         if self.plan:
             self.row(self.summary, "Partition table", "GPT · replace existing", "drive-harddisk-symbolic")
             self.row(self.summary, "Encryption", "LUKS2 · recovery required" if self.plan["encryption"]["enabled"] else "Off", "changes-prevent-symbolic")
+        if self.account_plan:
+            self.row(self.summary, "Administrator", self.account_plan["username"], "avatar-default-symbolic")
+            self.row(self.summary, "Computer name", self.account_plan["hostname"], "computer-symbolic")
         self.copy_status.set_text("")
 
     def copy(self, *_):
         draft = self.regional().draft(self.system or {}, self.zones)
         if self.plan is not None:
             draft["storage_preview"] = self.plan
+        if self.account_plan is not None:
+            draft["account_preview"] = self.account_plan
         self.window.get_clipboard().set(json.dumps(draft, indent=2))
         self.copy_status.set_text("Setup draft copied.")
 
@@ -390,6 +432,17 @@ class Installer(Adw.Application):
         self.recovery_ack.set_active(True)
         assert self.plan["encryption"]["enabled"] and not self.plan["encryption"]["tpm_auto_unlock"]
         self.goto(4)
+        assert not self.next.get_sensitive()
+        self.full_name.set_text("Elvora Test")
+        self.username.set_text("vmtester")
+        self.hostname.set_text("elvora-vm")
+        self.password.set_text("test-only-password")
+        self.confirm_password.set_text("mismatch")
+        assert not self.next.get_sensitive()
+        self.confirm_password.set_text("test-only-password")
+        assert self.next.get_sensitive()
+        assert "test-only-password" not in json.dumps(self.account_plan)
+        self.goto(5)
         assert self.next.get_label() == "Done"
         draft = self.regional().draft(self.system, self.zones)
         assert draft["target_disk"] is None and not draft["execution_permitted"]

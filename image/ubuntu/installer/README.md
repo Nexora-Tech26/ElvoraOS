@@ -49,3 +49,17 @@ UEFI VM and supplies the recovery key at the serial unlock prompt. No keys or
 images from this test are published. The existing signed live ISO TPM smoke
 is preserved. TPM root auto-unlock remains disabled pending signed installed
 UKI and phase-aware PCR policy; the GTK installer cannot format real disks.
+
+## Part 81 — local administrator and computer identity
+
+The GTK preview validates full name, Linux username, hostname and matching
+passwords. The copied setup draft contains identity metadata only; no password
+or hash. The VM engine optionally accepts `--account-spec PRIVATE.json` after
+either image-creation command. The private mode-0600 JSON contains exactly
+full_name, username, hostname and password. Provisioning is limited to the
+newly mounted VM root in a private mount namespace: create one administrator,
+set the password through chpasswd stdin, create a private home folder, set
+hostname and hosts. Existing accounts, groups and home directories are rejected.
+No automatic login is enabled. Both ordinary and encrypted VM smoke paths
+require an installed-account boot marker. The GDM/PAM interactive login flow
+and physical-disk authorization remain future acceptance gates.

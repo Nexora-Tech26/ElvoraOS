@@ -66,7 +66,7 @@ jobs:
           python3 tests/encryption-gate.py
           python3 tests/app-suite-gate.py
           python3 tests/installer-gate.py
-          python3 -m py_compile tests/encrypted-boot-serial.py
+          python3 -m py_compile tests/encrypted-boot-serial.py image/ubuntu/installer/elvora_account.py
           bash -n build/install-installer.sh build/install-firefox.sh image/ubuntu/installer/elvora-install-image tests/install-image-smoke.sh
           python3 -m py_compile image/ubuntu/installer/elvora-installer image/ubuntu/installer/elvora_installer_model.py
           bash -n build/install-app-suite.sh image/ubuntu/app-suite/nautilus-checksum image/ubuntu/app-suite/nautilus-compare
@@ -118,11 +118,11 @@ jobs:
       - name: Install and boot disposable VM disk
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part80-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part81-AMD64.iso
       - name: Install LUKS2 VM disk and boot with recovery key
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part80-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part81-AMD64.iso --encrypted
       - uses: actions/upload-artifact@v4
         if: always()
         with:

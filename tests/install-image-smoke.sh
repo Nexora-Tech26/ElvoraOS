@@ -15,11 +15,16 @@ cleanup() {
     sudo rm -rf "$tmp"
 }
 trap cleanup EXIT
+python3 - "$tmp/account.json" <<'ACCOUNT'
+import json, secrets, sys
+with open(sys.argv[1], "w") as file:
+    json.dump({"full_name": "Elvora VM Test", "username": "vmtester", "hostname": "elvora-vm", "password": secrets.token_hex(24)}, file)
+ACCOUNT
 xorriso -osirrox on -indev "$iso" -extract /casper/filesystem.squashfs "$tmp/root.squashfs"
 if [[ $mode == encrypted ]]; then
     python3 -c 'import secrets; print(secrets.token_hex(32), end="")' > "$tmp/password"
     sudo modprobe dm_crypt
-    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-encrypted-image "$tmp/root.squashfs" "$tmp/installed.img" "$tmp/password" "$tmp/recovery" | tee "$out/installer-encryption-gate.txt"
+    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-encrypted-image "$tmp/root.squashfs" "$tmp/installed.img" "$tmp/password" "$tmp/recovery" --account-spec "$tmp/account.json" | tee "$out/installer-encryption-gate.txt"
     grep -Fx 'ELVORA_INSTALL_ENCRYPTION_OK luks2=1 recovery=1 header=1' "$out/installer-encryption-gate.txt"
     sudo chown "$(id -u):$(id -g)" "$tmp/recovery"
     test "$(stat -c '%a' "$tmp/recovery")" = 600
@@ -29,13 +34,14 @@ if [[ $mode == encrypted ]]; then
     qlog="$out/installed-encrypted-boot-qemu.log"
     serial_arg="unix:$tmp/serial.sock,server=on,wait=on"
 else
-    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-new-image "$tmp/root.squashfs" "$tmp/installed.img" | tee "$out/installer-engine-gate.txt"
+    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-new-image "$tmp/root.squashfs" "$tmp/installed.img" --account-spec "$tmp/account.json" | tee "$out/installer-engine-gate.txt"
     gate="$out/installer-engine-gate.txt"
     serial="$out/installed-boot-serial.log"
     qlog="$out/installed-boot-qemu.log"
     serial_arg="file:$serial"
 fi
 grep -Fx ELVORA_INSTALL_IMAGE_OK "$gate"
+grep -Fx ELVORA_INSTALL_ACCOUNT_OK "$gate"
 sudo chmod 644 "$tmp/installed.img"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$tmp/vars.fd"
 qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none -serial "$serial_arg" -no-reboot \
@@ -49,7 +55,7 @@ if [[ $mode == encrypted ]]; then
     exit 0
 fi
 for ((i=0;i<120;i++)); do
-    if grep -Fq ELVORA_INSTALLED_ROOT_OK "$out/installed-boot-serial.log" 2>/dev/null; then
+    if grep -Fq ELVORA_INSTALLED_ROOT_OK "$out/installed-boot-serial.log" 2>/dev/null && grep -Fq ELVORA_INSTALLED_ACCOUNT_BOOT_OK "$out/installed-boot-serial.log"; then
         echo ELVORA_INSTALLED_VM_BOOT_OK | tee -a "$out/installer-engine-gate.txt"
         exit 0
     fi

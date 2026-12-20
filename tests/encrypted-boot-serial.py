@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-def boot(socket_path, key_path, log_path, timeout=600):
+def boot(socket_path, key_path, log_path, timeout=600, require_account=False):
     key = Path(key_path).read_bytes()
     if not re.fullmatch(rb"[0-9a-f]{64}", key):
         raise ValueError("Invalid generated recovery key")
@@ -40,7 +40,7 @@ def boot(socket_path, key_path, log_path, timeout=600):
                 safe_prefix = bytes(captured)
                 stream.sendall(key + b"\r")
                 sent = True
-            if sent and b"ELVORA_INSTALLED_ENCRYPTED_ROOT_OK" in captured:
+            if sent and b"ELVORA_INSTALLED_ENCRYPTED_ROOT_OK" in captured and (not require_account or b"ELVORA_INSTALLED_ACCOUNT_BOOT_OK" in captured):
                 success = True
                 break
     finally:
@@ -49,6 +49,8 @@ def boot(socket_path, key_path, log_path, timeout=600):
         public = bytes(captured) if safe_prefix is None else safe_prefix + b"\n[post-unlock serial omitted]\n"
         if success:
             public += b"ELVORA_INSTALLED_ENCRYPTED_ROOT_OK\n"
+            if require_account:
+                public += b"ELVORA_INSTALLED_ACCOUNT_BOOT_OK\n"
         Path(log_path).write_bytes(public.replace(key, b"[REDACTED]"))
     if not success:
         raise RuntimeError("Encrypted installed root boot did not reach its marker")
@@ -56,4 +58,4 @@ def boot(socket_path, key_path, log_path, timeout=600):
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         raise SystemExit("Usage: encrypted-boot-serial.py SOCKET RECOVERY_FILE SERIAL_LOG")
-    boot(*sys.argv[1:])
+    boot(*sys.argv[1:], require_account=True)

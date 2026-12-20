@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Part 80 experimental offline installation engine. Writes ONLY a newly
+# Part 81 experimental offline installation engine. Writes ONLY a newly
 # allocated VM disk image and its own loop device; no physical target supported.
 set -euo pipefail
 export LC_ALL=C
 umask 077
 die() { echo "INSTALL_IMAGE_FAIL: $*" >&2; exit 1; }
 encrypted=0
+account_spec=
+args=("$@")
+argc=${#args[@]}
+if (( argc >= 2 )) && [[ ${args[argc-2]} == --account-spec ]]; then
+    account_spec=${args[argc-1]}
+    set -- "${args[@]:0:argc-2}"
+fi
 case "${1:-}" in
   --create-new-image) [[ $# == 3 ]] || die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img" ;;
   --create-encrypted-image) [[ $# == 5 ]] || die "Usage: $0 --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE"; encrypted=1 ;;
@@ -128,6 +135,15 @@ if (( encrypted )); then
 else
     boot_extra=
 fi
+if [[ -n $account_spec ]]; then
+    echo "ELVORA_INSTALL_PHASE=account"
+    helper="$(dirname "$(realpath "$0")")/elvora_account.py"
+    test -f "$helper"
+    mount --rbind /dev "$root/dev"
+    mount --make-rslave "$root/dev"
+    python3 "$helper" --root "$root" --spec "$account_spec"
+    umount -R "$root/dev"
+fi
 echo "ELVORA_INSTALL_PHASE=bootloader"
 install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT/$fallback"
 install -Dm644 "$kernel" "$root/boot/efi/EFI/Elvora/vmlinuz"
@@ -135,7 +151,7 @@ install -Dm644 "$initrd" "$root/boot/efi/EFI/Elvora/initrd"
 mkdir -p "$root/boot/efi/loader/entries"
 printf '%s\n' 'default elvora.conf' 'timeout 1' 'editor no' 'auto-entries no' 'auto-firmware no' > "$root/boot/efi/loader/loader.conf"
 printf 'title ElvoraOS\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$boot_extra" > "$root/boot/efi/loader/entries/elvora.conf"
-# No test account, secret files in installed root, EFI NVRAM or TPM mutations.
+# No unattended default account, secret files in installed root, EFI NVRAM or TPM mutations.
 rm -f "$root/etc/machine-id"
 touch "$root/etc/machine-id"
 chmod 644 "$root/etc/machine-id"
@@ -149,6 +165,7 @@ RequiresMountsFor=/boot/efi
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c 'test "$(findmnt -n -o FSTYPE /)" = ext4 && test "$(findmnt -n -o FSTYPE /boot/efi)" = vfat && echo ELVORA_INSTALLED_ROOT_OK'
+ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test "$(id -u "$name")" -ge 1000 && id -nG "$name" | grep -qw sudo && test -d "/home/$name" && test "$(hostname)" = "$(cat /etc/hostname)" && echo ELVORA_INSTALLED_ACCOUNT_BOOT_OK; fi'
 StandardOutput=journal+console
 StandardError=journal+console
 

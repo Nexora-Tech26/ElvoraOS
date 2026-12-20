@@ -37,7 +37,7 @@ assert taskbar_settings.get_int("alignment") == 0
 for key in ("show-launcher", "show-apps", "show-folders"):
     assert taskbar_settings.get_boolean(key), key
 for key, value in (("icon-size", 30), ("icon-spacing", 8), ("island-spacing", 12),
-                   ("corner-radius", 36), ("opacity", 88), ("blur-strength", 28)):
+                   ("corner-radius", 36), ("opacity", 88), ("blur-strength", 34)):
     assert taskbar_settings.get_int(key) == value, key
 assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
 assert "dash-to-dock@micxgx.gmail.com" not in enabled

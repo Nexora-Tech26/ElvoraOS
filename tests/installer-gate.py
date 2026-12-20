@@ -122,7 +122,7 @@ class InstallerGate(unittest.TestCase):
     def test_firefox_packaging(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
         browser = (ROOT / "build/install-firefox.sh").read_text()
-        self.assertIn("part=80", image)
+        self.assertIn("part=81", image)
         self.assertIn("bash build/install-firefox.sh", image)
         self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
         self.assertNotIn("epiphany-browser", image)
@@ -162,6 +162,39 @@ class InstallerGate(unittest.TestCase):
             self.assertEqual(received, [key + b"\r"])
             self.assertNotIn(key, (directory / "log").read_bytes())
 
+    def test_account_identity_and_password(self):
+        import elvora_account as account
+        plan = account.preview("Gabriel Tester", "tester", "elvora-pc", "example-password", "example-password")
+        self.assertEqual(plan["username"], "tester")
+        self.assertEqual(plan["role"], "administrator")
+        self.assertFalse(plan["automatic_login"])
+        self.assertNotIn("example-password", json.dumps(plan))
+        for name in ("root", "sudo", "systemd-test", "-bad", "a:b", "Bad"):
+            with self.assertRaises(ValueError):
+                account.identity("Test", name, "elvora-pc")
+        for host in ("-bad", "bad-", "a.b", "localhost"):
+            with self.assertRaises(ValueError):
+                account.identity("Test", "tester", host)
+        with self.assertRaises(ValueError):
+            account.preview("Test", "tester", "elvora-pc", "example-password", "different-password")
+
+    def test_private_account_spec(self):
+        import elvora_account as account
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "account.json"
+            path.write_text(json.dumps({"full_name":"Test", "username":"tester", "hostname":"elvora-pc", "password":"example-password"}))
+            path.chmod(0o644)
+            with self.assertRaises(ValueError):
+                account.read_spec(path)
+            path.chmod(0o600)
+            result, password = account.read_spec(path)
+            self.assertEqual(result["username"], "tester")
+            self.assertEqual(password, "example-password")
+            link = Path(tmp) / "link"
+            link.symlink_to(path)
+            with self.assertRaises(OSError):
+                account.read_spec(link)
+
     def test_vm_engine_integration(self):
         engine = (ROOT / "image/ubuntu/installer/elvora-install-image").read_text()
         self.assertIn("--create-new-image", engine)
@@ -170,6 +203,8 @@ class InstallerGate(unittest.TestCase):
         self.assertIn('ln -T -- "$disk" "$output"', engine)
         self.assertIn("ELVORA_INSTALLED_ROOT_OK", engine)
         self.assertIn("ELVORA_INSTALLED_ENCRYPTED_ROOT_OK", engine)
+        self.assertIn("ELVORA_INSTALLED_ACCOUNT_BOOT_OK", engine)
+        self.assertIn("--account-spec", engine)
         self.assertIn("cryptsetup luksHeaderBackup", engine)
         self.assertIn("update-initramfs -u", engine)
         image = (ROOT / "build/install-installer.sh").read_text()
