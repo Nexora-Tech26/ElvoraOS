@@ -59,7 +59,7 @@ def evaluate(manifest, installed, configured, disabled, master_disabled,
         for key in ("panel-blur", "applications-blur"):
             if appearance.get(key) is True:
                 issue("warning", "possible-blur-overlap", key)
-        if appearance.get("bartype") not in (None, "Floating"):
+        if appearance.get("bartype") not in (None, "Trilands"):
             issue("warning", "topbar-layout-differs-from-default", "OpenBar")
     return {"gnome_major": manifest["gnome_major"], "runtime_checked": runtime is not None,
             "extensions": extensions, "findings": findings,

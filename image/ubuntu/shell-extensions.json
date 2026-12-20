@@ -3,7 +3,7 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 13,
+      "version": 14,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
       "purpose": "Single taskbar on desktop and native Activities/app grid; adaptive Shell palette and blur"
@@ -16,7 +16,7 @@
       "revision": "e4ab0c0ae49c5cbf9b2e60984fb59c4bf4b88451",
       "license": "GPL-3.0-or-later",
       "enabled_by_default": true,
-      "purpose": "Overview, folder and popup blur; panel blur disabled for floating bar"
+      "purpose": "Overview, folder and popup blur; panel blur disabled to avoid conflicting with Trilands"
     },
     {
       "uuid": "kiwimenu@kemma",
@@ -45,7 +45,7 @@
       "revision": "a01aa27702ef6323d6b65113cbdef946ee5a161b",
       "license": "GPL-3.0-or-later",
       "enabled_by_default": true,
-      "purpose": "Center application menu; native D-Bus daemon, mapped shortcuts and window fallback"
+      "purpose": "Centered menu actions, active application on the left; native D-Bus daemon and fallback"
     },
     {
       "uuid": "clipboard-history@alexsaveau.dev",

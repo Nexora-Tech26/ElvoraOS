@@ -2,8 +2,8 @@
 export const APPEARANCE = [
     {key: 'icon-size', min: 24, max: 44, default: 30, title: 'Icon size (px)', subtitle: 'Size of application icons.'},
     {key: 'icon-spacing', min: 4, max: 16, default: 8, title: 'Icon spacing (px)', subtitle: 'Space between buttons in each island.'},
-    {key: 'island-spacing', min: 4, max: 24, default: 8, title: 'Island spacing (px)', subtitle: 'Space between the three floating islands.'},
-    {key: 'corner-radius', min: 8, max: 36, default: 30, title: 'Corner radius (px)', subtitle: 'From soft squares to rounded capsules.'},
+    {key: 'island-spacing', min: 4, max: 24, default: 12, title: 'Island spacing (px)', subtitle: 'Space between the three floating islands.'},
+    {key: 'corner-radius', min: 8, max: 36, default: 36, title: 'Corner radius (px)', subtitle: 'From soft squares to rounded capsules.'},
     {key: 'opacity', min: 35, max: 100, default: 88, title: 'Surface opacity (%)', subtitle: '100% is fully opaque.'},
     {key: 'blur-strength', min: 0, max: 60, default: 28, title: 'Blur strength', subtitle: '0 disables background blur.'},
 ];

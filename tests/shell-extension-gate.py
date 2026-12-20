@@ -36,8 +36,8 @@ assert taskbar_settings.get_int("monitor") == 0
 assert taskbar_settings.get_int("alignment") == 0
 for key in ("show-launcher", "show-apps", "show-folders"):
     assert taskbar_settings.get_boolean(key), key
-for key, value in (("icon-size", 30), ("icon-spacing", 8), ("island-spacing", 8),
-                   ("corner-radius", 30), ("opacity", 88), ("blur-strength", 28)):
+for key, value in (("icon-size", 30), ("icon-spacing", 8), ("island-spacing", 12),
+                   ("corner-radius", 36), ("opacity", 88), ("blur-strength", 28)):
     assert taskbar_settings.get_int(key) == value, key
 assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
 assert "dash-to-dock@micxgx.gmail.com" not in enabled
@@ -53,9 +53,9 @@ source = Gio.SettingsSchemaSource.new_from_directory(openbar_dir, Gio.SettingsSc
 schema = source.lookup("org.gnome.shell.extensions.openbar", False)
 assert schema is not None
 bar = Gio.Settings.new_full(schema, None, None)
-assert bar.get_string("bartype") == "Floating"
+assert bar.get_string("bartype") == "Trilands"
 assert bar.get_string("position") == "Top"
-assert bar.get_double("bradius") == 22.0
+assert bar.get_double("bradius") == 24.0
 assert bar.get_double("isalpha") == 0.88
 for key in ("menustyle", "apply-gtk", "apply-flatpak", "apply-all-shell", "neon"):
     assert not bar.get_boolean(key), key
@@ -92,7 +92,8 @@ assert not orbit.get_boolean("hide-workspace-indicator")
 assert not orbit.get_boolean("blur-popups")
 assert orbit.get_int("popup-corner-radius") == 22
 assert "Main.panel._centerBox" in (orbit_dir / "panelBar.js").read_text()
-assert "Main.panel._leftBox" not in (orbit_dir / "panelBar.js").read_text()
+assert "Main.panel._leftBox" in (orbit_dir / "panelBar.js").read_text()
+assert "btn._globalMenuAppName" in (orbit_dir / "panelBar.js").read_text()
 assert Path("/usr/bin/global-menu").is_file()
 assert Path("/usr/share/doc/elvora-global-menu/COPYING").is_file()
 clip_dir = Path("/usr/share/gnome-shell/extensions/clipboard-history@alexsaveau.dev")
@@ -113,7 +114,7 @@ js = (clip_dir / "extension.js").read_text()
 assert "_shouldAbortClipboardQuery(St.ClipboardType.CLIPBOARD)" in js
 assert "_shouldAbortClipboardQuery(St.ClipboardType.PRIMARY)" in js
 assert js.count("!this.settings || PRIVATE_MODE") >= 2
-assert "this.clipboardIndicator, 1, 'right'" in js
+assert "this.clipboardIndicator, -1, 'left'" in js
 assert "mkdir_with_parents(DATA_DIR, 0o700)" in (clip_dir / "store.js").read_text()
 assert Path("/usr/share/doc/elvora-clipboard-history/COPYING").is_file()
 assert Path("/usr/share/doc/elvora-clipboard-history/PRIVACY").is_file()

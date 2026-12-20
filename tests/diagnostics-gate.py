@@ -27,7 +27,7 @@ assert "missing-system-extension" in codes(evaluate(manifest, {**installed,taskb
 assert "metadata-mismatch" in codes(evaluate(manifest, {**installed,taskbar:{"version":999}}, enabled, [], False))
 assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","apply-gtk":True}))
 assert "material-theme-layer-disabled" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","gtk4-enabled":False}))
-assert "topbar-layout-differs-from-default" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","bartype":"Trilands"}))
+assert "topbar-layout-differs-from-default" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","bartype":"Floating"}))
 for key in ("apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak", "transparent-panel"):
     assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
     assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}

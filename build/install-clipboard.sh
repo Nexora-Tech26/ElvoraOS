@@ -28,7 +28,7 @@ sudo chown -R root:root "$root/usr/share/gnome-shell/extensions/$uuid"
 sudo install -Dm644 "$stage/LICENSE" "$root/usr/share/doc/elvora-clipboard-history/COPYING"
 printf '%s\n' 'https://github.com/SUPERCILEX/gnome-clipboard-history' \
   "https://extensions.gnome.org/download-extension/$uuid.shell-extension.zip?version_tag=78822" \
-  'Reviewed v55; Elvora adds default preferences, explicit right placement and small privacy fixes.' | sudo tee "$root/usr/share/doc/elvora-clipboard-history/SOURCE" >/dev/null
+  'Reviewed v55; Elvora adds default preferences, explicit left placement and small privacy fixes.' | sudo tee "$root/usr/share/doc/elvora-clipboard-history/SOURCE" >/dev/null
 sudo install -Dm644 image/ubuntu/clipboard-privacy.txt "$root/usr/share/doc/elvora-clipboard-history/PRIVACY"
 cp "$archive" build/configure-clipboard.py image/ubuntu/99_elvora_clipboard.gschema.override "$out/"
 echo ELVORA_CLIPBOARD_INSTALLED

@@ -14,6 +14,13 @@ DEFAULT_OPTIONS = BASE_OPTIONS + " quiet splash ---"
 SAFE_OPTIONS = BASE_OPTIONS + " nomodeset plymouth.enable=0 ---"
 
 
+def boot_options(arch, safe=False):
+    if arch not in PLATFORMS:
+        raise ValueError("Unsupported architecture")
+    options = SAFE_OPTIONS if safe else DEFAULT_OPTIONS
+    return options.replace("console=ttyS0", "console=ttyAMA0") if arch == "arm64" else options
+
+
 def pe_machine(path):
     with path.open("rb") as stream:
         header = stream.read(64)
@@ -46,8 +53,8 @@ def stage(root, live, dest, arch):
     (dest / "loader/loader.conf").write_text(
         "default elvora-live.conf\ntimeout 0\nconsole-mode keep\neditor no\nauto-entries no\nauto-firmware no\n")
     for name, title, options in (
-        ("elvora-live", "Try Elvora OS", DEFAULT_OPTIONS),
-        ("elvora-safe", "Try Elvora OS (safe graphics)", SAFE_OPTIONS),
+        ("elvora-live", "Try Elvora OS", boot_options(arch)),
+        ("elvora-safe", "Try Elvora OS (safe graphics)", boot_options(arch, True)),
     ):
         (dest / f"loader/entries/{name}.conf").write_text(
             f"title {title}\nlinux /casper/vmlinuz\ninitrd /casper/initrd\n"

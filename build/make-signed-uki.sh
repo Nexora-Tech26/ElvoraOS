@@ -2,8 +2,10 @@
 # Development-only signing. Never use a persistent release key on a CI runner.
 set -euo pipefail
 umask 077
-[[ $# == 4 ]] || { echo "Usage: $0 ROOT ISO_TREE WORK PUBLIC_OUTPUT" >&2; exit 2; }
+[[ $# == 5 ]] || { echo "Usage: $0 ROOT ISO_TREE WORK PUBLIC_OUTPUT ARCH" >&2; exit 2; }
 root=$1 iso=$2 work=$3 out=$4
+export ELVORA_ARCH="$5"
+source build/architecture.sh
 private=$(mktemp -d "$work/secure-sign.XXXXXXXX")
 trap 'rm -rf "$private"' EXIT
 signed="$work/signed-efi"
@@ -21,8 +23,8 @@ openssl x509 -in "$cert" -noout -fingerprint -sha256 > "$out/secureboot-fingerpr
 ukify=$(command -v ukify || true)
 [[ -n "$ukify" ]] || ukify=/usr/lib/systemd/ukify
 test -x "$ukify"
-stub="$root/usr/lib/systemd/boot/efi/linuxx64.efi.stub"
-boot="$root/usr/lib/systemd/boot/efi/systemd-bootx64.efi"
+stub="$root/usr/lib/systemd/boot/efi/linux${efi_arch}.efi.stub"
+boot="$root/usr/lib/systemd/boot/efi/systemd-boot${efi_arch}.efi"
 test -s "$stub" && test -s "$boot"
 sbsign --key "$key" --cert "$cert" --output "$signed/boot-manager.efi" "$boot"
 sbverify --cert "$cert" "$signed/boot-manager.efi"
@@ -31,7 +33,7 @@ test -n "$kernel"
 for mode in live safe; do
     option=DEFAULT_OPTIONS
     [[ "$mode" != safe ]] || option=SAFE_OPTIONS
-    cmdline=$(python3 -c 'import runpy,sys; print(runpy.run_path("build/stage-efi.py")[sys.argv[1]])' "$option")
+    cmdline=$(python3 -c 'import runpy,sys; print(runpy.run_path("build/stage-efi.py")["boot_options"](sys.argv[1], sys.argv[2] == "SAFE_OPTIONS"))' "$arch" "$option")
     "$ukify" build --stub="$stub" --linux="$iso/casper/vmlinuz" --initrd="$iso/casper/initrd" \
         --cmdline="$cmdline" --os-release="@$root/usr/lib/os-release" --uname="${kernel##*vmlinuz-}" \
         --output="$private/$mode.efi"

@@ -39,7 +39,7 @@ sudo install -Dm755 image/ubuntu/global-menu-launcher "$root/usr/bin/global-menu
 sudo install -Dm644 "$source/LICENSE.txt" "$root/usr/share/doc/elvora-global-menu/COPYING"
 printf '%s\n' "https://github.com/Unmade760/orbit-global-menu/tree/$revision" \
   "https://extensions.gnome.org/extension/11414/global-menu/" \
-  'Reviewed v1.1.4; Elvora centers panel buttons and sets preference defaults.' | sudo tee "$root/usr/share/doc/elvora-global-menu/SOURCE" >/dev/null
+  'Reviewed v1.1.4; Elvora puts the app-name button on the left and centers menu actions and sets preference defaults.' | sudo tee "$root/usr/share/doc/elvora-global-menu/SOURCE" >/dev/null
 # Do not inject appmenu-gtk3-module globally or force XWayland.
 cp "$source_archive" build/configure-global-menu.py image/ubuntu/99_elvora_global_menu.gschema.override image/ubuntu/global-menu-launcher "$out/"
 echo ELVORA_GLOBAL_MENU_INSTALLED

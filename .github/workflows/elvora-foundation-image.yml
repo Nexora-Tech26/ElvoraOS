@@ -1,12 +1,23 @@
 name: Elvora Foundation Image
 on:
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: "Build exactly one target architecture (ARM64 experimental)"
+        type: choice
+        options: [amd64, arm64]
+        default: amd64
   push:
     branches: [elvora-next]
     paths:
       - 'image/ubuntu/**'
       - 'image/foundation/apps/**'
       - 'build/ubuntu-live.sh'
+      - 'build/architecture.sh'
+      - 'tests/architecture-gate.py'
+      - 'tests/boot-arm64-smoke.sh'
+      - 'build/configure-global-menu.py'
+      - 'tests/panel-orbit-gate.mjs'
       - 'build/make-hybrid-iso.sh'
       - 'build/stage-efi.py'
       - 'build/install-encryption.sh'
@@ -24,8 +35,10 @@ on:
 permissions:
   contents: read
 jobs:
-  amd64:
-    runs-on: ubuntu-24.04
+  image:
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    env:
+      ELVORA_ARCH: ${{ inputs.architecture || 'amd64' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +53,9 @@ jobs:
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
           bash -n build/make-hybrid-iso.sh tests/boot-iso-smoke.sh
           python3 tests/boot-foundation-gate.py
+          python3 tests/architecture-gate.py
+          node tests/panel-orbit-gate.mjs
+          bash -n build/architecture.sh tests/boot-arm64-smoke.sh
           bash -n build/make-signed-uki.sh
           python3 tests/secure-boot-gate.py
           python3 tests/encryption-gate.py
@@ -64,7 +80,15 @@ jobs:
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh
           ! grep -Fq '\\${Package}' build/ubuntu-live.sh
-      - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin xorriso mtools dosfstools librsvg2-bin qemu-system-x86 ovmf swtpm systemd-ukify sbsigntool openssl python3-virt-firmware gettext libglib2.0-dev-bin make
+      - run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso mtools dosfstools librsvg2-bin systemd-ukify sbsigntool openssl gettext libglib2.0-dev-bin make
+          if [[ "$ELVORA_ARCH" == arm64 ]]; then
+            sudo apt-get install -y qemu-system-arm qemu-efi-aarch64
+          else
+            sudo apt-get install -y grub-pc-bin qemu-system-x86 ovmf swtpm python3-virt-firmware
+          fi
       - run: |
           sudo ln -sf gutsy /usr/share/debootstrap/scripts/resolute
           bash -n build/ubuntu-live.sh
@@ -74,14 +98,18 @@ jobs:
           set -euo pipefail
           cd foundation-output
           sha256sum -c ISO-SHA256SUMS
-          mapfile -t images < <(find . -maxdepth 1 -name "ElvoraOS-Part*-AMD64.iso" -type f)
+          mapfile -t images < <(find . -maxdepth 1 -name "ElvoraOS-Part*-${ELVORA_ARCH^^}.iso" -type f)
           test "${#images[@]}" -eq 1
           iso="${images[0]}"
-          bash ../tests/boot-iso-smoke.sh "$iso"
+          if [[ "$ELVORA_ARCH" == arm64 ]]; then
+            bash ../tests/boot-arm64-smoke.sh "$iso"
+          else
+            bash ../tests/boot-iso-smoke.sh "$iso"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Elvora-AMD64-${{ github.run_number }}
+          name: Elvora-${{ env.ELVORA_ARCH }}-${{ github.run_number }}
           path: foundation-output/
           retention-days: 7
 

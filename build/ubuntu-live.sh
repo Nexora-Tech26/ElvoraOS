@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=75
+part=76
+source build/architecture.sh
+[[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
+# Refuse to mix artifacts from different runs.
+if compgen -G "$out/ElvoraOS-Part*-*.iso" >/dev/null; then echo "Use a clean output directory" >&2; exit 2; fi
 work="$(mktemp -d)"
 trap 'sudo umount -R "$work/root/dev" 2>/dev/null || true; sudo umount "$work/root/proc" 2>/dev/null || true; sudo umount "$work/root/sys" 2>/dev/null || true; sudo rm -rf "$work"' EXIT
 root="$work/root"
-sudo debootstrap --arch=amd64 resolute "$root" http://archive.ubuntu.com/ubuntu/
+sudo debootstrap --arch="$arch" resolute "$root" "$mirror/"
+sudo chroot "$root" dpkg --print-architecture | grep -Fx "$arch"
 sudo cp /etc/resolv.conf "$root/etc/resolv.conf"
 sudo mount --rbind /dev "$root/dev"
 sudo mount --make-rslave "$root/dev"
 sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
-printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
+printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 fonts-inter zenity curl network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
@@ -40,7 +45,7 @@ bash build/install-clipboard.sh "$root" "$work" "$out"
 bash build/install-rounded-corners.sh "$root" "$work" "$out"
 bash build/install-meowterial.sh "$root" "$work" "$out"
 sudo install -Dm755 image/ubuntu/elvora-boot-status "$root/usr/local/bin/elvora-boot-status"
-sudo chroot "$root" test -s /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+sudo chroot "$root" test -s "/usr/lib/systemd/boot/efi/systemd-boot${efi_arch}.efi"
 sudo chroot "$root" /usr/local/bin/elvora-boot-status > "$out/boot-inventory-build-host.json"
 sudo install -Dm755 image/ubuntu/elvora-reset-panel "$root/usr/local/bin/elvora-reset-panel"
 for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvora-notifications@nexora-tech26; do
@@ -54,6 +59,10 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schema
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
 sudo install -Dm644 image/ubuntu/extensions/elvora-notifications@nexora-tech26/layout.js "$root/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26/layout.js"
 sudo install -Dm755 image/ubuntu/elvora-appearance "$root/usr/local/bin/elvora-appearance"
+sudo install -Dm644 image/ubuntu/elvora-menu-symbolic.svg "$root/usr/share/icons/Hatter/scalable/apps/elvora-menu-symbolic.svg"
+sudo install -Dm644 image/ubuntu/elvora-menu-symbolic.svg "$root/usr/share/icons/hicolor/scalable/apps/elvora-menu-symbolic.svg"
+sudo chroot "$root" gtk-update-icon-cache -f /usr/share/icons/Hatter
+sudo chroot "$root" gtk-update-icon-cache -f /usr/share/icons/hicolor
 sudo install -Dm644 image/ubuntu/elvora-appearance.desktop "$root/usr/share/applications/elvora-appearance.desktop"
 sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-appearance
 sudo install -Dm755 image/ubuntu/elvora-material-theme "$root/usr/local/bin/elvora-material-theme"
@@ -118,8 +127,9 @@ test -n "$kernel"
 sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
-sudo bash build/make-hybrid-iso.sh "$root" "$work/iso" "$work" "$out/ElvoraOS-Part75-AMD64.iso"
+sudo bash build/make-hybrid-iso.sh "$root" "$work/iso" "$work" "$out/ElvoraOS-Part${part}-${suffix}.iso" "$arch"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part75-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part75-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum "ElvoraOS-Part${part}-${suffix}.iso" > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part${part}-${suffix}.iso" > "$out/iso-size-bytes.txt"
 
+printf "%s\n" "$arch" > "$out/architecture.txt"

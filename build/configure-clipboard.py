@@ -19,7 +19,7 @@ for kind in ("CLIPBOARD", "PRIMARY"):
     s = s.replace(old, old.replace("!this.settings", "!this.settings || PRIVATE_MODE"))
 old = "Main.panel.addToStatusArea(this.indicatorName, this.clipboardIndicator, 1);"
 assert s.count(old) == 1
-s = s.replace(old, "Main.panel.addToStatusArea(this.indicatorName, this.clipboardIndicator, 1, 'right');")
+s = s.replace(old, "Main.panel.addToStatusArea(this.indicatorName, this.clipboardIndicator, -1, 'left');")
 p.write_text(s)
 
 p = stage / "store.js"

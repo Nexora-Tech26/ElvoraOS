@@ -2,8 +2,8 @@
 PRESETS = {
     "Material": {
         "description": "Soft rounded islands, balanced translucency and motion.",
-        "taskbar": {"icon-size": 30, "icon-spacing": 8, "island-spacing": 8,
-                    "corner-radius": 30, "opacity": 76, "blur-strength": 28,
+        "taskbar": {"icon-size": 30, "icon-spacing": 8, "island-spacing": 12,
+                    "corner-radius": 36, "opacity": 88, "blur-strength": 28,
                     "blur": True, "animations": True, "hover-zoom": True},
         "shell_blur": True,
     },

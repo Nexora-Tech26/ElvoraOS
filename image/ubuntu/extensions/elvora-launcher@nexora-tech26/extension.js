@@ -270,7 +270,7 @@ export default class ElvoraTaskbar extends Extension {
             global.settings.get_boolean('disable-user-extensions') ||
             global.settings.get_strv('disabled-extensions').includes('openbar@neuromorph') ||
             !global.settings.get_strv('enabled-extensions').includes('openbar@neuromorph') ||
-            settings.get_string('bartype') !== 'Floating') return;
+            !['Floating', 'Trilands'].includes(settings.get_string('bartype'))) return;
         try {
             let changed = false;
             for (const [key, value] of Object.entries(panelPalette(this._palette, dark))) {
@@ -349,7 +349,7 @@ export default class ElvoraTaskbar extends Extension {
         this._destroyMenus();
         this._left.destroy_all_children();
         this._right.destroy_all_children();
-        const launcher = this._symbolic('Open applications', 'view-app-grid-symbolic',
+        const launcher = this._symbolic('Open applications', 'elvora-menu-symbolic',
             (_button, mouseButton) => {
                 if (mouseButton === 3) launcherMenu.menu.toggle();
                 else if (Main.overview.visible && this._nativeDash?.showAppsButton?.checked) Main.overview.hide();
