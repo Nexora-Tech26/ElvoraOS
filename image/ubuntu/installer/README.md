@@ -85,3 +85,15 @@ disabled.
 
 The OpenBar build gate now expects the shipped 28 px radius, consistent with
 Part 79, and source preflight checks expectations against the schema/override.
+
+## Part 84 — completion and first boot
+
+Successful VM image creation writes a sanitized installation receipt
+(`/etc/elvora-installation.json`): version, part, storage mode, account flag
+and first-boot target. No credentials, recovery material or identifying
+account details are included. The installed boot gate checks the receipt and
+the first-run account together. The monitor gives safe instructions to boot
+the new guest rather than rebooting the host. Welcome identifies standard
+or encrypted installation and provides optional app installation guidance.
+The GTK installer stays non-destructive; actual physical-disk install is
+not enabled.

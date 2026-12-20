@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=83
+part=84
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -21,7 +21,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -30,11 +30,11 @@ for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-lo
     echo "GNOME application unavailable: $pkg"
   fi
 done
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3
 bash build/install-firefox.sh "$root"
 bash build/install-app-suite.sh "$root" "$out"
 bash build/install-installer.sh "$root"
 bash build/install-oobe.sh "$root"
+sudo install -Dm755 image/ubuntu/slim/elvora-install-office "$root/usr/local/bin/elvora-install-office"
 sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
@@ -124,6 +124,7 @@ grep -Fx ELVORA_OOBE_GUI_OK "$out/oobe-gui-gate.txt"
 sudo chroot "$root" apt-get purge -y xvfb xauth
 bash build/install-encryption.sh "$root" "$out"
 bash build/install-plymouth.sh "$root" "$out"
+bash build/trim-iso.sh "$root" "$out" "$arch"
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"
@@ -133,7 +134,12 @@ kernel="$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)"
 test -n "$kernel"
 sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
-sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
+# The installed VM engine regenerates initramfs after extraction; avoid embedding
+# a second live initramfs in the SquashFS (the ISO and both signed UKIs keep it).
+sudo rm -f "$root/boot/initrd.img-${kernel##*vmlinuz-}"
+compress_args=(-comp xz -b 1M)
+if [[ "$arch" == amd64 ]]; then compress_args+=(-Xbcj x86); fi
+sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" "${compress_args[@]}" -noappend
 sudo bash build/make-hybrid-iso.sh "$root" "$work/iso" "$work" "$out/ElvoraOS-Part${part}-${suffix}.iso" "$arch"
 sudo chown -R "$(id -u):$(id -g)" "$out"
 (cd "$out"; sha256sum "ElvoraOS-Part${part}-${suffix}.iso" > ISO-SHA256SUMS)

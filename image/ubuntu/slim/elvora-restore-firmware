@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Explicit opt-in; restores specialized firmware from Ubuntu's package archive.
+set -euo pipefail
+[[ $EUID == 0 ]] || { echo "Run: sudo elvora-restore-firmware"; exit 1; }
+[[ -f /usr/share/elvora/optional-firmware.json ]] || { echo "No slim firmware policy on this image."; exit 0; }
+packages=(linux-firmware-qualcomm-misc linux-firmware-qualcomm-graphics linux-firmware-marvell-prestera linux-firmware-mellanox-spectrum linux-firmware-netronome linux-firmware-qlogic)
+installed=()
+for pkg in "${packages[@]}"; do
+    if [[ $(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null || true) == installed ]]; then installed+=("$pkg"); fi
+done
+if (( ${#installed[@]} == 0 )); then exit 0; fi
+apt-get update
+rm -f /etc/dpkg/dpkg.cfg.d/80-elvora-optional-firmware
+apt-get install --reinstall "${installed[@]}"
+echo "Firmware restored. Restart the computer if needed."

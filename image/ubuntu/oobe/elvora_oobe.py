@@ -52,3 +52,16 @@ def save_completion(path):
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
+
+
+def installation_receipt(path=Path("/etc/elvora-installation.json")):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(data, dict) or set(data) != {"version", "part", "storage", "account_configured", "first_boot"}
+            or data["version"] != 1 or type(data["part"]) is not int or data["part"] < 84
+            or data["storage"] not in ("plain", "luks2")
+            or type(data["account_configured"]) is not bool or data["first_boot"] != "welcome"):
+        return None
+    return data

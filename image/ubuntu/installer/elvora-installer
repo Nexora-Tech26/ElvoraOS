@@ -203,7 +203,7 @@ class Installer(Adw.Application):
         self.progress_icon.set_from_icon_name("emblem-ok-symbolic" if status.state == "success" else
                                              "dialog-error-symbolic" if status.state == "failed" else
                                              "system-software-install-symbolic")
-        detail = ("No disk was modified." if not self.monitor_path else "The engine reported successful image creation; boot is a separate check.") if status.state == "success" else dict((key, desc) for key, _, desc in progress.PHASES)[status.phase]
+        detail = ("No disk was modified." if not self.monitor_path else "The VM image is ready. Shut down the guest if running, detach the installation ISO, then boot the new image. Welcome opens after signing in. The host will not be restarted.") if status.state == "success" else dict((key, desc) for key, _, desc in progress.PHASES)[status.phase]
         self.progress_detail.set_text(detail)
         self.progress_error.set_text(status.hint if status.state == "failed" else "")
         self.progress_action.set_sensitive(terminal)

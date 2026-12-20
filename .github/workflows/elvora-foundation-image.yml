@@ -24,6 +24,8 @@ on:
       - 'build/install-app-suite.sh'
       - 'build/install-installer.sh'
       - 'build/install-oobe.sh'
+      - 'build/trim-iso.sh'
+      - 'tests/iso-budget-gate.py'
       - 'tests/oobe-gate.py'
       - 'tests/installer-progress-gate.py'
       - 'tests/shell-extension-gate.py'
@@ -72,6 +74,8 @@ jobs:
           python3 tests/installer-gate.py
           python3 tests/oobe-gate.py
           python3 tests/installer-progress-gate.py
+          python3 tests/iso-budget-gate.py
+          bash -n build/trim-iso.sh image/ubuntu/slim/elvora-restore-firmware image/ubuntu/slim/elvora-install-office
           python3 -m py_compile image/ubuntu/installer/elvora_install_progress.py
           python3 -m py_compile image/ubuntu/oobe/elvora-welcome image/ubuntu/oobe/elvora_oobe.py
           bash -n build/install-oobe.sh
@@ -127,11 +131,14 @@ jobs:
       - name: Install and boot disposable VM disk
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part83-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part84-AMD64.iso
       - name: Install LUKS2 VM disk and boot with recovery key
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part83-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part84-AMD64.iso --encrypted
+      - name: Verify minimum 500 MB ISO saving
+        if: always() && env.ELVORA_ARCH == 'amd64'
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part84-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:

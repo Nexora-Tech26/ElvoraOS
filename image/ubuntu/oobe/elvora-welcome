@@ -7,6 +7,9 @@ import elvora_oobe as model
 
 def main():
     args = sys.argv[1:]
+    if args == ["--check-receipt"]:
+        receipt = model.installation_receipt()
+        return 0 if model.installed_user() and receipt and receipt["account_configured"] else 1
     if args == ["--check-installed"]:
         return 0 if model.installed_user() else 1
     if args == ["--check-eligible"]:
@@ -92,8 +95,14 @@ def main():
             toolbar.add_bottom_bar(footer)
             self.window.set_content(toolbar)
 
-            self.page("Welcome", "elvora-menu-symbolic", "Make ElvoraOS yours",
+            receipt = model.installation_receipt()
+            welcome = self.page("Welcome", "elvora-menu-symbolic", "Make ElvoraOS yours",
                       "Your account is ready. Set up your desktop in a few steps.")
+            if receipt and receipt["account_configured"]:
+                detail = Gtk.Label(label="Installation complete · " + ("LUKS2 encrypted storage" if receipt["storage"] == "luks2" else "Standard storage"),
+                                   wrap=True, justify=Gtk.Justification.CENTER)
+                detail.add_css_class("success")
+                welcome.append(detail)
             network = self.page("Network", "network-wireless-symbolic", "Connect to the internet",
                                 "Open system Settings to join Wi-Fi or manage Ethernet. You can continue offline.")
             self.launch_button(network, "Open Wi-Fi settings", ["gnome-control-center", "wifi"])
@@ -120,6 +129,10 @@ def main():
             downloads_default = settings("org.gnome.software", "download-updates", "b").get_boolean("download-updates") if revisit else True
             self.downloads = self.switch(updates, "Automatic downloads", "Download available app updates", downloads_default)
             self.launch_button(updates, "Open Software Updates", ["gnome-software", "--mode=updates"])
+            self.launch_button(updates, "Browse optional apps", ["gnome-software"])
+            office = Gtk.Label(label="LibreOffice is available separately. Install it from Software or run sudo elvora-install-office in Terminal.", wrap=True)
+            office.add_css_class("dim-label")
+            updates.append(office)
             ready = self.page("Ready", "emblem-ok-symbolic", "Ready to explore",
                               "Finish to save your choices. You can change them later in Settings.")
             self.error = Gtk.Label(wrap=True)

@@ -133,7 +133,6 @@ esac
 kernel=$(find "$root/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -print | sort -V | tail -1)
 [[ -n $kernel ]] || die "Kernel absent"
 initrd="$root/boot/initrd.img-${kernel##*vmlinuz-}"
-test -s "$initrd"
 test -s "$root/usr/lib/systemd/boot/efi/$binary"
 printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' "$root_uuid" "$esp_uuid" > "$root/etc/fstab"
 if (( encrypted )); then
@@ -141,18 +140,24 @@ if (( encrypted )); then
     printf 'elvora-root UUID=%s none luks,initramfs\n' "$luks_uuid" > "$root/etc/crypttab"
     mkdir -p "$root/etc/cryptsetup-initramfs"
     printf '\nCRYPTSETUP=y\n' >> "$root/etc/cryptsetup-initramfs/conf-hook"
-    for path in dev proc sys; do
-        mount --rbind "/$path" "$root/$path"
-        mount --make-rslave "$root/$path"
-    done
-    chroot "$root" update-initramfs -u -k "${kernel##*vmlinuz-}"
-    for path in sys proc dev; do umount -R "$root/$path"; done
-    test -s "$initrd"
     # A passphrase prompt is visible on the serial console for VM validation.
     boot_extra=" cryptopts=target=elvora-root,source=UUID=$luks_uuid,luks plymouth.enable=0"
 else
     boot_extra=
 fi
+# Slim source images omit their live initramfs from SquashFS. Rebuild a
+# target initramfs for both storage types, retaining compatibility with older ISO.
+for path in dev proc sys; do
+    mount --rbind "/$path" "$root/$path"
+    mount --make-rslave "$root/$path"
+done
+if [[ -s $initrd ]]; then
+    chroot "$root" update-initramfs -u -k "${kernel##*vmlinuz-}"
+else
+    chroot "$root" update-initramfs -c -k "${kernel##*vmlinuz-}"
+fi
+for path in sys proc dev; do umount -R "$root/$path"; done
+test -s "$initrd"
 if [[ -n $account_spec ]]; then
     phase account
     helper="$(dirname "$(realpath "$0")")/elvora_account.py"
@@ -184,7 +189,7 @@ RequiresMountsFor=/boot/efi
 Type=oneshot
 ExecStart=/bin/sh -c 'test "$(findmnt -n -o FSTYPE /)" = ext4 && test "$(findmnt -n -o FSTYPE /boot/efi)" = vfat && echo ELVORA_INSTALLED_ROOT_OK'
 ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test "$(id -u "$name")" -ge 1000 && id -nG "$name" | grep -qw sudo && test -d "/home/$name" && test "$(hostname)" = "$(cat /etc/hostname)" && echo ELVORA_INSTALLED_ACCOUNT_BOOT_OK; fi'
-ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test -f /etc/xdg/autostart/elvora-first-login.desktop && runuser -u "$name" -- /usr/local/bin/elvora-welcome --check-installed && echo ELVORA_INSTALLED_OOBE_READY; fi'
+ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test -f /etc/xdg/autostart/elvora-first-login.desktop && runuser -u "$name" -- /usr/local/bin/elvora-welcome --check-receipt && echo ELVORA_INSTALLED_OOBE_READY; fi'
 StandardOutput=journal+console
 StandardError=journal+console
 
@@ -197,6 +202,13 @@ if (( encrypted )); then
 fi
 ln -sfn ../elvora-installed-root-check.service "$root/etc/systemd/system/multi-user.target.wants/elvora-installed-root-check.service"
 phase finalize
+# Non-secret handoff metadata, stored in the installed root only.
+storage=plain
+[[ $encrypted == 0 ]] || storage=luks2
+account=false
+[[ -z $account_spec ]] || account=true
+printf '{"version":1,"part":84,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
+chmod 644 "$root/etc/elvora-installation.json"
 sync
 umount "$root/boot/efi"
 umount "$root"

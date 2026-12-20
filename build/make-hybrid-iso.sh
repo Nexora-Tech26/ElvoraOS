@@ -9,10 +9,11 @@ stage="$work/esp-stage"
 esp="$work/elvora-esp.img"
 bash build/make-signed-uki.sh "$root" "$iso" "$work" "$(dirname "$output")" "$arch"
 python3 build/stage-efi.py --arch "$arch" --signed-dir "$work/signed-efi" --dest "$stage"
-# FAT32 includes both signed UKIs. Reserve ample space
+# FAT32 includes both signed UKIs. Reserve 16 MiB of space
 # and round up to MiB; never depend on the initramfs having a fixed size.
 bytes=$(du -sb "$stage" | cut -f1)
-mib=$(( (bytes + 1048575) / 1048576 + 64 ))
+mib=$(( (bytes + 1048575) / 1048576 + 16 ))
+(( mib >= 48 )) || mib=48
 (( mib < 4096 )) || { echo "ESP exceeds supported size" >&2; exit 1; }
 truncate -s "$((mib * 1048576))" "$esp"
 mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
