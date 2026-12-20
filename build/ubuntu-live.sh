@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=68
+part=69
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -65,6 +65,8 @@ sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/s
 sudo install -Dm755 tests/shell-extension-gate.py "$root/usr/local/libexec/elvora/shell-extension-gate"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
+sudo install -Dm755 image/ubuntu/elvora-diagnostics "$root/usr/local/bin/elvora-diagnostics"
+sudo chroot "$root" env GSETTINGS_BACKEND=memory /usr/local/bin/elvora-diagnostics --installed-only --strict --json | tee "$out/desktop-diagnostics.json"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'Hatter'"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions | grep -F 'elvora-launcher@nexora-tech26'
 sudo chroot "$root" test -x /usr/bin/Xwayland
@@ -110,8 +112,8 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part68-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part69-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part68-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part68-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part69-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part69-AMD64.iso" > "$out/iso-size-bytes.txt"
 

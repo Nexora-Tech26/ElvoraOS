@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Read-only, offline Elvora desktop diagnostics. No journal or private paths."""
+import argparse
+import json
+from pathlib import Path
+
+STATES = {1: "active", 2: "inactive", 3: "error", 4: "out-of-date",
+          5: "downloading", 6: "initialized", 7: "deactivating", 8: "activating"}
+DOCKS = {"dash-to-dock@micxgx.gmail.com", "ubuntu-dock@ubuntu.com",
+         "dash-to-panel@jderose9.github.com"}
+TASKBAR = "elvora-launcher@nexora-tech26"
+
+def evaluate(manifest, installed, configured, disabled, master_disabled,
+             runtime=None, shadowed=(), appearance=None):
+    findings, extensions = [], []
+    def issue(severity, code, subject):
+        findings.append(dict(severity=severity, code=code, subject=subject))
+    for item in manifest["extensions"]:
+        uuid = item["uuid"]
+        expected = item["enabled_by_default"]
+        meta = installed.get(uuid)
+        info = runtime.get(uuid) if runtime is not None else None
+        state = STATES.get(info.get("state"), "unknown") if info else "not-reported"
+        if meta is None:
+            issue("error", "missing-system-extension", uuid)
+        elif (meta.get("uuid") != uuid or meta.get("version") != item["version"] or
+              str(manifest["gnome_major"]) not in meta.get("shell-version", [])):
+            issue("error", "metadata-mismatch", uuid)
+        if expected and (uuid not in configured or uuid in disabled):
+            issue("warning", "default-extension-disabled", uuid)
+        if uuid in shadowed:
+            issue("warning", "user-copy-shadows-system", uuid)
+        if runtime is not None and expected and not master_disabled:
+            if state in ("error", "out-of-date"):
+                issue("error", "shell-" + state, uuid)
+            elif state != "active":
+                issue("warning", "expected-extension-not-active", uuid)
+        extensions.append(dict(uuid=uuid, expected_version=item["version"],
+                               installed_version=meta.get("version") if meta else None,
+                               configured=uuid in configured and uuid not in disabled,
+                               runtime_state=state if runtime is not None else "unchecked"))
+    if master_disabled:
+        issue("warning", "extensions-globally-disabled", "GNOME Shell")
+    # Prefer actual running state. In offline mode, flag overlapping configuration.
+    active = ({u for u, info in runtime.items() if info.get("state") == 1}
+              if runtime is not None else set(configured) - set(disabled))
+    if TASKBAR in active and not master_disabled:
+        for uuid in sorted(active & DOCKS):
+            issue("warning", "possible-duplicate-dock", uuid)
+    if appearance:
+        if appearance.get("icon-theme") != "Hatter":
+            issue("warning", "icon-theme-differs-from-default", "Hatter")
+        for key in ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled"):
+            if appearance.get(key) is False:
+                issue("warning", "material-theme-layer-disabled", key)
+        for key in ("apply-gtk", "apply-all-shell", "menustyle"):
+            if appearance.get(key) is True:
+                issue("warning", "possible-theme-overlap", key)
+        if appearance.get("bartype") not in (None, "Floating"):
+            issue("warning", "topbar-layout-differs-from-default", "OpenBar")
+    return {"gnome_major": manifest["gnome_major"], "runtime_checked": runtime is not None,
+            "extensions": extensions, "findings": findings,
+            "summary": {"errors": sum(f["severity"] == "error" for f in findings),
+                        "warnings": sum(f["severity"] == "warning" for f in findings)}}
+
+def read_metadata(directory, uuid):
+    try:
+        value = json.loads((directory / uuid / "metadata.json").read_text())
+        return value if isinstance(value, dict) else None
+    except (OSError, ValueError):
+        return None
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="machine-readable report")
+    parser.add_argument("--installed-only", action="store_true", help="check packaged defaults without a running Shell")
+    parser.add_argument("--strict", action="store_true", help="return nonzero for warnings too")
+    args = parser.parse_args()
+    from gi.repository import Gio, GLib
+    manifest = json.loads(Path("/usr/share/elvora/shell-extensions.json").read_text())
+    root = Path("/usr/share/gnome-shell/extensions")
+    items = manifest["extensions"]
+    installed = {i["uuid"]: read_metadata(root, i["uuid"]) for i in items}
+    shell = Gio.Settings.new("org.gnome.shell")
+    configured = shell.get_strv("enabled-extensions")
+    disabled = shell.get_strv("disabled-extensions")
+    master = shell.get_boolean("disable-user-extensions")
+    user_root = Path(GLib.get_user_data_dir()) / "gnome-shell" / "extensions"
+    shadowed = [] if args.installed_only else [i["uuid"] for i in items if (user_root / i["uuid"] / "metadata.json").is_file()]
+    runtime = None
+    if not args.installed_only:
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            result = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell",
+                "org.gnome.Shell.Extensions", "ListExtensions", None,
+                GLib.VariantType.new("(a{sa{sv}})"), Gio.DBusCallFlags.NO_AUTO_START, 3000, None)
+            runtime = result.unpack()[0]
+        except GLib.Error:
+            pass
+    appearance = {"icon-theme": Gio.Settings.new("org.gnome.desktop.interface").get_string("icon-theme")}
+    source = Gio.SettingsSchemaSource.get_default()
+    for uuid, schema_id, keys in [
+        ("openbar@neuromorph", "org.gnome.shell.extensions.openbar", ("apply-gtk", "apply-all-shell", "menustyle", "bartype")),
+        ("meowterialyou@supsugam.github.com", "org.gnome.shell.extensions.meowterialyou", ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled")),
+    ]:
+        try:
+            local = Gio.SettingsSchemaSource.new_from_directory(str(root / uuid / "schemas"), source, True)
+            schema = local.lookup(schema_id, True)
+            if schema:
+                settings = Gio.Settings.new_full(schema, None, None)
+                for key in keys:
+                    if schema.has_key(key):
+                        appearance[key] = settings.get_value(key).unpack()
+        except GLib.Error:
+            pass
+    report = evaluate(manifest, installed, configured, disabled, master, runtime, shadowed, appearance)
+    if not args.installed_only and runtime is None:
+        report["findings"].append({"severity":"warning","code":"shell-session-unavailable","subject":"GNOME Shell"})
+        report["summary"]["warnings"] += 1
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print("Elvora Desktop Diagnostics")
+        print("Live Shell checked:" , "yes" if report["runtime_checked"] else "no")
+        for row in report["extensions"]:
+            print(f'  {row["uuid"]}: version {row["installed_version"]}, {row["runtime_state"]}')
+        for finding in report["findings"]:
+            print(f'{finding["severity"].upper()}: {finding["code"]}: {finding["subject"]}')
+        print(f'{report["summary"]["errors"]} errors, {report["summary"]["warnings"]} warnings')
+    return 2 if report["summary"]["errors"] or (args.strict and report["summary"]["warnings"]) else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
