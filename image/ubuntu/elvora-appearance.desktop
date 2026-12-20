@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Elvora Appearance
-Comment=Personalize the desktop, taskbar, top bar and blur
+Comment=System-wide appearance and wallpaper
 Exec=/usr/local/bin/elvora-appearance
 Icon=preferences-desktop-theme
 Terminal=false

@@ -1,5 +1,5 @@
 [org.gnome.shell.extensions.openbar]
-bartype='Trilands'
+bartype='Floating'
 position='Top'
 height=36.0
 margin=7.0

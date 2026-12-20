@@ -3,10 +3,10 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 8,
+      "version": 9,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
-      "purpose": "Customizable floating islands with keyboard navigation, display selection, native blur and app menus"
+      "purpose": "Single taskbar on desktop and native Activities/app grid"
     },
     {
       "uuid": "blur-my-shell@aunetx",
@@ -16,7 +16,7 @@
       "revision": "e4ab0c0ae49c5cbf9b2e60984fb59c4bf4b88451",
       "license": "GPL-3.0-or-later",
       "enabled_by_default": true,
-      "purpose": "Overview, folder and popup blur; panel blur disabled to avoid rectangular backdrop behind Trilands"
+      "purpose": "Overview, folder and popup blur; panel blur disabled for floating bar"
     },
     {
       "uuid": "kiwimenu@kemma",
@@ -73,7 +73,7 @@
       "revision": "a08abfc33d1511c2fa5897c910eea6298462f2b7",
       "license": "GPL-2.0-or-later",
       "enabled_by_default": true,
-      "purpose": "Trilands floating top bar; runtime generated stylesheet",
+      "purpose": "Single floating top bar; runtime generated stylesheet",
       "runtime_stylesheet": true
     },
     {
@@ -92,9 +92,10 @@
       "version": 1,
       "provider": "supSugam",
       "source": "https://github.com/supSugam/MeowterialYou",
-      "enabled_by_default": false,
-      "activation": "opt-in from official upstream release",
-      "purpose": "GTK and Shell Material colors"
+      "enabled_by_default": true,
+      "purpose": "Built-in wallpaper-derived GTK and Shell theme; Hatter preserved",
+      "version_name": "1.0.0",
+      "release_tag": "v1.0.0"
     }
   ]
 }

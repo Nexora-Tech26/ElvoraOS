@@ -53,7 +53,7 @@ source = Gio.SettingsSchemaSource.new_from_directory(openbar_dir, Gio.SettingsSc
 schema = source.lookup("org.gnome.shell.extensions.openbar", False)
 assert schema is not None
 bar = Gio.Settings.new_full(schema, None, None)
-assert bar.get_string("bartype") == "Trilands"
+assert bar.get_string("bartype") == "Floating"
 assert bar.get_string("position") == "Top"
 assert bar.get_double("bradius") == 22.0
 assert bar.get_double("isalpha") == 0.88
@@ -125,5 +125,17 @@ assert "restore(this._listRecord)" in notification_js
 assert "org.gnome.desktop.notifications" in notification_js
 assert "elvora-quick-settings" in (notification_dir / "stylesheet.css").read_text()
 assert Gio.Settings.new("org.gnome.desktop.interface").get_boolean("show-battery-percentage")
+material_dir = Path("/usr/share/gnome-shell/extensions/meowterialyou@supsugam.github.com")
+material_source = Gio.SettingsSchemaSource.new_from_directory(str(material_dir / "schemas"), Gio.SettingsSchemaSource.get_default(), True)
+material = Gio.Settings.new_full(material_source.lookup("org.gnome.shell.extensions.meowterialyou", False), None, None)
+for key in ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled"):
+    assert material.get_boolean(key), key
+for key in ("themed-icons-enabled", "themed-cursors-enabled", "show-indicator"):
+    assert not material.get_boolean(key), key
+assert material.get_string("base-icon-theme") == "Hatter"
+assert not Path("/etc/xdg/autostart/elvora-material-autostart.desktop").exists()
+js = (taskbar_dir / "extension.js").read_text()
+assert "this._nativeDash.hide()" in js and "this._nativeDash.show()" in js
+assert "if (overview)" in js and "this._setVisible(true, true)" in js
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 

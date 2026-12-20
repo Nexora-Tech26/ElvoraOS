@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, surfaceStyle, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -18,7 +18,7 @@ export default class ElvoraTaskbar extends Extension {
         this._menus = [];
         this._blurLayers = [];
         this._holdUntil = 0;
-        this._overviewShowing = false;
+        this._overviewShowing = Main.overview.visible;
         this._dragging = false;
         this._pendingRebuild = false;
         this._disabling = false;
@@ -40,10 +40,20 @@ export default class ElvoraTaskbar extends Extension {
 
         this._menuManager = new PopupMenu.PopupMenuManager(this._root);
         this._configureChrome();
+        // Keep the native dash actor alive for GNOME's layout and app-grid logic.
+        // Our chrome is the only visible dock, including in Activities.
+        this._nativeDash = Main.overview.dash;
+        if (this._nativeDash) {
+            this._nativeDashWasVisible = this._nativeDash.visible;
+            this._connect(this._nativeDash, 'notify::visible', () => {
+                if (this._nativeDash?.visible) this._nativeDash.hide();
+            });
+            this._nativeDash.hide();
+        }
         this._root.connect('key-press-event', (_root, event) => this._keyboardNavigate(event));
         try {
             Main.wm.addKeybinding('focus-taskbar', this._preferences, Meta.KeyBindingFlags.NONE,
-                Shell.ActionMode.NORMAL, () => this._focusTaskbar());
+                Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this._focusTaskbar());
             this._focusBinding = true;
         } catch (error) {
             console.warn('[Elvora Taskbar] Keyboard shortcut unavailable: ' + error.message);
@@ -87,10 +97,10 @@ export default class ElvoraTaskbar extends Extension {
 
     _focusTaskbar() {
         const monitor = this._monitor;
-        if (!monitor || !this._bounds || this._overviewShowing || Main.overview.visible ||
+        if (!monitor || !this._bounds ||
             Main.sessionMode.isLocked || Main.sessionMode.isGreeter ||
             !Main.layoutManager.monitors.some(m => m.index === monitor.index) ||
-            global.display.get_monitor_in_fullscreen(monitor.index)) return;
+            (!Main.overview.visible && global.display.get_monitor_in_fullscreen(monitor.index))) return;
         this._holdUntil = GLib.get_monotonic_time() / 1000 + 1000;
         this._setVisible(true, true);
         this._focusButtons()[0]?.grab_key_focus();
@@ -135,7 +145,7 @@ export default class ElvoraTaskbar extends Extension {
             margin_top: 10, margin_bottom: 10, margin_left: 10, margin_right: 10});
         wrapper.add_child(backdrop);
         this._blurLayers.push(backdrop);
-        const island = new St.BoxLayout({style_class: 'elvora-taskbar-island',
+        const island = new St.BoxLayout({style_class: 'popup-menu-content elvora-taskbar-island',
             x_expand: true, y_expand: true, y_align: Clutter.ActorAlign.FILL});
         wrapper.add_child(island);
         this._root.add_child(wrapper);
@@ -145,7 +155,7 @@ export default class ElvoraTaskbar extends Extension {
     _button(name, icon, action, zoomActor = icon) {
         const size = this._geometry.button;
         const button = new St.Button({
-            style_class: 'elvora-taskbar-button',
+            style_class: 'button elvora-taskbar-button',
             accessible_name: name, reactive: true, can_focus: true,
             width: size, height: size,
         });
@@ -179,9 +189,8 @@ export default class ElvoraTaskbar extends Extension {
 
     _applyAppearance() {
         if (!this._geometry) return;
-        const values = this._appearanceValues();
-        const dark = this._interface.get_string('color-scheme') === 'prefer-dark';
-        const style = surfaceStyle(this._geometry, values, dark);
+        // Use the current Shell theme's popup surface instead of a separate blue palette.
+        const style = `spacing: ${this._geometry.gap}px; padding: ${this._geometry.inset}px; border-radius: ${this._geometry.radius}px; margin: 0;`;
         for (const island of [this._left, this._apps, this._right])
             island.set_style(style);
         const inset = this._geometry.blurInset;
@@ -223,6 +232,7 @@ export default class ElvoraTaskbar extends Extension {
         const launcher = this._symbolic('Open applications', 'view-app-grid-symbolic',
             (_button, mouseButton) => {
                 if (mouseButton === 3) launcherMenu.menu.toggle();
+                else if (Main.overview.visible && this._nativeDash?.showAppsButton?.checked) Main.overview.hide();
                 else Main.overview.showApps();
             });
         launcher.set_button_mask(St.ButtonMask.ONE | St.ButtonMask.THREE);
@@ -657,12 +667,17 @@ export default class ElvoraTaskbar extends Extension {
         const monitor = this._monitor;
         const valid = monitor && Main.layoutManager.monitors.some(m => m.index === monitor.index &&
             m.x === monitor.x && m.y === monitor.y && m.width === monitor.width && m.height === monitor.height);
-        const blocked = !valid || this._overviewShowing || Main.overview.visible || Main.sessionMode.isLocked ||
-            Main.sessionMode.isGreeter || global.display.get_monitor_in_fullscreen(monitor.index);
+        const overview = this._overviewShowing || Main.overview.visible;
+        const blocked = !valid || Main.sessionMode.isLocked ||
+            Main.sessionMode.isGreeter || (!overview && global.display.get_monitor_in_fullscreen(monitor.index));
         if (blocked) {
             for (const {menu} of this._menus) menu.close(false);
             this._setVisible(false, true);
             this._holdUntil = 0;
+            return;
+        }
+        if (overview) {
+            this._setVisible(true, true);
             return;
         }
         const autoHide = this._preferences.get_boolean('auto-hide');
@@ -686,6 +701,11 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _activate(app) {
+        if (this._overviewShowing || Main.overview.visible) {
+            app.activate();
+            Main.overview.hide();
+            return;
+        }
         const window = global.display.focus_window;
         if (this._tracker.focus_app?.get_id() === app.get_id() && window &&
             this._tracker.get_window_app(window)?.get_id() === app.get_id() && window.can_minimize()) {
@@ -754,6 +774,8 @@ export default class ElvoraTaskbar extends Extension {
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
+        if (this._nativeDash && this._nativeDashWasVisible) this._nativeDash.show();
+        this._nativeDash = null;
         this._destroyMenus();
         if (this._root) {
             this._root.remove_all_transitions();

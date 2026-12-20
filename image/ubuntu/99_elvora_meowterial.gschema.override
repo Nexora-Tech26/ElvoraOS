@@ -1,0 +1,11 @@
+[org.gnome.shell.extensions.meowterialyou]
+theme-mode='dark'
+scheme-variant='expressive'
+transparent-panel=false
+show-indicator=false
+themed-icons-enabled=false
+themed-cursors-enabled=false
+base-icon-theme='Hatter'
+gtk3-enabled=true
+gtk4-enabled=true
+shell-theme-enabled=true
