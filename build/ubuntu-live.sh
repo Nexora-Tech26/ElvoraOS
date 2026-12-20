@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=70
+part=71
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -16,7 +16,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' 'deb http://archive.ubuntu.com/ubuntu resolute main universe restricted multiverse' 'deb http://archive.ubuntu.com/ubuntu resolute-updates main universe restricted multiverse' 'deb http://security.ubuntu.com/ubuntu resolute-security main universe restricted multiverse' | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv gnome-shell gnome-session gdm3 fonts-inter zenity curl network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-image-generic linux-firmware casper systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools gnome-shell gnome-session gdm3 fonts-inter zenity curl network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in epiphany-browser papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -38,6 +38,9 @@ bash build/install-global-menu.sh "$root" "$work" "$out"
 bash build/install-clipboard.sh "$root" "$work" "$out"
 bash build/install-rounded-corners.sh "$root" "$work" "$out"
 bash build/install-meowterial.sh "$root" "$work" "$out"
+sudo install -Dm755 image/ubuntu/elvora-boot-status "$root/usr/local/bin/elvora-boot-status"
+sudo chroot "$root" test -s /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+sudo chroot "$root" /usr/local/bin/elvora-boot-status > "$out/boot-inventory-build-host.json"
 sudo install -Dm755 image/ubuntu/elvora-reset-panel "$root/usr/local/bin/elvora-reset-panel"
 for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvora-notifications@nexora-tech26; do
   for file in metadata.json extension.js stylesheet.css; do
@@ -111,9 +114,8 @@ test -n "$kernel"
 sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
-printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part70-AMD64.iso" "$work/iso"
+sudo bash build/make-hybrid-iso.sh "$root" "$work/iso" "$work" "$out/ElvoraOS-Part71-AMD64.iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part70-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part70-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part71-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part71-AMD64.iso" > "$out/iso-size-bytes.txt"
 

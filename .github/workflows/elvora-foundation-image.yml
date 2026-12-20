@@ -7,6 +7,10 @@ on:
       - 'image/ubuntu/**'
       - 'image/foundation/apps/**'
       - 'build/ubuntu-live.sh'
+      - 'build/make-hybrid-iso.sh'
+      - 'build/stage-efi.py'
+      - 'tests/boot-foundation-gate.py'
+      - 'tests/boot-iso-smoke.sh'
       - '.github/workflows/elvora-foundation-image.yml'
 permissions:
   contents: read
@@ -25,6 +29,8 @@ jobs:
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
+          bash -n build/make-hybrid-iso.sh tests/boot-iso-smoke.sh
+          python3 tests/boot-foundation-gate.py
           node tests/taskbar-gate.mjs
           python3 tests/appearance-presets-gate.py
           python3 -m json.tool image/ubuntu/extensions/elvora-launcher@nexora-tech26/metadata.json >/dev/null
@@ -39,7 +45,7 @@ jobs:
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh
           ! grep -Fq '\\${Package}' build/ubuntu-live.sh
-      - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 ovmf gettext libglib2.0-dev-bin make
+      - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin xorriso mtools dosfstools qemu-system-x86 ovmf gettext libglib2.0-dev-bin make
       - run: |
           sudo ln -sf gutsy /usr/share/debootstrap/scripts/resolute
           bash -n build/ubuntu-live.sh
@@ -52,17 +58,7 @@ jobs:
           mapfile -t images < <(find . -maxdepth 1 -name "ElvoraOS-Part*-AMD64.iso" -type f)
           test "${#images[@]}" -eq 1
           iso="${images[0]}"
-          xorriso -indev "$iso" -report_el_torito plain
-          timeout 300 qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none -serial file:iso-serial.log -cdrom "$iso" -boot d -no-reboot &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 60); do
-            if grep -q 'Linux version' iso-serial.log 2>/dev/null; then exit 0; fi
-            kill -0 "$pid" || exit 1
-            sleep 5
-          done
-          cat iso-serial.log || true
-          exit 1
+          bash ../tests/boot-iso-smoke.sh "$iso"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Read-only firmware inventory; never enroll keys or initialize a TPM."""
+import json
+from pathlib import Path
+
+
+def inventory(sysroot=Path("/sys")):
+    efi = sysroot / "firmware/efi"
+    secure = None
+    if efi.is_dir():
+        # efivarfs starts with four bytes of EFI variable attributes.
+        path = efi / "efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+        try:
+            value = path.read_bytes()
+            if len(value) == 5 and value[4] in (0, 1):
+                secure = bool(value[4])
+        except OSError:
+            pass
+    devices = []
+    for path in sorted((sysroot / "class/tpm").glob("tpm[0-9]*")):
+        try:
+            version = int((path / "tpm_version_major").read_text().strip())
+        except (OSError, ValueError):
+            version = None
+        devices.append({"device": path.name, "version_major": version})
+    return {"firmware": "uefi" if efi.is_dir() else "bios-or-unknown",
+            "secure_boot": secure, "tpm_devices": devices,
+            "tpm2_detected": any(d["version_major"] == 2 for d in devices),
+            "enrollment_performed": False}
+
+
+if __name__ == "__main__":
+    print(json.dumps(inventory(), indent=2))
