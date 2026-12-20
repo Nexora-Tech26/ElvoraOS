@@ -22,3 +22,19 @@ export function selectApps(favorites, running, focused, capacity) {
         ids[ids.length - 1] = focused;
     return {ids, overflow: true};
 }
+
+export function intersects(a, b) {
+    return a.x < b.x + b.width && a.x + a.width > b.x &&
+        a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+export function visibility({blocked, autoHide, overlap, edge, menuOpen, held, keyboardFocus}) {
+    if (blocked) return false;
+    return !autoHide || !overlap || edge || menuOpen || held || keyboardFocus;
+}
+
+export function folderEntries(entries) {
+    return entries.filter(item => !item.hidden && item.name && item.name !== '.' && item.name !== '..')
+        .sort((a, b) => b.modified - a.modified || a.display.localeCompare(b.display))
+        .slice(0, 6);
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=57
+part=58
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -44,6 +44,9 @@ for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvo
   done
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/taskbar-model.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/prefs.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"
+sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
 sudo install -Dm644 image/ubuntu/extensions/elvora-notifications@nexora-tech26/layout.js "$root/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26/layout.js"
 sudo install -Dm755 image/ubuntu/elvora-material-theme "$root/usr/local/bin/elvora-material-theme"
 sudo install -Dm644 image/ubuntu/elvora-material-theme.desktop "$root/usr/share/applications/elvora-material-theme.desktop"
@@ -103,8 +106,8 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part57-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part58-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part57-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part57-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part58-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part58-AMD64.iso" > "$out/iso-size-bytes.txt"
 

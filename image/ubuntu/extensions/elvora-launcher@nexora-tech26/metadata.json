@@ -1,9 +1,10 @@
 {
   "uuid": "elvora-launcher@nexora-tech26",
   "name": "Elvora Taskbar",
-  "description": "Three floating islands with the native GNOME app grid, pinned and running applications, and folder shortcuts",
+  "description": "Three floating islands with intelligent hiding, compositor blur and native folder menus",
   "shell-version": [
     "50"
   ],
-  "version": 2
+  "version": 3,
+  "settings-schema": "org.gnome.shell.extensions.elvora-taskbar"
 }

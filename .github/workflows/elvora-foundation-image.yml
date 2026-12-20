@@ -24,6 +24,7 @@ jobs:
           for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh build/install-clipboard.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js
+          node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
           node tests/taskbar-gate.mjs
           python3 -m json.tool image/ubuntu/extensions/elvora-launcher@nexora-tech26/metadata.json >/dev/null
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/extension.js

@@ -3,10 +3,10 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 2,
+      "version": 3,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
-      "purpose": "Three bottom islands: native GNOME application grid, favorites and running apps, and folder shortcuts"
+      "purpose": "Three floating bottom islands with intelligent auto-hide, native backdrop blur, running apps and folder menus"
     },
     {
       "uuid": "blur-my-shell@aunetx",

@@ -43,3 +43,11 @@
 .elvora-taskbar-light .elvora-taskbar-button.focused .elvora-taskbar-indicator {
     background-color: #2857a1;
 }
+
+.elvora-taskbar-backdrop { background-color: rgba(0,0,0,0.01); }
+.elvora-taskbar-blurred .elvora-taskbar-island {
+    background-color: rgba(25,30,42,0.72);
+}
+.elvora-taskbar-light.elvora-taskbar-blurred .elvora-taskbar-island {
+    background-color: rgba(245,248,255,0.76);
+}

@@ -3,15 +3,22 @@ import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
         this._signals = [];
+        this._menus = [];
+        this._blurLayers = [];
+        this._holdUntil = 0;
+        this._overviewShowing = false;
+        this._preferences = this.getSettings();
         this._appSystem = Shell.AppSystem.get_default();
         this._favorites = AppFavorites.getAppFavorites();
         this._tracker = Shell.WindowTracker.get_default();
@@ -20,21 +27,28 @@ export default class ElvoraTaskbar extends Extension {
         this._left = this._island();
         this._apps = this._island();
         this._right = this._island();
-        for (const island of [this._left, this._apps, this._right])
-            this._root.add_child(island);
 
-        Main.layoutManager.addChrome(this._root, {affectsStruts: true, trackFullscreen: true});
+        this._menuManager = new PopupMenu.PopupMenuManager(this._root);
+        this._configureChrome();
         this._connect(Main.layoutManager, 'monitors-changed', () => this._rebuild());
-        this._connect(Main.overview, 'showing', () => this._root.hide());
-        this._connect(Main.overview, 'hidden', () => this._position());
+        this._connect(Main.overview, 'showing', () => { this._overviewShowing = true; this._syncVisibility(); });
+        this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
         this._connect(this._appSystem, 'app-state-changed', () => this._refreshApps());
         this._connect(this._favorites, 'changed', () => this._refreshApps());
         this._connect(this._appSystem, 'installed-changed', () => this._refreshApps());
         this._connect(this._tracker, 'notify::focus-app', () => this._refreshApps());
         this._connect(this._interface, 'changed::color-scheme', () => this._updateTheme());
         this._connect(this._interface, 'changed::icon-theme', () => this._rebuild());
+        this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
+        this._connect(this._preferences, 'changed::auto-hide', () => this._configureChrome());
+        this._connect(this._preferences, 'changed::blur', () => this._syncBlur());
         this._updateTheme();
+        this._syncBlur();
         this._rebuild();
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+            this._syncVisibility();
+            return GLib.SOURCE_CONTINUE;
+        });
     }
 
     _connect(object, signal, callback) {
@@ -42,7 +56,21 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _island() {
-        return new St.BoxLayout({style_class: 'elvora-taskbar-island', y_align: Clutter.ActorAlign.START});
+        const wrapper = new St.Widget({layout_manager: new Clutter.BinLayout(),
+            y_align: Clutter.ActorAlign.START});
+        // Native background blur is rectangular: keep its bounds inside the
+        // capsule, with the rounded tint and crisp icons on a separate layer.
+        const backdrop = new St.Widget({style_class: 'elvora-taskbar-backdrop',
+            x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL,
+            y_align: Clutter.ActorAlign.FILL, reactive: false,
+            margin_top: 10, margin_bottom: 10, margin_left: 10, margin_right: 10});
+        wrapper.add_child(backdrop);
+        this._blurLayers.push(backdrop);
+        const island = new St.BoxLayout({style_class: 'elvora-taskbar-island',
+            x_expand: true, y_expand: true, y_align: Clutter.ActorAlign.FILL});
+        wrapper.add_child(island);
+        this._root.add_child(wrapper);
+        return island;
     }
 
     _button(name, icon, action) {
@@ -78,6 +106,7 @@ export default class ElvoraTaskbar extends Extension {
         this._root.set_height(height);
         for (const island of [this._left, this._apps, this._right])
             island.set_style(`spacing: ${gap}px; padding: ${inset}px;`);
+        this._destroyMenus();
         this._left.destroy_all_children();
         this._right.destroy_all_children();
         this._left.add_child(this._symbolic('Open applications', 'view-app-grid-symbolic',
@@ -87,21 +116,152 @@ export default class ElvoraTaskbar extends Extension {
             ['Pictures', 'folder-pictures-symbolic', GLib.UserDirectory.DIRECTORY_PICTURES],
             ['Documents', 'folder-documents-symbolic', GLib.UserDirectory.DIRECTORY_DOCUMENTS],
         ]) {
-            this._right.add_child(this._symbolic(label, icon, () => this._openFolder(dir)));
+            const button = this._symbolic(label, icon, () => menu.toggle());
+            const menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
+            const record = {menu, cancel: null};
+            this._menus.push(record);
+            Main.uiGroup.add_child(menu.actor);
+            menu.actor.hide();
+            this._menuManager.addMenu(menu);
+            menu.connect('open-state-changed', (_menu, open) => {
+                if (open) this._populateFolder(record, dir, label);
+                else { record.cancel?.cancel(); record.cancel = null; }
+            });
+            this._right.add_child(button);
         }
         this._appKey = null;
         this._refreshApps();
     }
 
-    _openFolder(dir) {
-        const path = GLib.get_user_special_dir(dir);
-        const target = path && GLib.file_test(path, GLib.FileTest.IS_DIR) ? path : GLib.get_home_dir();
+    _configureChrome() {
+        if (this._chromeAdded)
+            Main.layoutManager.removeChrome(this._root);
+        Main.layoutManager.addChrome(this._root, {
+            affectsStruts: !this._preferences.get_boolean('auto-hide'),
+            trackFullscreen: false,
+        });
+        this._chromeAdded = true;
+        this._syncVisibility();
+    }
+
+    _syncBlur() {
+        let enabled = this._preferences.get_boolean('blur');
+        for (const layer of this._blurLayers) {
+            if (layer.get_effect('elvora-background-blur')) layer.remove_effect_by_name('elvora-background-blur');
+            if (!enabled) continue;
+            try {
+                layer.add_effect_with_name('elvora-background-blur',
+                    new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, radius: 28, brightness: 1.0}));
+            } catch (error) {
+                enabled = false;
+                console.warn('[Elvora Taskbar] Native blur unavailable: ' + error.message);
+            }
+        }
+        if (!enabled)
+            for (const layer of this._blurLayers) if (layer.get_effect('elvora-background-blur')) layer.remove_effect_by_name('elvora-background-blur');
+        if (enabled) this._root.add_style_class_name('elvora-taskbar-blurred');
+        else this._root.remove_style_class_name('elvora-taskbar-blurred');
+        for (const layer of this._blurLayers) layer.visible = enabled;
+    }
+
+    _destroyMenus() {
+        for (const record of this._menus) {
+            record.cancel?.cancel();
+            record.cancel = null;
+            this._menuManager.removeMenu(record.menu);
+            record.menu.destroy();
+        }
+        this._menus = [];
+    }
+
+    _launch(file) {
         try {
-            Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(target).get_uri(),
+            Gio.AppInfo.launch_default_for_uri(file.get_uri(),
                 global.create_app_launch_context(0, -1));
         } catch (error) {
-            Main.notify('Unable to open folder', error.message);
+            Main.notify('Unable to open item', error.message);
         }
+    }
+
+    _populateFolder(record, dir, name) {
+        record.cancel?.cancel();
+        const cancel = new Gio.Cancellable();
+        record.cancel = cancel;
+        const menu = record.menu;
+        menu.removeAll();
+        const path = GLib.get_user_special_dir(dir);
+        const home = Gio.File.new_for_path(GLib.get_home_dir());
+        const folder = path ? Gio.File.new_for_path(path) : null;
+        menu.addAction('Open ' + name, () => this._launch(folder ?? home), 'folder-open-symbolic');
+        menu.addAction('Open Home', () => this._launch(home), 'user-home-symbolic');
+        if (!folder) return;
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Folder items'));
+        const status = new PopupMenu.PopupMenuItem('Loading…', {reactive: false, can_focus: false});
+        menu.addMenuItem(status);
+        const current = () => record.cancel === cancel && !cancel.is_cancelled();
+        const finish = (items, message) => {
+            if (!current()) return;
+            status.destroy();
+            if (!items.length)
+                menu.addMenuItem(new PopupMenu.PopupMenuItem(message, {reactive: false, can_focus: false}));
+            for (const info of items)
+                menu.addAction(info.display.length > 48 ? info.display.slice(0, 45) + '…' : info.display,
+                    () => this._launch(folder.get_child(info.name)),
+                    info.directory ? 'folder-symbolic' : 'text-x-generic-symbolic');
+        };
+        folder.enumerate_children_async('standard::name,standard::display-name,standard::type,standard::is-hidden,time::modified',
+            Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, cancel, (file, result) => {
+                let enumerator;
+                try { enumerator = file.enumerate_children_finish(result); }
+                catch (_) { finish([], 'Folder unavailable'); return; }
+                if (!current()) { enumerator.close_async(GLib.PRIORITY_DEFAULT, null, null); return; }
+                enumerator.next_files_async(128, GLib.PRIORITY_DEFAULT, cancel, (source, res) => {
+                    try {
+                        const entries = source.next_files_finish(res).map(info => ({
+                            name: info.get_name(), display: info.get_display_name(),
+                            hidden: info.get_is_hidden(), directory: info.get_file_type() === Gio.FileType.DIRECTORY,
+                            modified: Number(info.get_attribute_uint64('time::modified')),
+                        }));
+                        finish(folderEntries(entries), 'No visible items');
+                    } catch (_) {
+                        finish([], 'Folder unavailable');
+                    } finally {
+                        source.close_async(GLib.PRIORITY_DEFAULT, null, null);
+                    }
+                });
+            });
+    }
+
+    _syncVisibility() {
+        if (!this._root || !this._geometry || !this._bounds) return;
+        const monitor = Main.layoutManager.primaryMonitor;
+        const blocked = !monitor || this._overviewShowing || Main.overview.visible || Main.sessionMode.isLocked ||
+            Main.sessionMode.isGreeter || global.display.get_monitor_in_fullscreen(monitor.index);
+        if (blocked) {
+            for (const {menu} of this._menus) menu.close(false);
+            this._root.hide();
+            this._holdUntil = 0;
+            return;
+        }
+        const autoHide = this._preferences.get_boolean('auto-hide');
+        const [x, y] = global.get_pointer();
+        const rect = this._bounds;
+        const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+        const edge = inside && y >= rect.y + rect.height - 4;
+        const menuOpen = this._menus.some(({menu}) => menu.isOpen);
+        const focus = global.stage.get_key_focus();
+        const keyboardFocus = focus !== null && this._root.contains(focus);
+        const now = GLib.get_monotonic_time() / 1000;
+        if (edge || (inside && this._root.visible) || menuOpen || keyboardFocus)
+            this._holdUntil = now + 500;
+        const overlap = autoHide && global.workspace_manager.get_active_workspace().list_windows().some(window =>
+            !window.minimized && window.showing_on_its_workspace() &&
+            ![Meta.WindowType.DESKTOP, Meta.WindowType.DOCK].includes(window.get_window_type()) &&
+            intersects(rect, window.get_frame_rect()));
+        const show = visibility({blocked, autoHide, overlap, edge, menuOpen,
+            held: now < this._holdUntil, keyboardFocus});
+        if (show) this._root.show();
+        else this._root.hide();
     }
 
     _activate(app) {
@@ -157,21 +317,26 @@ export default class ElvoraTaskbar extends Extension {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor || !this._geometry) { this._root.hide(); return; }
         const [, width] = this._root.get_preferred_width(-1);
-        this._root.set_position(Math.round(monitor.x + (monitor.width - width) / 2),
-            monitor.y + monitor.height - this._geometry.height);
-        if (!Main.overview.visible && !monitor.inFullscreen)
-            this._root.show();
+        this._bounds = {x: Math.round(monitor.x + (monitor.width - width) / 2),
+            y: monitor.y + monitor.height - this._geometry.height, width, height: this._geometry.height};
+        this._root.set_position(this._bounds.x, this._bounds.y);
+        this._syncVisibility();
     }
 
     disable() {
+        if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
+        this._destroyMenus();
         if (this._root) {
-            Main.layoutManager.removeChrome(this._root);
+            if (this._chromeAdded) Main.layoutManager.removeChrome(this._root);
             this._root.destroy();
         }
         this._signals = [];
         this._root = this._left = this._apps = this._right = null;
         this._appSystem = this._favorites = this._tracker = this._interface = null;
-        this._geometry = this._appKey = this._appButtons = null;
+        this._geometry = this._appKey = this._appButtons = this._bounds = null;
+        this._preferences = this._menuManager = null;
+        this._blurLayers = [];
+        this._chromeAdded = false;
     }
 }

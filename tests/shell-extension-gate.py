@@ -22,6 +22,13 @@ for item in manifest["extensions"]:
     assert (item["uuid"] in enabled) == item["enabled_by_default"]
 taskbar_dir = Path("/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26")
 assert (taskbar_dir / "taskbar-model.js").is_file()
+assert (taskbar_dir / "prefs.js").is_file()
+taskbar_source = Gio.SettingsSchemaSource.new_from_directory(str(taskbar_dir / "schemas"), Gio.SettingsSchemaSource.get_default(), True)
+taskbar_schema = taskbar_source.lookup("org.gnome.shell.extensions.elvora-taskbar", False)
+assert taskbar_schema is not None
+taskbar_settings = Gio.Settings.new_full(taskbar_schema, None, None)
+assert taskbar_settings.get_boolean("auto-hide")
+assert taskbar_settings.get_boolean("blur")
 assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
 assert "dash-to-dock@micxgx.gmail.com" not in enabled
 base = "org.gnome.shell.extensions.blur-my-shell"

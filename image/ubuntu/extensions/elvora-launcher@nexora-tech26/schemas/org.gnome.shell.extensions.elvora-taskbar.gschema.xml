@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.elvora-taskbar" path="/org/gnome/shell/extensions/elvora-taskbar/">
+    <key name="auto-hide" type="b">
+      <default>true</default>
+      <summary>Intelligent taskbar hiding</summary>
+      <description>Hide when a window overlaps the taskbar; reveal at the bottom edge.</description>
+    </key>
+    <key name="blur" type="b">
+      <default>true</default>
+      <summary>Taskbar background blur</summary>
+      <description>Use native compositor blur behind the taskbar islands.</description>
+    </key>
+  </schema>
+</schemalist>
