@@ -11,7 +11,10 @@ export default class ElvoraTaskbarPreferences extends ExtensionPreferences {
         const appearance = new Adw.PreferencesGroup({title: 'Appearance',
             description: 'Changes apply immediately. Smaller displays automatically use compact spacing.'});
         const behavior = new Adw.PreferencesGroup({title: 'Behavior'});
+        const layout = new Adw.PreferencesGroup({title: 'Layout and displays',
+            description: 'The taskbar stays on the bottom edge. If its selected display is disconnected, it returns to the primary display.'});
         page.add(appearance);
+        page.add(layout);
         page.add(behavior);
         window.add(page);
 
@@ -50,6 +53,33 @@ export default class ElvoraTaskbarPreferences extends ExtensionPreferences {
             const row = new Adw.SwitchRow({title, subtitle});
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
             behavior.add(row);
+        }
+        for (const [key, title, subtitle, choices] of [
+            ['monitor', 'Display', 'Choose the primary display or a GNOME monitor number.',
+                ['Primary display', ...Array.from({length: 16}, (_, i) => 'Monitor ' + (i + 1))]],
+            ['alignment', 'Alignment', 'Position the floating islands along the bottom edge.',
+                ['Center', 'Left', 'Right']],
+        ]) {
+            const row = new Adw.ComboRow({title, subtitle,
+                model: Gtk.StringList.new(choices), selected: settings.get_int(key)});
+            row.connect('notify::selected', () => {
+                if (settings.is_writable(key) && row.selected < choices.length &&
+                    settings.get_int(key) !== row.selected) settings.set_int(key, row.selected);
+            });
+            changedIds.push(settings.connect('changed::' + key, () => {
+                row.selected = settings.get_int(key);
+            }));
+            settings.bind_writable(key, row, 'sensitive', false);
+            layout.add(row);
+        }
+        for (const [key, title, subtitle] of [
+            ['show-launcher', 'Application launcher', 'Show the left application grid button. It remains available if all islands are disabled.'],
+            ['show-apps', 'Applications', 'Show pinned and running applications.'],
+            ['show-folders', 'Folder shortcuts', 'Show Downloads, Pictures and Documents.'],
+        ]) {
+            const row = new Adw.SwitchRow({title, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            layout.add(row);
         }
         window.connect('close-request', () => {
             for (const id of changedIds.splice(0)) settings.disconnect(id);

@@ -51,5 +51,27 @@
       <default>28</default>
       <summary>Native blur radius</summary>
     </key>
+    <key name="monitor" type="i">
+      <range min="0" max="16"/>
+      <default>0</default>
+      <summary>Target monitor (0 is primary)</summary>
+    </key>
+    <key name="alignment" type="i">
+      <range min="0" max="2"/>
+      <default>0</default>
+      <summary>Bottom alignment: center, left, right</summary>
+    </key>
+    <key name="show-launcher" type="b">
+      <default>true</default>
+      <summary>Show the application launcher island</summary>
+    </key>
+    <key name="show-apps" type="b">
+      <default>true</default>
+      <summary>Show the applications island</summary>
+    </key>
+    <key name="show-folders" type="b">
+      <default>true</default>
+      <summary>Show the folder shortcuts island</summary>
+    </key>
   </schema>
 </schemalist>

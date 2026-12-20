@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, surfaceStyle} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, surfaceStyle, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -55,7 +55,8 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(this._preferences, 'changed::blur', () => this._syncBlur());
         this._connect(this._preferences, 'changed::blur-strength', () => this._syncBlur());
         this._connect(this._preferences, 'changed::opacity', () => this._applyAppearance());
-        for (const key of ['icon-size', 'icon-spacing', 'island-spacing', 'corner-radius'])
+        for (const key of ['icon-size', 'icon-spacing', 'island-spacing', 'corner-radius',
+            'monitor', 'alignment', 'show-launcher', 'show-apps', 'show-folders'])
             this._connect(this._preferences, 'changed::' + key, () => this._rebuild());
         for (const [settings, key] of [[this._preferences, 'hover-zoom'],
             [this._preferences, 'animations'], [this._interface, 'enable-animations']])
@@ -139,11 +140,29 @@ export default class ElvoraTaskbar extends Extension {
         }
     }
 
+    _selectedMonitor() {
+        return chooseMonitor(Main.layoutManager.monitors, Main.layoutManager.primaryMonitor,
+            this._preferences.get_int('monitor'));
+    }
+
+    _islandVisibility() {
+        return islandVisibility({
+            launcher: this._preferences.get_boolean('show-launcher'),
+            apps: this._preferences.get_boolean('show-apps'),
+            folders: this._preferences.get_boolean('show-folders'),
+        });
+    }
+
     _rebuild() {
         if (this._dragging) { this._pendingRebuild = true; return; }
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor) { this._setVisible(false, true); return; }
-        this._geometry = geometry(monitor.width, this._appearanceValues());
+        const monitor = this._selectedMonitor();
+        this._monitor = monitor;
+        if (!monitor) { this._bounds = null; this._setVisible(false, true); return; }
+        this._shown = this._islandVisibility();
+        for (const [island, visible] of [[this._left, this._shown.launcher],
+            [this._apps, this._shown.apps], [this._right, this._shown.folders]])
+            island.get_parent().visible = visible;
+        this._geometry = geometry(monitor.width, this._appearanceValues(), this._shown);
         const {islandGap, height} = this._geometry;
         this._root.set_style(`spacing: ${islandGap}px; padding-bottom: 10px;`);
         this._root.set_height(height);
@@ -461,7 +480,7 @@ export default class ElvoraTaskbar extends Extension {
             focused: window === focused, minimized: window.minimized,
             sticky: window.is_on_all_workspaces(),
         }));
-        const height = Main.layoutManager.primaryMonitor?.height ?? 720;
+        const height = this._monitor?.height ?? 720;
         const limit = Math.max(1, Math.min(5, Math.floor((height - 210) / 86)));
         const {visible, remaining} = windowMenuEntries(entries, activeWorkspace, limit);
         if (visible.length) {
@@ -513,6 +532,8 @@ export default class ElvoraTaskbar extends Extension {
                     menu.addAction('Move right', () => move(shown[index + 1], true), 'go-next-symbolic');
             }
         }
+        if (!this._shown.launcher)
+            menu.addAction('Taskbar settings', () => this.openPreferences(), 'preferences-system-symbolic');
         if (windows.some(window => window.can_close()))
             menu.addAction('Close all windows', () => {
                 for (const window of app.get_windows())
@@ -541,6 +562,8 @@ export default class ElvoraTaskbar extends Extension {
         const folder = path ? Gio.File.new_for_path(path) : null;
         menu.addAction('Open ' + name, () => this._launch(folder ?? home), 'folder-open-symbolic');
         menu.addAction('Open Home', () => this._launch(home), 'user-home-symbolic');
+        if (!this._shown.launcher)
+            menu.addAction('Taskbar settings', () => this.openPreferences(), 'preferences-system-symbolic');
         if (!folder) return;
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Folder items'));
         const status = new PopupMenu.PopupMenuItem('Loading…', {reactive: false, can_focus: false});
@@ -581,8 +604,10 @@ export default class ElvoraTaskbar extends Extension {
 
     _syncVisibility() {
         if (!this._root || !this._geometry || !this._bounds) return;
-        const monitor = Main.layoutManager.primaryMonitor;
-        const blocked = !monitor || this._overviewShowing || Main.overview.visible || Main.sessionMode.isLocked ||
+        const monitor = this._monitor;
+        const valid = monitor && Main.layoutManager.monitors.some(m => m.index === monitor.index &&
+            m.x === monitor.x && m.y === monitor.y && m.width === monitor.width && m.height === monitor.height);
+        const blocked = !valid || this._overviewShowing || Main.overview.visible || Main.sessionMode.isLocked ||
             Main.sessionMode.isGreeter || global.display.get_monitor_in_fullscreen(monitor.index);
         if (blocked) {
             for (const {menu} of this._menus) menu.close(false);
@@ -627,8 +652,8 @@ export default class ElvoraTaskbar extends Extension {
         const byId = new Map([...favorites, ...running].map(app => [app.get_id(), app]));
         const focused = this._tracker.focus_app?.get_id();
         const runningIds = new Set(running.map(app => app.get_id()));
-        const selection = selectApps(favorites.map(app => app.get_id()),
-            [...runningIds], focused, this._geometry.capacity);
+        const selection = this._shown.apps ? selectApps(favorites.map(app => app.get_id()),
+            [...runningIds], focused, this._geometry.capacity) : {ids: [], overflow: false};
         const key = JSON.stringify([selection, favorites.map(app => app.get_id()), global.settings.is_writable('favorite-apps')]);
         if (this._appKey !== key) {
             this._appKey = key;
@@ -650,7 +675,7 @@ export default class ElvoraTaskbar extends Extension {
                 this._appButtons.set(id, button);
                 this._apps.add_child(button);
             }
-            if (selection.overflow || selection.ids.length === 0)
+            if (this._shown.apps && (selection.overflow || selection.ids.length === 0))
                 this._apps.add_child(this._symbolic('Window overview', 'view-more-symbolic',
                     () => Main.overview.show()));
         }
@@ -664,11 +689,10 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _position() {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const monitor = this._monitor;
         if (!monitor || !this._geometry) { this._setVisible(false, true); return; }
         const [, width] = this._root.get_preferred_width(-1);
-        this._bounds = {x: Math.round(monitor.x + (monitor.width - width) / 2),
-            y: monitor.y + monitor.height - this._geometry.height, width, height: this._geometry.height};
+        this._bounds = dockBounds(monitor, width, this._geometry.height, this._preferences.get_int('alignment'));
         this._root.set_position(this._bounds.x, this._bounds.y);
         this._syncVisibility();
     }
@@ -688,7 +712,7 @@ export default class ElvoraTaskbar extends Extension {
         this._signals = [];
         this._root = this._left = this._apps = this._right = null;
         this._appSystem = this._favorites = this._tracker = this._interface = null;
-        this._geometry = this._appKey = this._appButtons = this._bounds = null;
+        this._geometry = this._appKey = this._appButtons = this._bounds = this._monitor = this._shown = null;
         this._preferences = this._menuManager = null;
         this._blurLayers = [];
         this._chromeAdded = false;

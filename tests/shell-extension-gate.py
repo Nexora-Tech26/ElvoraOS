@@ -31,6 +31,10 @@ assert taskbar_settings.get_boolean("auto-hide")
 assert taskbar_settings.get_boolean("blur")
 assert taskbar_settings.get_boolean("animations")
 assert taskbar_settings.get_boolean("hover-zoom")
+assert taskbar_settings.get_int("monitor") == 0
+assert taskbar_settings.get_int("alignment") == 0
+for key in ("show-launcher", "show-apps", "show-folders"):
+    assert taskbar_settings.get_boolean(key), key
 for key, value in (("icon-size", 30), ("icon-spacing", 8), ("island-spacing", 8),
                    ("corner-radius", 30), ("opacity", 76), ("blur-strength", 28)):
     assert taskbar_settings.get_int(key) == value, key

@@ -15,7 +15,28 @@ export function normalizeAppearance(values = {}) {
     }));
 }
 
-export function geometry(monitorWidth, values = {}) {
+export function islandVisibility(values = {}) {
+    const launcher = values.launcher !== false;
+    const apps = values.apps !== false;
+    const folders = values.folders !== false;
+    // Keep an entry point to preferences even if every island is disabled.
+    return {launcher: launcher || (!apps && !folders), apps, folders};
+}
+
+export function chooseMonitor(monitors, primary, selection = 0) {
+    const requested = selection > 0 ? monitors.find(m => m.index === selection - 1) : null;
+    return requested ?? monitors.find(m => m.index === primary?.index) ?? monitors[0] ?? null;
+}
+
+export function dockBounds(monitor, width, height, alignment = 0) {
+    const margin = Math.min(8, Math.max(0, (monitor.width - width) / 2));
+    const free = monitor.width - width;
+    const offset = alignment === 1 ? margin : alignment === 2 ? Math.max(margin, free - margin) : Math.max(0, free / 2);
+    return {x: Math.round(monitor.x + offset), y: monitor.y + monitor.height - height, width, height};
+}
+
+export function geometry(monitorWidth, values = {}, islands = {}) {
+    const shown = islandVisibility(islands);
     const settings = normalizeAppearance(values);
     const compact = monitorWidth < 560;
     let icon = compact ? Math.min(settings['icon-size'], 24) : settings['icon-size'];
@@ -23,11 +44,15 @@ export function geometry(monitorWidth, values = {}) {
     let islandGap = compact ? Math.min(settings['island-spacing'], 6) : settings['island-spacing'];
     let inset = compact ? 4 : 6;
     const buttonPadding = compact ? 12 : 14;
-    const widthFor = count => (count + 4) * (icon + buttonPadding) +
-        3 * (2 * inset + 2) + (count + 1) * gap + 2 * islandGap;
+    const sideButtons = Number(shown.launcher) + 3 * Number(shown.folders);
+    const islandCount = Number(shown.launcher) + Number(shown.apps) + Number(shown.folders);
+    const widthFor = count => (count + sideButtons) * (icon + buttonPadding) +
+        islandCount * (2 * inset + 2) +
+        (Math.max(0, count - 1) + 2 * Number(shown.folders)) * gap +
+        (islandCount - 1) * islandGap;
     // Keep at least one central slot at narrow resolutions; requested
     // preferences remain unchanged for when a wider display is connected.
-    while (widthFor(1) > monitorWidth - 16 && (icon > 16 || gap > 2 || islandGap > 2 || inset > 2)) {
+    while (widthFor(Number(shown.apps)) > monitorWidth - 16 && (icon > 16 || gap > 2 || islandGap > 2 || inset > 2)) {
         if (gap > 2) gap--;
         if (islandGap > 2) islandGap--;
         if (inset > 2) inset--;
@@ -35,8 +60,8 @@ export function geometry(monitorWidth, values = {}) {
     }
     const button = icon + buttonPadding;
     const height = button + 2 * inset + 2 + 10;
-    let capacity = 1;
-    while (capacity < 20 && widthFor(capacity + 1) <= monitorWidth - 16) capacity++;
+    let capacity = Number(shown.apps);
+    while (shown.apps && capacity < 20 && widthFor(capacity + 1) <= monitorWidth - 16) capacity++;
     const radius = Math.min(settings['corner-radius'], Math.floor((height - 10) / 2));
     const buttonRadius = Math.max(4, Math.min(radius - 4, Math.floor(button / 2)));
     // A conservative inset places the rectangular native blur entirely

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, surfaceStyle} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, surfaceStyle, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -80,4 +80,24 @@ assert.equal(geometry(1920,maximum).islandGap,24);
 assert.equal(geometry(1920,minimum).radius,8);
 assert(surfaceStyle(geometry(1920),{'opacity':100},true).includes('rgba(25,30,42,1.00)'));
 assert(surfaceStyle(geometry(1920),{'opacity':35},false).includes('rgba(245,248,255,0.35)'));
+const displays = [{index:0,x:0,y:0,width:1920,height:1080},{index:1,x:-1280,y:80,width:1280,height:720}];
+assert.equal(chooseMonitor(displays,displays[0],0),displays[0]);
+assert.equal(chooseMonitor(displays,displays[0],2),displays[1]);
+assert.equal(chooseMonitor([displays[0]],displays[0],2),displays[0]);
+assert.equal(chooseMonitor([],null,2),null);
+assert.deepEqual(dockBounds(displays[1],400,68,0),{x:-840,y:732,width:400,height:68});
+assert.equal(dockBounds(displays[1],400,68,1).x,-1272);
+assert.equal(dockBounds(displays[1],400,68,2).x,-408);
+assert.deepEqual(islandVisibility({launcher:false,apps:false,folders:false}),{launcher:true,apps:false,folders:false});
+for (const launcher of [false,true]) for (const apps of [false,true]) for (const folders of [false,true]) {
+    const shown = islandVisibility({launcher,apps,folders});
+    for (const width of [240,320,560,1920]) {
+        const g = geometry(width, maximum, shown);
+        const n = Number(shown.launcher)+Number(shown.apps)+Number(shown.folders);
+        const total = (g.capacity+Number(shown.launcher)+3*Number(shown.folders))*g.button +
+            n*(g.inset*2+2)+(Math.max(0,g.capacity-1)+2*Number(shown.folders))*g.gap+(n-1)*g.islandGap;
+        assert(total <= width-16, 'visible islands fit');
+        assert.equal(g.capacity===0,!shown.apps);
+    }
+}
 console.log('ELVORA_TASKBAR_GATE_OK');

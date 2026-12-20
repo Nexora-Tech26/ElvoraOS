@@ -3,10 +3,10 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 6,
+      "version": 7,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
-      "purpose": "Customizable floating islands with adjustable icon size, spacing, rounding, opacity, blur, app menus and drag reordering"
+      "purpose": "Customizable floating islands with display selection, alignment, configurable visibility, native blur and app menus"
     },
     {
       "uuid": "blur-my-shell@aunetx",
