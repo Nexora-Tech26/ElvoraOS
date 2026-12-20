@@ -1,4 +1,4 @@
-"""Part 77: read-only discovery and validated in-memory installer draft."""
+"""Part 78: read-only discovery and validated in-memory disk plans."""
 import json
 import platform
 import runpy
@@ -19,7 +19,7 @@ KEYBOARDS = {
 }
 ARCHES = {"x86_64": "amd64", "aarch64": "arm64", "amd64": "amd64", "arm64": "arm64"}
 LSBLK = ("lsblk", "--json", "--bytes", "--output",
-         "NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,MOUNTPOINTS")
+         "NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,MOUNTPOINTS,PTTYPE,FSTYPE,PARTTYPE")
 
 def timezones():
     return ["UTC"] + sorted(available_timezones() - {"UTC"})
@@ -41,7 +41,7 @@ def current_timezone(zones):
     return "UTC"
 
 def disk_inventory(payload):
-    """List physical disks only; no target eligibility or write operations."""
+    """List physical disks and partitions without exposing labels or mount paths."""
     if not isinstance(payload, dict) or not isinstance(payload.get("blockdevices"), list):
         raise ValueError("Invalid block device inventory")
 
@@ -53,6 +53,13 @@ def disk_inventory(payload):
         if isinstance(mounts, str) and mounts.strip():
             return True
         return any(contains_mount(c) for c in node.get("children") or [] if isinstance(c, dict))
+
+    def partition(node):
+        return {"path": str(node.get("path") or "Unknown"),
+                "size_bytes": node.get("size") if type(node.get("size")) is int else 0,
+                "filesystem": str(node.get("fstype") or "unknown"),
+                "partition_type": str(node.get("parttype") or "unknown"),
+                "mounted": contains_mount(node)}
 
     result = []
     for node in payload["blockdevices"]:
@@ -68,6 +75,13 @@ def disk_inventory(payload):
             "removable": bool(node.get("rm") in (True, 1, "1")),
             "read_only": bool(node.get("ro") in (True, 1, "1")),
             "mounted": contains_mount(node),
+            "partition_table": str(node.get("pttype") or "unknown"),
+            "partitions": [partition(child) for child in node.get("children") or []
+                           if isinstance(child, dict) and child.get("type") == "part"],
+            "has_holders": any(
+                child.get("type") != "part" or bool(child.get("children"))
+                for child in node.get("children") or [] if isinstance(child, dict)),
+            "disk_filesystem": str(node.get("fstype") or ""),
         })
     return result
 
@@ -140,4 +154,70 @@ def sample_snapshot():
             "secure_boot": True, "tpm2_detected": True, "disk_error": None,
             "disks": [{"path": "/dev/vda", "size_bytes": 64 * 1024**3,
                        "model": "Test disk", "transport": "virtio",
-                       "removable": False, "read_only": False, "mounted": False}]}
+                       "removable": False, "read_only": False, "mounted": False,
+                       "partition_table": "unknown", "partitions": [], "has_holders": False,
+                       "disk_filesystem": ""}]}
+
+MIB = 1024**2
+MIN_ROOT_MIB = 16 * 1024
+EFI_MIB = 1024
+RESERVED_MIB = 4
+
+def disk_block_reason(disk, firmware):
+    """Conservative preview eligibility, never permission to erase a device."""
+    if firmware != "uefi":
+        return "UEFI firmware is required for this GPT preview."
+    if disk.get("read_only") or disk.get("mounted") or disk.get("has_holders"):
+        return "Disk is read-only, mounted or has active dependent devices."
+    if disk.get("removable") or disk.get("transport") == "usb":
+        return "Removable and USB disks are excluded to protect live media."
+    if disk.get("disk_filesystem"):
+        return "Whole-disk filesystem or storage signature detected."
+    if disk.get("size_bytes", 0) // MIB < EFI_MIB + MIN_ROOT_MIB + RESERVED_MIB:
+        return "Disk is too small (at least 17 GiB plus alignment space required)."
+    if disk.get("partition_table") not in ("unknown", "gpt", "dos"):
+        return "Unsupported partition table."
+    return None
+
+def os_hint(partition):
+    # Signatures alone cannot prove an operating system is installed.
+    fs = partition.get("filesystem", "").lower()
+    kind = partition.get("partition_type", "").lower()
+    if kind == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b":
+        return "EFI System Partition"
+    if fs in ("ntfs", "bitlocker"):
+        return "Possible Windows data or system volume"
+    if fs in ("ext4", "btrfs", "xfs", "crypto_luks"):
+        return "Possible Linux data or system volume"
+    return "Existing partition"
+
+def disk_plan(system, target, mode="automatic", root_mib=None, confirmed=False):
+    """Return a strictly non-executable GPT replacement preview."""
+    if system.get("disk_error"):
+        raise ValueError("Refresh failed storage inventory.")
+    disks = [d for d in system.get("disks", []) if d.get("path") == target]
+    if len(disks) != 1:
+        raise ValueError("Select exactly one detected disk.")
+    disk = disks[0]
+    reason = disk_block_reason(disk, system.get("firmware"))
+    if reason:
+        raise ValueError(reason)
+    if confirmed is not True:
+        raise ValueError("Acknowledge that future installation would replace all existing partitions.")
+    if mode not in ("automatic", "manual"):
+        raise ValueError("Choose a supported planning mode.")
+    available = disk["size_bytes"] // MIB - EFI_MIB - RESERVED_MIB
+    if mode == "automatic":
+        root_mib = available
+    if type(root_mib) is not int or not MIN_ROOT_MIB <= root_mib <= available:
+        raise ValueError("Root size must fit the disk and be at least 16 GiB.")
+    return {"schema": "org.elvora.installer.storage-preview.v1",
+            "target_disk": target, "partition_table": "gpt",
+            "mode": mode, "replaces_existing_partitions": True,
+            "execution_permitted": False, "execution_performed": False,
+            "partitions": [
+                {"purpose": "EFI", "filesystem": "fat32", "size_mib": EFI_MIB},
+                {"purpose": "Root", "filesystem": "ext4", "size_mib": root_mib},
+            ],
+            "reserved_mib": RESERVED_MIB, "unallocated_mib": available - root_mib,
+            "existing_partition_count": len(disk.get("partitions", []))}

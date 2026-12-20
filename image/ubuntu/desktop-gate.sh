@@ -2,7 +2,7 @@
 set -euo pipefail
 export LC_ALL=C
 die() { echo "DESKTOP_GATE_FAIL: $*" >&2; exit 1; }
-for pkg in gnome-shell mutter gdm3 gnome-session xwayland nautilus gnome-control-center gnome-software gnome-calculator gnome-calendar gnome-clocks gnome-text-editor epiphany-browser libreoffice-writer libreoffice-calc libreoffice-impress; do
+for pkg in gnome-shell mutter gdm3 gnome-session xwayland nautilus gnome-control-center gnome-software gnome-calculator gnome-calendar gnome-clocks gnome-text-editor firefox libreoffice-writer libreoffice-calc libreoffice-impress; do
   status="$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null || true)"
   if [[ "$status" != installed ]]; then
     # Mutter is a source package on Ubuntu; the runtime binaries are libmutter-*.
@@ -24,4 +24,8 @@ for app in vm internet connect ai; do
   test ! -e "/usr/local/bin/elvora-$app" || die "Unexpected custom app elvora-$app"
   test ! -e "/usr/share/applications/elvora-$app.desktop" || die "Unexpected custom desktop app elvora-$app"
 done
+test -x /usr/bin/firefox || die "Firefox executable absent"
+test -f /usr/share/applications/firefox.desktop || die "Firefox launcher absent"
+grep -Fx 'x-scheme-handler/https=firefox.desktop;' /etc/xdg/mimeapps.list || die "Firefox MIME default"
+dpkg-query -W -f='${Version}' firefox | grep -qv 'snap' || die "Unexpected Firefox Snap transition package"
 echo 'DESKTOP_STATIC_GATE_OK (runtime desktop not tested)'

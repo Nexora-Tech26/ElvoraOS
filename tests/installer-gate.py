@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Part 77 installer safety and regional draft checks, no block device writes."""
+"""Part 78 installer safety and regional draft checks, no block device writes."""
 import json
 import subprocess
 import sys
@@ -68,6 +68,65 @@ class InstallerGate(unittest.TestCase):
             p.write_text("MemTotal:       8388608 kB\nMemFree: 1 kB\n")
             self.assertEqual(model.ram_mib(p), 8192)
             self.assertIsNone(model.ram_mib(p.with_name("missing")))
+
+    def test_partition_plan(self):
+        system = model.sample_snapshot()
+        disk = system["disks"][0]
+        with self.assertRaises(ValueError):
+            model.disk_plan(system, disk["path"])
+        plan = model.disk_plan(system, disk["path"], confirmed=True)
+        self.assertEqual(plan["partition_table"], "gpt")
+        self.assertFalse(plan["execution_permitted"])
+        self.assertFalse(plan["execution_performed"])
+        self.assertEqual(sum(p["size_mib"] for p in plan["partitions"]) +
+                         plan["reserved_mib"] + plan["unallocated_mib"], disk["size_bytes"] // model.MIB)
+        manual = model.disk_plan(system, disk["path"], "manual", 20480, True)
+        self.assertEqual(manual["partitions"][1]["size_mib"], 20480)
+        self.assertGreater(manual["unallocated_mib"], 0)
+        for size in (0, 1000000, True, 20480.5):
+            with self.assertRaises(ValueError):
+                model.disk_plan(system, disk["path"], "manual", size, True)
+
+    def test_protected_targets(self):
+        for key, value in (("read_only", True), ("mounted", True),
+                           ("has_holders", True), ("removable", True),
+                           ("transport", "usb"), ("size_bytes", 1024),
+                           ("disk_filesystem", "ext4"), ("partition_table", "other")):
+            system = model.sample_snapshot()
+            system["disks"][0][key] = value
+            with self.assertRaises(ValueError):
+                model.disk_plan(system, "/dev/vda", confirmed=True)
+        for key, value in (("disk_error", "Failed"), ("firmware", "bios-or-unknown")):
+            system = model.sample_snapshot()
+            system[key] = value
+            with self.assertRaises(ValueError):
+                model.disk_plan(system, "/dev/vda", confirmed=True)
+        with self.assertRaises(ValueError):
+            model.disk_plan(model.sample_snapshot(), "/dev/missing", confirmed=True)
+
+    def test_partition_inventory(self):
+        disks = model.disk_inventory({"blockdevices": [
+            {"type": "disk", "path": "/dev/vda", "size": 64 * 1024**3, "pttype": "gpt",
+             "children": [{"type": "part", "path": "/dev/vda1", "size": 1024**3,
+                           "fstype": "vfat", "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"},
+                          {"type": "part", "path": "/dev/vda2", "size": 20*1024**3,
+                           "fstype": "ntfs", "children": [{"type": "crypt"}]}]}
+        ]})
+        self.assertEqual(disks[0]["partition_table"], "gpt")
+        self.assertTrue(disks[0]["has_holders"])
+        self.assertEqual(model.os_hint(disks[0]["partitions"][0]), "EFI System Partition")
+        self.assertIn("Possible Windows", model.os_hint(disks[0]["partitions"][1]))
+
+    def test_firefox_packaging(self):
+        image = (ROOT / "build/ubuntu-live.sh").read_text()
+        browser = (ROOT / "build/install-firefox.sh").read_text()
+        self.assertIn("part=78", image)
+        self.assertIn("bash build/install-firefox.sh", image)
+        self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
+        self.assertNotIn("epiphany-browser", image)
+        self.assertIn("Signed-By:", browser)
+        self.assertIn("35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3", browser)
+        self.assertFalse((ROOT / "image/ubuntu/internet").exists())
 
     def test_integration(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()

@@ -10,7 +10,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_installer_model as model
 
-PAGES = ("Welcome", "Region", "System", "Review")
+PAGES = ("Welcome", "Region", "System", "Storage", "Review")
 
 def label(text, css=None):
     item = Gtk.Label(label=text, xalign=0, wrap=True, selectable=False)
@@ -92,8 +92,35 @@ class Installer(Adw.Application):
         system.append(refresh)
         self.refresh = refresh
 
-        review = self.page(PAGES[3], "Ready for the next step",
-                           "Review your preferences. Disk selection and installation are not available in this preview.")
+        storage = self.page(PAGES[3], "Storage", "Plan a GPT layout. Existing partitions are shown for inspection. Nothing will be written.")
+        group = Adw.PreferencesGroup()
+        self.target = self.combo(group, "Target disk", ["Select a disk"], 0)
+        self.mode = self.combo(group, "Partitioning", ["Automatic (whole disk)", "Manual (root size)"], 0)
+        storage.append(group)
+        self.existing = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        storage.append(self.existing)
+        self.root_size = Gtk.SpinButton.new_with_range(16, 16, 1)
+        self.root_size.set_numeric(True)
+        self.root_size.set_hexpand(True)
+        self.root_size_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.root_size_row.append(label("Root partition size (GiB)"))
+        self.root_size_row.append(self.root_size)
+        storage.append(self.root_size_row)
+        self.ack = Gtk.CheckButton(label="I understand that this plan would replace all existing partitions.")
+        storage.append(self.ack)
+        self.preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        storage.append(self.preview)
+        self.storage_status = label("")
+        storage.append(self.storage_status)
+        self.targets = []
+        self.plan = None
+        self.target.connect("notify::selected", self.target_changed)
+        self.mode.connect("notify::selected", self.plan_changed)
+        self.ack.connect("toggled", self.plan_changed)
+        self.root_size.connect("value-changed", self.plan_changed)
+
+        review = self.page(PAGES[4], "Review installation plan",
+                           "This is a non-executable preview. Installation and disk writes are not available.")
         self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         review.append(self.summary)
         copy = Gtk.Button(label="Copy setup draft", halign=Gtk.Align.START)
@@ -134,6 +161,8 @@ class Installer(Adw.Application):
             list(model.KEYBOARDS)[self.keyboard.get_selected()])
 
     def advance(self, *_):
+        if self.index == 3 and self.plan is None:
+            return
         if self.index == len(PAGES) - 1:
             self.window.close()
             return
@@ -146,16 +175,19 @@ class Installer(Adw.Application):
         self.stack.set_visible_child_name(PAGES[index])
         self.steps.set_text(f"{index+1} of {len(PAGES)} · {PAGES[index]}")
         self.back.set_sensitive(index > 0)
-        self.next.set_label("Done" if index == 3 else "Continue")
+        self.next.set_label("Done" if index == 4 else "Continue")
         if index == 2:
             if self.system is None:
                 self.scan()
         elif index == 3:
+            self.plan_changed()
+        elif index == 4:
             self.render_review()
         self.update_buttons()
 
     def update_buttons(self):
-        self.next.set_sensitive(not (self.index == 2 and self.scanning))
+        self.next.set_sensitive(not (self.index == 2 and self.scanning) and
+                                not (self.index == 3 and self.plan is None))
         self.refresh.set_sensitive(not self.scanning)
 
     def scan(self):
@@ -226,8 +258,70 @@ class Installer(Adw.Application):
                      "drive-harddisk-symbolic", info)
         if not system["disks"]:
             self.disk_group.append(label("No physical disk reported.", "dim-label"))
+        self.reset_storage()
         self.update_buttons()
         return GLib.SOURCE_REMOVE
+
+    def reset_storage(self):
+        self.plan = None
+        self.targets = list(self.system.get("disks", []))
+        names = ["Select a disk"] + [
+            f'{d["path"]} · {d["model"]} · {d["size_bytes"]/1024**3:.1f} GiB'
+            for d in self.targets]
+        self.target.set_model(Gtk.StringList.new(names))
+        self.target.set_selected(0)
+        self.target_changed()
+
+    def selected_disk(self):
+        index = self.target.get_selected()
+        return self.targets[index-1] if 1 <= index <= len(self.targets) else None
+
+    def bar(self, box, title, size, total):
+        box.append(label(title))
+        bar = Gtk.ProgressBar()
+        bar.set_fraction(max(0.0, min(1.0, size / max(total, 1))))
+        box.append(bar)
+
+    def target_changed(self, *_):
+        self.ack.set_active(False)
+        disk = self.selected_disk()
+        self.clear(self.existing)
+        if disk:
+            self.existing.append(label("Current partition table: " + disk.get("partition_table", "unknown").upper(), "heading"))
+            for part in disk.get("partitions", []):
+                self.bar(self.existing,
+                         f'{part["path"]} · {part["filesystem"]} · {part["size_bytes"]/1024**3:.1f} GiB · {model.os_hint(part)}',
+                         part["size_bytes"], disk["size_bytes"])
+            if not disk.get("partitions"):
+                self.existing.append(label("No partitions reported.", "dim-label"))
+            maximum = (disk["size_bytes"] // model.MIB - model.EFI_MIB - model.RESERVED_MIB) // 1024
+            self.root_size.set_range(16, max(16, maximum))
+            self.root_size.set_value(max(16, maximum))
+        self.plan_changed()
+
+    def plan_changed(self, *_):
+        self.plan = None
+        self.clear(self.preview)
+        disk = self.selected_disk()
+        manual = self.mode.get_selected() == 1
+        self.root_size_row.set_visible(manual)
+        if disk is None:
+            self.storage_status.set_text("Select a detected disk.")
+        else:
+            try:
+                self.plan = model.disk_plan(self.system, disk["path"],
+                    "manual" if manual else "automatic",
+                    self.root_size.get_value_as_int() * 1024, self.ack.get_active())
+                self.preview.append(label("Proposed GPT layout", "title-3"))
+                for part in self.plan["partitions"]:
+                    self.bar(self.preview,
+                             f'{part["purpose"]} · {part["filesystem"]} · {part["size_mib"]/1024:.2f} GiB',
+                             part["size_mib"] * model.MIB, disk["size_bytes"])
+                self.preview.append(label(f'Unallocated: {self.plan["unallocated_mib"]/1024:.2f} GiB'))
+                self.storage_status.set_text("Preview ready. No changes will be made.")
+            except ValueError as error:
+                self.storage_status.set_text(str(error))
+        self.update_buttons()
 
     def render_review(self):
         draft = self.regional()
@@ -235,11 +329,15 @@ class Installer(Adw.Application):
         self.row(self.summary, "Language", model.LOCALES[draft.locale], "preferences-desktop-locale-symbolic")
         self.row(self.summary, "Time zone", draft.timezone, "preferences-system-time-symbolic")
         self.row(self.summary, "Keyboard", model.KEYBOARDS[draft.keyboard], "input-keyboard-symbolic")
-        self.row(self.summary, "Disk selection", "Not configured", "drive-harddisk-symbolic")
+        self.row(self.summary, "Disk selection", self.plan["target_disk"] if self.plan else "Not configured", "drive-harddisk-symbolic")
+        if self.plan:
+            self.row(self.summary, "Partition table", "GPT · replace existing", "drive-harddisk-symbolic")
         self.copy_status.set_text("")
 
     def copy(self, *_):
         draft = self.regional().draft(self.system or {}, self.zones)
+        if self.plan is not None:
+            draft["storage_preview"] = self.plan
         self.window.get_clipboard().set(json.dumps(draft, indent=2))
         self.copy_status.set_text("Setup draft copied.")
 
@@ -256,6 +354,15 @@ class Installer(Adw.Application):
         assert self.system["disks"][0]["path"] == "/dev/vda"
         assert self.next.get_sensitive()
         self.goto(3)
+        assert not self.next.get_sensitive()
+        self.target.set_selected(1)
+        assert not self.next.get_sensitive()
+        self.ack.set_active(True)
+        assert self.next.get_sensitive() and self.plan["target_disk"] == "/dev/vda"
+        self.mode.set_selected(1)
+        self.root_size.set_value(20)
+        assert self.plan["partitions"][1]["size_mib"] == 20480
+        self.goto(4)
         assert self.next.get_label() == "Done"
         draft = self.regional().draft(self.system, self.zones)
         assert draft["target_disk"] is None and not draft["execution_permitted"]
@@ -264,6 +371,8 @@ class Installer(Adw.Application):
         self.goto(1)
         assert self.locale.get_selected() == 1
         self.goto(3)
+        self.target.set_selected(0)
+        assert self.plan is None and not self.next.get_sensitive()
         print("ELVORA_INSTALLER_GUI_GATE_OK")
         self.window.destroy()
 
