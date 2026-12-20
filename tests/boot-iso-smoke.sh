@@ -25,13 +25,15 @@ smoke() {
     local mode=$1
     shift
     local log="boot-$mode-serial.log"
-    qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none \
+    qemu-system-x86_64 -machine q35,smm=on -m 4096 -smp 2 -display none \
         -serial "file:$log" -no-reboot "$@" > "boot-$mode-qemu.log" 2>&1 &
     pid=$!
     local firmware=uefi
     [[ $mode != bios ]] || firmware=bios
+    local marker="ELVORA_LIVE_ROOT_OK firmware=$firmware"
+    [[ $mode != secure-boot ]] || marker="$marker secure_boot=enabled"
     for ((i=0;i<60;i++)); do
-        if grep -q "ELVORA_LIVE_ROOT_OK firmware=$firmware" "$log" 2>/dev/null; then
+        if grep -Fq "$marker" "$log" 2>/dev/null; then
             echo "ELVORA_BOOT_OK: $mode"
             kill "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true
@@ -55,3 +57,16 @@ for mode in uefi-cd uefi-disk; do
         smoke "$mode" "${args[@]}" -drive "if=virtio,format=raw,readonly=on,file=$iso" -boot c
     fi
 done
+
+# Enroll ONLY the ephemeral build certificate into a disposable VM varstore.
+# This never accesses the host's EFI variables.
+secure_code=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+test -f "$secure_code"
+test -f secureboot-development.pem
+guid=9fe91075-03e1-4c79-9a9c-a0a871563510
+virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.fd --output "$state/secure.fd" \
+    --set-pk "$guid" secureboot-development.pem --add-kek "$guid" secureboot-development.pem \
+    --add-db "$guid" secureboot-development.pem --secure-boot
+smoke secure-boot -global driver=cfi.pflash01,property=secure,value=on \
+    -drive "if=pflash,format=raw,readonly=on,file=$secure_code" \
+    -drive "if=pflash,format=raw,file=$state/secure.fd" -cdrom "$iso" -boot d

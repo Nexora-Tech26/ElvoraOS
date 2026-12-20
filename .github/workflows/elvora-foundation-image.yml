@@ -9,6 +9,9 @@ on:
       - 'build/ubuntu-live.sh'
       - 'build/make-hybrid-iso.sh'
       - 'build/stage-efi.py'
+      - 'build/make-signed-uki.sh'
+      - 'build/validate-uki.py'
+      - 'tests/secure-boot-gate.py'
       - 'build/install-plymouth.sh'
       - 'tests/plymouth-gate.py'
       - 'tests/boot-foundation-gate.py'
@@ -33,6 +36,8 @@ jobs:
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
           bash -n build/make-hybrid-iso.sh tests/boot-iso-smoke.sh
           python3 tests/boot-foundation-gate.py
+          bash -n build/make-signed-uki.sh
+          python3 tests/secure-boot-gate.py
           bash -n build/install-plymouth.sh
           sh -n image/ubuntu/boot/elvora-init-bottom
           python3 tests/plymouth-gate.py
@@ -50,7 +55,7 @@ jobs:
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
           ! grep -Fq '\\${db:Status-Status}' image/ubuntu/desktop-gate.sh
           ! grep -Fq '\\${Package}' build/ubuntu-live.sh
-      - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin xorriso mtools dosfstools librsvg2-bin qemu-system-x86 ovmf gettext libglib2.0-dev-bin make
+      - run: sudo apt-get update && sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools grub-pc-bin xorriso mtools dosfstools librsvg2-bin qemu-system-x86 ovmf systemd-ukify sbsigntool openssl python3-virt-firmware gettext libglib2.0-dev-bin make
       - run: |
           sudo ln -sf gutsy /usr/share/debootstrap/scripts/resolute
           bash -n build/ubuntu-live.sh

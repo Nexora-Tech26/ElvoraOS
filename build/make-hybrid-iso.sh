@@ -5,18 +5,25 @@ set -euo pipefail
 root=$1 iso=$2 work=$3 output=$4
 stage="$work/esp-stage"
 esp="$work/elvora-esp.img"
-python3 build/stage-efi.py --arch amd64 --root "$root" --live "$iso/casper" --dest "$stage"
-# FAT32 includes the EFI stub kernel and entire initramfs. Reserve ample space
+bash build/make-signed-uki.sh "$root" "$iso" "$work" "$(dirname "$output")"
+python3 build/stage-efi.py --arch amd64 --signed-dir "$work/signed-efi" --dest "$stage"
+# FAT32 includes both signed UKIs. Reserve ample space
 # and round up to MiB; never depend on the initramfs having a fixed size.
 bytes=$(du -sb "$stage" | cut -f1)
 mib=$(( (bytes + 1048575) / 1048576 + 64 ))
 (( mib < 4096 )) || { echo "ESP exceeds supported size" >&2; exit 1; }
 truncate -s "$((mib * 1048576))" "$esp"
 mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
-mcopy -i "$esp" -s "$stage/EFI" "$stage/loader" "$stage/casper" ::/
+mcopy -i "$esp" -s "$stage/EFI" "$stage/loader" ::/
 # Read back critical paths before composing the hybrid image.
-for file in EFI/BOOT/BOOTX64.EFI loader/loader.conf loader/entries/elvora-live.conf casper/vmlinuz casper/initrd; do
+for file in EFI/BOOT/BOOTX64.EFI loader/loader.conf loader/entries/elvora-live.conf EFI/Elvora/elvora-live.efi EFI/Elvora/elvora-safe.efi; do
     mdir -i "$esp" "::/$file" >/dev/null
+done
+# Ensure FAT assembly did not modify any signed EFI payload.
+for file in EFI/BOOT/BOOTX64.EFI EFI/Elvora/elvora-live.efi EFI/Elvora/elvora-safe.efi; do
+    mcopy -i "$esp" "::/$file" "$work/efi-readback"
+    cmp "$stage/$file" "$work/efi-readback"
+    rm -f "$work/efi-readback"
 done
 mkdir -p "$iso/boot/grub/i386-pc"
 cat > "$work/grub-embedded.cfg" <<'CFG'

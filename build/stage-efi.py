@@ -55,11 +55,36 @@ def stage(root, live, dest, arch):
     return dest
 
 
+def stage_signed(signed, dest, arch):
+    """Stage only signed UKI payloads. Cryptographic verification is performed
+    by the signing build gate before this architecture/layout step."""
+    _, fallback, machine = PLATFORMS[arch]
+    files = {"boot-manager.efi": f"EFI/BOOT/{fallback}",
+             "elvora-live.efi": "EFI/Elvora/elvora-live.efi",
+             "elvora-safe.efi": "EFI/Elvora/elvora-safe.efi"}
+    for name in files:
+        if pe_machine(signed / name) != machine:
+            raise ValueError(f"{name}: wrong architecture")
+    dest.mkdir(parents=True, exist_ok=True)
+    if any(dest.iterdir()):
+        raise ValueError("ESP staging directory must be empty")
+    for folder in ("EFI/BOOT", "EFI/Elvora", "loader/entries"):
+        (dest / folder).mkdir(parents=True)
+    for name, output in files.items():
+        shutil.copyfile(signed / name, dest / output)
+    (dest / "loader/loader.conf").write_text(
+        "default elvora-live.conf\ntimeout 0\nconsole-mode keep\neditor no\nauto-entries no\nauto-firmware no\n")
+    for name, title in (("elvora-live", "Try Elvora OS"),
+                        ("elvora-safe", "Try Elvora OS (safe graphics)")):
+        (dest / f"loader/entries/{name}.conf").write_text(
+            f"title {title}\nefi /EFI/Elvora/{name}.efi\n")
+    return dest
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arch", choices=PLATFORMS, required=True)
-    parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--live", type=Path, required=True)
+    parser.add_argument("--signed-dir", type=Path, required=True)
     parser.add_argument("--dest", type=Path, required=True)
     args = parser.parse_args()
-    stage(args.root, args.live, args.dest, args.arch)
+    stage_signed(args.signed_dir, args.dest, args.arch)

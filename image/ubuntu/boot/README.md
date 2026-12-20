@@ -26,3 +26,26 @@ Plymouth's boot messages. Safe graphics entries disable Plymouth and omit
 quiet/splash. The serial checkpoint is emitted after mounting the live root;
 it does not assert that a desktop or graphical splash was rendered.
 No LUKS enrollment, GDM replacement or secure boot policy is added here.
+
+## Part 73 — development Secure Boot
+
+UEFI media now contains a signed systemd-boot manager and two independently
+signed UKIs (normal, safe graphics). Each UKI includes kernel, initramfs,
+OS metadata and fixed boot arguments. The build compares embedded kernel
+and initrd content with the inputs and verifies Authenticode signatures.
+It also corrupts a temporary signature-test copy and requires rejection.
+
+The signing certificate is generated uniquely for each build. Only public
+PEM/DER certificates and a SHA-256 fingerprint are published. Private
+material stays in a restricted temporary signing directory and is removed
+after signing. The build does not use or enroll production keys.
+
+A fourth VM smoke test uses a disposable OVMF variable store with the
+development certificate and Secure Boot enforcement enabled. The guest
+must report Secure Boot enabled and reach the live-root checkpoint.
+This does not enroll keys on physical devices or establish trust from
+Microsoft/OEM firmware; do not replace a real machine's PK or KEK.
+Legacy BIOS remains outside Secure Boot. The live squashfs itself is
+not authenticated by the UKI; verified-root design and release signing
+are separate future work. Never treat a per-build development certificate
+as a persistent release trust anchor.
