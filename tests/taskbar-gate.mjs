@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, surfaceStyle, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, themePalette, surfaceStyle, panelPalette, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -78,8 +78,8 @@ for (const width of [240,320,480,560,768,1024,1920,3840]) {
 assert.equal(geometry(1920,maximum).icon,44);
 assert.equal(geometry(1920,maximum).islandGap,24);
 assert.equal(geometry(1920,minimum).radius,8);
-assert(surfaceStyle(geometry(1920),{'opacity':100},true).includes('rgba(25,30,42,1.00)'));
-assert(surfaceStyle(geometry(1920),{'opacity':35},false).includes('rgba(245,248,255,0.35)'));
+assert(surfaceStyle(geometry(1920),{'opacity':100},themePalette(null,null,true)).includes('rgba(25,30,42,1.00)'));
+assert(surfaceStyle(geometry(1920),{'opacity':35},themePalette(null,null,false)).includes('rgba(245,248,255,0.35)'));
 const displays = [{index:0,x:0,y:0,width:1920,height:1080},{index:1,x:-1280,y:80,width:1280,height:720}];
 assert.equal(chooseMonitor(displays,displays[0],0),displays[0]);
 assert.equal(chooseMonitor(displays,displays[0],2),displays[1]);
@@ -101,3 +101,15 @@ for (const launcher of [false,true]) for (const apps of [false,true]) for (const
     }
 }
 console.log('ELVORA_TASKBAR_GATE_OK');
+
+const palette = themePalette({red:42,green:61,blue:83,alpha:255}, {red:225,green:240,blue:253,alpha:255});
+assert.deepEqual(palette, {sampled:true, background:[42,61,83], foreground:[225,240,253]});
+assert(surfaceStyle(geometry(1920),{},palette).includes('rgba(42,61,83,0.88)'));
+assert(surfaceStyle(geometry(1920),{},palette,false).includes('rgba(42,61,83,1.00)'));
+assert(surfaceStyle(geometry(1920),{},palette,true,true).includes('rgba(42,61,83,1.00)'));
+assert(surfaceStyle(geometry(1920),{},palette).includes('color: rgb(225,240,253)'));
+assert.deepEqual(panelPalette(palette,true)['dark-bgcolor'], ['0.1647','0.2392','0.3255']);
+assert.deepEqual(panelPalette(palette,false)['light-fgcolor'], ['0.8824','0.9412','0.9922']);
+assert.deepEqual(panelPalette(themePalette(null,null),true), {});
+assert.equal(themePalette({red:1,green:2,blue:3,alpha:0}, {red:255,green:255,blue:255,alpha:255}).sampled,false);
+console.log('ELVORA_ADAPTIVE_THEME_GATE_OK');

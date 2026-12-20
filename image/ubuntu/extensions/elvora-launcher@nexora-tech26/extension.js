@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, surfaceStyle, panelPalette, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -23,11 +23,31 @@ export default class ElvoraTaskbar extends Extension {
         this._pendingRebuild = false;
         this._disabling = false;
         this._targetVisible = null;
+        this._themeSource = 0;
+        this._blurEnabled = false;
+        this._palette = null;
         this._preferences = this.getSettings();
         this._appSystem = Shell.AppSystem.get_default();
         this._favorites = AppFavorites.getAppFavorites();
         this._tracker = Shell.WindowTracker.get_default();
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
+        // A non-interactive, invisible probe reads the real Shell popup theme, never
+        // the taskbar's own inline tint. This avoids palette feedback on reload.
+        this._themeProbe = new St.Widget({style_class: 'popup-menu-content',
+            reactive: false, opacity: 0, width: 1, height: 1});
+        Main.uiGroup.add_child(this._themeProbe);
+        this._connect(St.ThemeContext.get_for_stage(global.stage), 'changed', () => this._queueTheme());
+        this._connect(this._a11y, 'changed::high-contrast', () => this._queueTheme());
+        try {
+            const source = Gio.SettingsSchemaSource.new_from_directory(
+                '/usr/share/gnome-shell/extensions/openbar@neuromorph/schemas',
+                Gio.SettingsSchemaSource.get_default(), true);
+            const schema = source.lookup('org.gnome.shell.extensions.openbar', true);
+            this._openbar = schema ? new Gio.Settings({settings_schema: schema}) : null;
+        } catch (_) {
+            this._openbar = null; // native Shell and taskbar still work without OpenBar
+        }
         this._root = new St.BoxLayout({style_class: 'elvora-taskbar', reactive: false, visible: false});
         this._left = this._island();
         this._apps = this._island();
@@ -66,7 +86,7 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(global.settings, 'writable-changed::favorite-apps', () => this._queueRefresh());
         this._connect(this._appSystem, 'installed-changed', () => this._queueRefresh());
         this._connect(this._tracker, 'notify::focus-app', () => this._queueRefresh());
-        this._connect(this._interface, 'changed::color-scheme', () => this._updateTheme());
+        this._connect(this._interface, 'changed::color-scheme', () => this._queueTheme());
         this._connect(this._interface, 'changed::icon-theme', () => this._rebuild());
         this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
         this._connect(this._preferences, 'changed::auto-hide', () => this._configureChrome());
@@ -81,6 +101,7 @@ export default class ElvoraTaskbar extends Extension {
             this._connect(settings, 'changed::' + key, () => this._syncMotionSettings());
 
         this._updateTheme();
+        this._queueTheme();
         this._syncBlur();
         this._rebuild();
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
@@ -176,11 +197,54 @@ export default class ElvoraTaskbar extends Extension {
         }), action);
     }
 
+    _queueTheme() {
+        if (this._disabling || this._themeSource) return;
+        // Let MeowterialYou and OpenBar finish applying their styles first.
+        this._themeSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
+            this._themeSource = 0;
+            if (!this._disabling) this._updateTheme();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     _updateTheme() {
         const dark = this._interface.get_string('color-scheme') === 'prefer-dark';
+        const highContrast = this._a11y.get_boolean('high-contrast');
+        let background, foreground;
+        try {
+            const node = this._themeProbe.get_theme_node();
+            background = node.get_background_color();
+            foreground = node.get_foreground_color();
+        } catch (_) {
+            // Use contrast-safe neutral defaults if the Shell theme is not ready.
+        }
+        this._palette = themePalette(background, foreground, dark);
+        this._highContrast = highContrast;
         if (dark) this._root.remove_style_class_name('elvora-taskbar-light');
         else this._root.add_style_class_name('elvora-taskbar-light');
         this._applyAppearance();
+        this._syncPanelPalette(dark);
+    }
+
+    _syncPanelPalette(dark) {
+        const settings = this._openbar;
+        if (!settings || this._highContrast || !this._palette.sampled ||
+            !global.settings.get_strv('enabled-extensions').includes('openbar@neuromorph') ||
+            settings.get_string('bartype') !== 'Floating') return;
+        try {
+            let changed = false;
+            for (const [key, value] of Object.entries(panelPalette(this._palette, dark))) {
+                if (!settings.settings_schema.has_key(key) || !settings.is_writable(key)) continue;
+                // Numeric comparison avoids reload loops due to differing decimal formatting.
+                const current = settings.get_strv(key);
+                if (current.length === value.length && current.every((v, i) => Math.abs(Number(v) - Number(value[i])) < 0.00005)) continue;
+                changed = settings.set_strv(key, value) || changed;
+            }
+            if (changed && settings.settings_schema.has_key('trigger-reload') && settings.is_writable('trigger-reload'))
+                settings.set_boolean('trigger-reload', !settings.get_boolean('trigger-reload'));
+        } catch (error) {
+            console.warn('[Elvora Taskbar] Panel theme sync unavailable: ' + error.message);
+        }
     }
 
     _appearanceValues() {
@@ -189,8 +253,9 @@ export default class ElvoraTaskbar extends Extension {
 
     _applyAppearance() {
         if (!this._geometry) return;
-        // Use the current Shell theme's popup surface instead of a separate blue palette.
-        const style = `spacing: ${this._geometry.gap}px; padding: ${this._geometry.inset}px; border-radius: ${this._geometry.radius}px; margin: 0;`;
+        // Keep the theme's color but lower only the surface opacity, not its icons.
+        const style = surfaceStyle(this._geometry, this._appearanceValues(),
+            this._palette ?? themePalette(null, null), this._blurEnabled, this._highContrast);
         for (const island of [this._left, this._apps, this._right])
             island.set_style(style);
         const inset = this._geometry.blurInset;
@@ -298,6 +363,8 @@ export default class ElvoraTaskbar extends Extension {
         if (enabled) this._root.add_style_class_name('elvora-taskbar-blurred');
         else this._root.remove_style_class_name('elvora-taskbar-blurred');
         for (const layer of this._blurLayers) layer.visible = enabled;
+        this._blurEnabled = enabled;
+        this._applyAppearance();
     }
 
     _createMenu(button, kind, populate) {
@@ -773,9 +840,12 @@ export default class ElvoraTaskbar extends Extension {
         this._endDrag();
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }
+        if (this._themeSource) { GLib.source_remove(this._themeSource); this._themeSource = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
         if (this._nativeDash && this._nativeDashWasVisible) this._nativeDash.show();
         this._nativeDash = null;
+        this._themeProbe?.destroy();
+        this._themeProbe = this._openbar = this._a11y = this._palette = null;
         this._destroyMenus();
         if (this._root) {
             this._root.remove_all_transitions();

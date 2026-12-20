@@ -43,7 +43,7 @@
     </key>
     <key name="opacity" type="i">
       <range min="35" max="100"/>
-      <default>76</default>
+      <default>88</default>
       <summary>Surface opacity percent</summary>
     </key>
     <key name="blur-strength" type="i">

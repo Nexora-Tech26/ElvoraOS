@@ -4,7 +4,7 @@ export const APPEARANCE = [
     {key: 'icon-spacing', min: 4, max: 16, default: 8, title: 'Icon spacing (px)', subtitle: 'Space between buttons in each island.'},
     {key: 'island-spacing', min: 4, max: 24, default: 8, title: 'Island spacing (px)', subtitle: 'Space between the three floating islands.'},
     {key: 'corner-radius', min: 8, max: 36, default: 30, title: 'Corner radius (px)', subtitle: 'From soft squares to rounded capsules.'},
-    {key: 'opacity', min: 35, max: 100, default: 76, title: 'Surface opacity (%)', subtitle: '100% is fully opaque.'},
+    {key: 'opacity', min: 35, max: 100, default: 88, title: 'Surface opacity (%)', subtitle: '100% is fully opaque.'},
     {key: 'blur-strength', min: 0, max: 60, default: 28, title: 'Blur strength', subtitle: '0 disables background blur.'},
 ];
 
@@ -70,11 +70,30 @@ export function geometry(monitorWidth, values = {}, islands = {}) {
     return {button, icon, gap, islandGap, inset, height, capacity, compact, radius, buttonRadius, blurInset};
 }
 
-export function surfaceStyle(layout, values = {}, dark = true) {
+// Shell theme colors are bytes (Cogl.Color); reject missing/transparent samples.
+export function themePalette(background, foreground, dark = true) {
+    const valid = color => color && ['red', 'green', 'blue', 'alpha'].every(
+        key => Number.isInteger(color[key]) && color[key] >= 0 && color[key] <= 255) && color.alpha > 0;
+    const sampled = valid(background) && valid(foreground);
+    const rgb = color => [color.red, color.green, color.blue];
+    return {sampled, background: sampled ? rgb(background) : dark ? [25, 30, 42] : [245, 248, 255],
+        foreground: sampled ? rgb(foreground) : dark ? [238, 242, 255] : [32, 40, 58]};
+}
+
+export function surfaceStyle(layout, values = {}, palette = themePalette(null, null), blur = true, highContrast = false) {
     const settings = normalizeAppearance(values);
-    const alpha = settings.opacity / 100;
-    const rgb = dark ? '25,30,42' : '245,248,255';
-    return `spacing: ${layout.gap}px; padding: ${layout.inset}px; border-radius: ${layout.radius}px; background-color: rgba(${rgb},${alpha.toFixed(2)});`;
+    const alpha = blur && !highContrast ? settings.opacity / 100 : 1;
+    return `spacing: ${layout.gap}px; padding: ${layout.inset}px; border-radius: ${layout.radius}px; margin: 0; background-color: rgba(${palette.background.join(',')},${alpha.toFixed(2)}); color: rgb(${palette.foreground.join(',')});`;
+}
+
+// OpenBar consumes normalized decimal strings, not RGB byte values.
+export function panelPalette(palette, dark) {
+    if (!palette.sampled) return {};
+    const mode = dark ? 'dark' : 'light';
+    const normalized = channels => channels.map(value => (value / 255).toFixed(4));
+    const bg = normalized(palette.background), fg = normalized(palette.foreground);
+    return {bgcolor: bg, iscolor: bg, fgcolor: fg,
+        [mode + '-bgcolor']: bg, [mode + '-iscolor']: bg, [mode + '-fgcolor']: fg};
 }
 
 export function selectApps(favorites, running, focused, capacity) {

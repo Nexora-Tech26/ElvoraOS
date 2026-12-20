@@ -19,7 +19,7 @@
 }
 .elvora-taskbar-button.focused .elvora-taskbar-indicator {
     width: 14px;
-    background-color: rgba(145,145,145,1);
+    background-color: -st-accent-color;
 }
 
 .elvora-taskbar-backdrop { background-color: rgba(0,0,0,0.01); }
