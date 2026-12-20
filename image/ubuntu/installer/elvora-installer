@@ -108,6 +108,14 @@ class Installer(Adw.Application):
         storage.append(self.root_size_row)
         self.ack = Gtk.CheckButton(label="I understand that this plan would replace all existing partitions.")
         storage.append(self.ack)
+        self.encrypt = Gtk.CheckButton(label="Encrypt the root partition (LUKS2)")
+        storage.append(self.encrypt)
+        self.recovery_ack = Gtk.CheckButton(label="I will store recovery information separately from the encrypted disk.")
+        self.recovery_ack.set_visible(False)
+        storage.append(self.recovery_ack)
+        self.tpm_info = label("TPM auto-unlock requires a signed installed boot chain.", "dim-label")
+        self.tpm_info.set_visible(False)
+        storage.append(self.tpm_info)
         self.preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         storage.append(self.preview)
         self.storage_status = label("")
@@ -117,6 +125,8 @@ class Installer(Adw.Application):
         self.target.connect("notify::selected", self.target_changed)
         self.mode.connect("notify::selected", self.plan_changed)
         self.ack.connect("toggled", self.plan_changed)
+        self.encrypt.connect("toggled", self.encryption_changed)
+        self.recovery_ack.connect("toggled", self.plan_changed)
         self.root_size.connect("value-changed", self.plan_changed)
 
         review = self.page(PAGES[4], "Review installation plan",
@@ -284,6 +294,7 @@ class Installer(Adw.Application):
 
     def target_changed(self, *_):
         self.ack.set_active(False)
+        self.recovery_ack.set_active(False)
         disk = self.selected_disk()
         self.clear(self.existing)
         if disk:
@@ -299,23 +310,34 @@ class Installer(Adw.Application):
             self.root_size.set_value(max(16, maximum))
         self.plan_changed()
 
+    def encryption_changed(self, *_):
+        self.recovery_ack.set_active(False)
+        self.plan_changed()
+
     def plan_changed(self, *_):
         self.plan = None
         self.clear(self.preview)
         disk = self.selected_disk()
         manual = self.mode.get_selected() == 1
         self.root_size_row.set_visible(manual)
+        encrypted = self.encrypt.get_active()
+        self.recovery_ack.set_visible(encrypted)
+        self.tpm_info.set_visible(encrypted)
+        hardware = (self.system or {}).get("secure_boot") is True and (self.system or {}).get("tpm2_detected") is True
+        self.tpm_info.set_text(("TPM 2.0 and Secure Boot detected. " if hardware else "TPM 2.0 and Secure Boot not both confirmed. ") +
+                               "Automatic root unlock is not enabled in this preview.")
         if disk is None:
             self.storage_status.set_text("Select a detected disk.")
         else:
             try:
                 self.plan = model.disk_plan(self.system, disk["path"],
                     "manual" if manual else "automatic",
-                    self.root_size.get_value_as_int() * 1024, self.ack.get_active())
+                    self.root_size.get_value_as_int() * 1024, self.ack.get_active(),
+                    encrypted=encrypted, recovery_ack=self.recovery_ack.get_active())
                 self.preview.append(label("Proposed GPT layout", "title-3"))
                 for part in self.plan["partitions"]:
                     self.bar(self.preview,
-                             f'{part["purpose"]} · {part["filesystem"]} · {part["size_mib"]/1024:.2f} GiB',
+                             f'{part["purpose"]} · {part.get("container") or part["filesystem"]} · {part["size_mib"]/1024:.2f} GiB',
                              part["size_mib"] * model.MIB, disk["size_bytes"])
                 self.preview.append(label(f'Unallocated: {self.plan["unallocated_mib"]/1024:.2f} GiB'))
                 self.storage_status.set_text("Preview ready. No changes will be made.")
@@ -332,6 +354,7 @@ class Installer(Adw.Application):
         self.row(self.summary, "Disk selection", self.plan["target_disk"] if self.plan else "Not configured", "drive-harddisk-symbolic")
         if self.plan:
             self.row(self.summary, "Partition table", "GPT · replace existing", "drive-harddisk-symbolic")
+            self.row(self.summary, "Encryption", "LUKS2 · recovery required" if self.plan["encryption"]["enabled"] else "Off", "changes-prevent-symbolic")
         self.copy_status.set_text("")
 
     def copy(self, *_):
@@ -362,6 +385,10 @@ class Installer(Adw.Application):
         self.mode.set_selected(1)
         self.root_size.set_value(20)
         assert self.plan["partitions"][1]["size_mib"] == 20480
+        self.encrypt.set_active(True)
+        assert self.plan is None and not self.next.get_sensitive()
+        self.recovery_ack.set_active(True)
+        assert self.plan["encryption"]["enabled"] and not self.plan["encryption"]["tpm_auto_unlock"]
         self.goto(4)
         assert self.next.get_label() == "Done"
         draft = self.regional().draft(self.system, self.zones)

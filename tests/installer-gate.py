@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Part 78 installer safety and regional draft checks, no block device writes."""
 import json
+import runpy
+import socket
 import subprocess
 import sys
 import tempfile
@@ -120,13 +122,45 @@ class InstallerGate(unittest.TestCase):
     def test_firefox_packaging(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
         browser = (ROOT / "build/install-firefox.sh").read_text()
-        self.assertIn("part=79", image)
+        self.assertIn("part=80", image)
         self.assertIn("bash build/install-firefox.sh", image)
         self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
         self.assertNotIn("epiphany-browser", image)
         self.assertIn("Signed-By:", browser)
         self.assertIn("35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3", browser)
         self.assertFalse((ROOT / "image/ubuntu/internet").exists())
+
+    def test_encrypted_preview(self):
+        system = model.sample_snapshot()
+        with self.assertRaises(ValueError):
+            model.disk_plan(system, "/dev/vda", confirmed=True, encrypted=True)
+        plan = model.disk_plan(system, "/dev/vda", confirmed=True, encrypted=True, recovery_ack=True)
+        self.assertEqual(plan["partitions"][1]["container"], "LUKS2")
+        self.assertTrue(plan["encryption"]["header_backup_required"])
+        self.assertTrue(plan["encryption"]["tpm_hardware_ready"])
+        self.assertFalse(plan["encryption"]["tpm_auto_unlock"])
+        self.assertFalse(plan["encryption"]["recovery_saved"])
+        self.assertFalse(plan["execution_permitted"])
+
+    def test_recovery_serial_secret_not_logged(self):
+        boot = runpy.run_path(str(ROOT / "tests/encrypted-boot-serial.py"))["boot"]
+        key = b"a" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "key").write_bytes(key)
+            received = []
+            class GuestSocket:
+                chunks = [b"Please unlock disk elvora-root: ",
+                          key + b"\nELVORA_INSTALLED_ENCRYPTED_ROOT_OK\n"]
+                def settimeout(self, _): pass
+                def connect(self, _): pass
+                def sendall(self, value): received.append(value)
+                def recv(self, _): return self.chunks.pop(0)
+                def close(self): pass
+            with patch.object(socket, "socket", return_value=GuestSocket()):
+                boot(str(directory / "sock"), str(directory / "key"), str(directory / "log"), timeout=3)
+            self.assertEqual(received, [key + b"\r"])
+            self.assertNotIn(key, (directory / "log").read_bytes())
 
     def test_vm_engine_integration(self):
         engine = (ROOT / "image/ubuntu/installer/elvora-install-image").read_text()
@@ -135,6 +169,9 @@ class InstallerGate(unittest.TestCase):
         self.assertIn('losetup --find --show --partscan "$disk"', engine)
         self.assertIn('ln -T -- "$disk" "$output"', engine)
         self.assertIn("ELVORA_INSTALLED_ROOT_OK", engine)
+        self.assertIn("ELVORA_INSTALLED_ENCRYPTED_ROOT_OK", engine)
+        self.assertIn("cryptsetup luksHeaderBackup", engine)
+        self.assertIn("update-initramfs -u", engine)
         image = (ROOT / "build/install-installer.sh").read_text()
         self.assertIn("elvora-install-image", image)
 

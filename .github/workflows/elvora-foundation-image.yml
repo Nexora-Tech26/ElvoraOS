@@ -26,6 +26,7 @@ on:
       - 'build/install-firefox.sh'
       - 'tests/installer-gate.py'
       - 'tests/install-image-smoke.sh'
+      - 'tests/encrypted-boot-serial.py'
       - 'tests/app-suite-gate.py'
       - 'tests/encryption-gate.py'
       - 'build/make-signed-uki.sh'
@@ -65,6 +66,7 @@ jobs:
           python3 tests/encryption-gate.py
           python3 tests/app-suite-gate.py
           python3 tests/installer-gate.py
+          python3 -m py_compile tests/encrypted-boot-serial.py
           bash -n build/install-installer.sh build/install-firefox.sh image/ubuntu/installer/elvora-install-image tests/install-image-smoke.sh
           python3 -m py_compile image/ubuntu/installer/elvora-installer image/ubuntu/installer/elvora_installer_model.py
           bash -n build/install-app-suite.sh image/ubuntu/app-suite/nautilus-checksum image/ubuntu/app-suite/nautilus-compare
@@ -90,7 +92,7 @@ jobs:
       - run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso mtools dosfstools librsvg2-bin systemd-ukify sbsigntool openssl gettext libglib2.0-dev-bin make gnupg curl fdisk e2fsprogs
+          sudo apt-get install -y debootstrap ubuntu-keyring squashfs-tools xorriso mtools dosfstools librsvg2-bin systemd-ukify sbsigntool openssl gettext libglib2.0-dev-bin make gnupg curl fdisk e2fsprogs cryptsetup-bin
           if [[ "$ELVORA_ARCH" == arm64 ]]; then
             sudo apt-get install -y qemu-system-arm qemu-efi-aarch64
           else
@@ -116,7 +118,11 @@ jobs:
       - name: Install and boot disposable VM disk
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part79-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part80-AMD64.iso
+      - name: Install LUKS2 VM disk and boot with recovery key
+        if: env.ELVORA_ARCH == 'amd64'
+        run: |
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part80-AMD64.iso --encrypted
       - uses: actions/upload-artifact@v4
         if: always()
         with:

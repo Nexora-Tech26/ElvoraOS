@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Part 79 experimental offline installation engine. Writes ONLY a newly
+# Part 80 experimental offline installation engine. Writes ONLY a newly
 # allocated VM disk image and its own loop device; no physical target supported.
 set -euo pipefail
 export LC_ALL=C
+umask 077
 die() { echo "INSTALL_IMAGE_FAIL: $*" >&2; exit 1; }
-[[ $# == 3 && $1 == --create-new-image ]] || die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img"
+encrypted=0
+case "${1:-}" in
+  --create-new-image) [[ $# == 3 ]] || die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img" ;;
+  --create-encrypted-image) [[ $# == 5 ]] || die "Usage: $0 --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE"; encrypted=1 ;;
+  *) die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img OR --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE" ;;
+esac
 [[ $EUID == 0 ]] || die "Run as root inside a private mount namespace"
 source_image=$(realpath -e -- "$2")
 [[ -f $source_image && ! -b $source_image ]] || die "Expected trusted regular SquashFS file"
@@ -12,16 +18,30 @@ output=$(realpath -m -- "$3")
 [[ $output == *.img && ! -e $output && ! -L $3 ]] || die "Output must be a new .img file"
 [[ $(readlink /proc/self/ns/mnt) != $(readlink /proc/1/ns/mnt) ]] || die "Run with unshare --mount --propagation private"
 unsquashfs -s "$source_image" >/dev/null
+if (( encrypted )); then
+    [[ -f $4 && ! -L $4 && $(stat -c '%a' "$4") == 600 ]] || die "Passphrase file must be a regular mode-0600 file"
+    passphrase=$(realpath -e -- "$4")
+    [[ $(stat -c '%s' "$passphrase") -ge 16 && $(stat -c '%s' "$passphrase") -le 512 ]] || die "Passphrase file must contain 16–512 bytes"
+    recovery=$(realpath -m -- "$5")
+    header="$recovery.luks-header"
+    [[ ! -e $recovery && ! -L $5 && ! -e $header && ! -L $header && $recovery != "$output" && $header != "$output" ]] || die "Recovery and header backup must be new separate files"
+    [[ ! -e /dev/mapper/elvora-root ]] || die "Mapper name already in use; no existing mapper will be modified"
+fi
 # mktemp underneath output parent enables atomic hard-link publication.
 work=$(mktemp -d -- "$(dirname "$output")/.elvora-install.XXXXXXXX")
 disk="$work/disk.img"
 root="$work/root"
 loop=
+mapped=0
 cleanup() {
     local rc=$?
     trap - EXIT
+    for path in dev proc sys; do
+        if mountpoint -q "$root/$path"; then umount -R "$root/$path" || rc=1; fi
+    done
     if mountpoint -q "$root/boot/efi"; then umount "$root/boot/efi" || rc=1; fi
     if mountpoint -q "$root"; then umount "$root" || rc=1; fi
+    if (( mapped )); then cryptsetup close elvora-root || rc=1; fi
     if [[ -n $loop ]]; then losetup -d "$loop" || rc=1; fi
     if ! mountpoint -q "$root" && ! mountpoint -q "$root/boot/efi"; then rm -rf -- "$work"; fi
     exit "$rc"
@@ -50,11 +70,31 @@ done
 [[ -b $esp && -b $rootdev ]] || die "Partition devices missing"
 [[ $(lsblk -dnro PKNAME "$esp") == "${loop##*/}" && $(lsblk -dnro PKNAME "$rootdev") == "${loop##*/}" ]] || die "Unexpected partition parent"
 mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
-mkfs.ext4 -F -L ELVORA_ROOT "$rootdev"
-root_uuid=$(blkid -s UUID -o value "$rootdev")
+volume="$rootdev"
+luks_uuid=
+if (( encrypted )); then
+    echo "ELVORA_INSTALL_PHASE=luks2"
+    # Both targets have already been verified as children of our new loop disk.
+    cryptsetup luksFormat --type luks2 --batch-mode --key-file "$passphrase" "$rootdev"
+    cryptsetup isLuks --type luks2 "$rootdev"
+    python3 -c 'import secrets; print(secrets.token_hex(32), end="")' > "$work/recovery"
+    cryptsetup luksAddKey --key-file "$passphrase" "$rootdev" "$work/recovery"
+    cryptsetup open --type luks --test-passphrase --key-file "$work/recovery" "$rootdev"
+    cryptsetup open --type luks --test-passphrase --key-file "$passphrase" "$rootdev"
+    cryptsetup luksHeaderBackup "$rootdev" --header-backup-file "$work/luks-header"
+    chmod 600 "$work/recovery" "$work/luks-header"
+    cryptsetup luksDump --header "$work/luks-header" "$rootdev" >/dev/null
+    luks_uuid=$(cryptsetup luksUUID "$rootdev")
+    [[ $luks_uuid =~ ^[0-9a-fA-F-]+$ ]] || die "Invalid LUKS UUID"
+    cryptsetup open --key-file "$passphrase" "$rootdev" elvora-root
+    mapped=1
+    volume=/dev/mapper/elvora-root
+fi
+mkfs.ext4 -F -L ELVORA_ROOT "$volume"
+root_uuid=$(blkid -s UUID -o value "$volume")
 esp_uuid=$(blkid -s UUID -o value "$esp")
 [[ $root_uuid =~ ^[0-9a-fA-F-]+$ && $esp_uuid =~ ^[0-9a-fA-F-]+$ ]] || die "Invalid filesystem identity"
-mount "$rootdev" "$root"
+mount "$volume" "$root"
 echo "ELVORA_INSTALL_PHASE=extract"
 unsquashfs -processors 2 -f -d "$root" "$source_image"
 grep -q '^ID=elvora$' "$root/usr/lib/os-release" || die "Source is not ElvoraOS"
@@ -70,17 +110,35 @@ kernel=$(find "$root/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -print | sort -
 initrd="$root/boot/initrd.img-${kernel##*vmlinuz-}"
 test -s "$initrd"
 test -s "$root/usr/lib/systemd/boot/efi/$binary"
+printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' "$root_uuid" "$esp_uuid" > "$root/etc/fstab"
+if (( encrypted )); then
+    echo "ELVORA_INSTALL_PHASE=encrypted-initramfs"
+    printf 'elvora-root UUID=%s none luks,initramfs\n' "$luks_uuid" > "$root/etc/crypttab"
+    mkdir -p "$root/etc/cryptsetup-initramfs"
+    printf '\nCRYPTSETUP=y\n' >> "$root/etc/cryptsetup-initramfs/conf-hook"
+    for path in dev proc sys; do
+        mount --rbind "/$path" "$root/$path"
+        mount --make-rslave "$root/$path"
+    done
+    chroot "$root" update-initramfs -u -k "${kernel##*vmlinuz-}"
+    for path in sys proc dev; do umount -R "$root/$path"; done
+    test -s "$initrd"
+    # A passphrase prompt is visible on the serial console for VM validation.
+    boot_extra=" cryptopts=target=elvora-root,source=UUID=$luks_uuid,luks plymouth.enable=0"
+else
+    boot_extra=
+fi
 echo "ELVORA_INSTALL_PHASE=bootloader"
 install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT/$fallback"
 install -Dm644 "$kernel" "$root/boot/efi/EFI/Elvora/vmlinuz"
 install -Dm644 "$initrd" "$root/boot/efi/EFI/Elvora/initrd"
 mkdir -p "$root/boot/efi/loader/entries"
 printf '%s\n' 'default elvora.conf' 'timeout 1' 'editor no' 'auto-entries no' 'auto-firmware no' > "$root/boot/efi/loader/loader.conf"
-printf 'title ElvoraOS\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s\n' "$root_uuid" "$serial" > "$root/boot/efi/loader/entries/elvora.conf"
-printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' "$root_uuid" "$esp_uuid" > "$root/etc/fstab"
-# No test account, credentials, EFI NVRAM or TPM mutations.
+printf 'title ElvoraOS\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$boot_extra" > "$root/boot/efi/loader/entries/elvora.conf"
+# No test account, secret files in installed root, EFI NVRAM or TPM mutations.
 rm -f "$root/etc/machine-id"
 touch "$root/etc/machine-id"
+chmod 644 "$root/etc/machine-id"
 mkdir -p "$root/etc/systemd/system/multi-user.target.wants"
 cat > "$root/etc/systemd/system/elvora-installed-root-check.service" <<'UNIT'
 [Unit]
@@ -97,12 +155,32 @@ StandardError=journal+console
 [Install]
 WantedBy=multi-user.target
 UNIT
+chmod 644 "$root/etc/systemd/system/elvora-installed-root-check.service"
+if (( encrypted )); then
+    sed -i 's@echo ELVORA_INSTALLED_ROOT_OK@cryptsetup status elvora-root >/dev/null \&\& echo ELVORA_INSTALLED_ENCRYPTED_ROOT_OK@' "$root/etc/systemd/system/elvora-installed-root-check.service"
+fi
 ln -sfn ../elvora-installed-root-check.service "$root/etc/systemd/system/multi-user.target.wants/elvora-installed-root-check.service"
 sync
 umount "$root/boot/efi"
 umount "$root"
+if (( mapped )); then cryptsetup close elvora-root; mapped=0; fi
 losetup -d "$loop"
 loop=
 # Never overwrite an existing destination, even if it appeared mid-install.
+if (( encrypted )); then
+    # Copy to exclusive mode-0600 destinations, never print either secret.
+    # Publish recovery first: an encrypted image is not delivered without it.
+    python3 - "$work/recovery" "$recovery" "$work/luks-header" "$header" <<'PUBLISH'
+import os, shutil, sys
+for source, dest in zip(sys.argv[1::2], sys.argv[2::2]):
+    with open(source, "rb") as inp:
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as out:
+            shutil.copyfileobj(inp, out)
+            out.flush()
+            os.fsync(out.fileno())
+PUBLISH
+    echo "ELVORA_INSTALL_ENCRYPTION_OK luks2=1 recovery=1 header=1"
+fi
 ln -T -- "$disk" "$output"
 echo "ELVORA_INSTALL_IMAGE_OK"

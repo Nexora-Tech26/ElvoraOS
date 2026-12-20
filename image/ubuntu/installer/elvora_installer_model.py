@@ -191,7 +191,8 @@ def os_hint(partition):
         return "Possible Linux data or system volume"
     return "Existing partition"
 
-def disk_plan(system, target, mode="automatic", root_mib=None, confirmed=False):
+def disk_plan(system, target, mode="automatic", root_mib=None, confirmed=False, *,
+              encrypted=False, recovery_ack=False):
     """Return a strictly non-executable GPT replacement preview."""
     if system.get("disk_error"):
         raise ValueError("Refresh failed storage inventory.")
@@ -204,6 +205,10 @@ def disk_plan(system, target, mode="automatic", root_mib=None, confirmed=False):
         raise ValueError(reason)
     if confirmed is not True:
         raise ValueError("Acknowledge that future installation would replace all existing partitions.")
+    if type(encrypted) is not bool:
+        raise ValueError("Invalid encryption selection.")
+    if encrypted and recovery_ack is not True:
+        raise ValueError("Acknowledge that recovery information must be saved separately before installation.")
     if mode not in ("automatic", "manual"):
         raise ValueError("Choose a supported planning mode.")
     available = disk["size_bytes"] // MIB - EFI_MIB - RESERVED_MIB
@@ -217,7 +222,12 @@ def disk_plan(system, target, mode="automatic", root_mib=None, confirmed=False):
             "execution_permitted": False, "execution_performed": False,
             "partitions": [
                 {"purpose": "EFI", "filesystem": "fat32", "size_mib": EFI_MIB},
-                {"purpose": "Root", "filesystem": "ext4", "size_mib": root_mib},
+                {"purpose": "Root", "filesystem": "ext4", "size_mib": root_mib,
+                 "container": "LUKS2" if encrypted else None},
             ],
+            "encryption": {"enabled": encrypted, "format": "LUKS2" if encrypted else None,
+                           "recovery_required": encrypted, "recovery_saved": False,
+                           "header_backup_required": encrypted, "tpm_auto_unlock": False,
+                           "tpm_hardware_ready": system.get("secure_boot") is True and system.get("tpm2_detected") is True},
             "reserved_mib": RESERVED_MIB, "unallocated_mib": available - root_mib,
             "existing_partition_count": len(disk.get("partitions", []))}

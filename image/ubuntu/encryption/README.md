@@ -27,3 +27,9 @@ The installed system, encrypted root provisioning, recovery-key UI,
 Plymouth password prompt on an actual encrypted root and TPM unlock
 across a reboot will be validated with the installer. No current live
 image or user disk is automatically encrypted by this part.
+
+## Part 80 status
+The VM-only image engine provisions an encrypted ext4 root, two separately tested
+keyslots and an offline LUKS header backup. The encrypted VM boot gate uses the
+recovery key; it does not enroll the installed root in a TPM. Existing live-ISO
+TPM testing remains independent of installed-system auto-unlock.

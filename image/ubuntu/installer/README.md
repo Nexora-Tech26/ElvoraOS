@@ -32,3 +32,20 @@ and ARM64 installation boot have not been verified.
 
 ## Desktop polish
 MeowterialYou remains the palette owner, OpenBar owns the top panel and Elvora owns bottom islands. Part 79 adds sampled tonal outlines, stronger default blur, more expressive Shell geometry, spring-like icon motion and menu-content transitions. Existing animation and high-contrast preferences are respected. Real GNOME frame pacing and multi-monitor rendering still require runtime validation.
+
+## Part 80 — encrypted installation on disposable VM disks
+
+Storage preview offers LUKS2 and a separate recovery acknowledgement, but never
+collects or exports actual secrets. The experimental image engine accepts
+`--create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE`.
+The private passphrase file must be mode 0600, contain 16–512 bytes of passphrase
+text without a trailing newline, and be kept outside the image. A separate
+64-character random recovery key and LUKS header backup are written to new
+mode-0600 files. Both keys are tested; the recovery file and header must be
+stored securely off the encrypted disk. The root is ext4 inside LUKS2, the ESP
+remains unencrypted. The engine writes crypttab and rebuilds initramfs.
+The AMD64 gate creates a fresh encrypted disk, boots through a disposable
+UEFI VM and supplies the recovery key at the serial unlock prompt. No keys or
+images from this test are published. The existing signed live ISO TPM smoke
+is preserved. TPM root auto-unlock remains disabled pending signed installed
+UKI and phase-aware PCR policy; the GTK installer cannot format real disks.
