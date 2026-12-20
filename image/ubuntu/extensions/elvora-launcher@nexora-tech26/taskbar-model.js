@@ -70,14 +70,37 @@ export function geometry(monitorWidth, values = {}, islands = {}) {
     return {button, icon, gap, islandGap, inset, height, capacity, compact, radius, buttonRadius, blurInset};
 }
 
-// Shell theme colors are bytes (Cogl.Color); reject missing/transparent samples.
-export function themePalette(background, foreground, dark = true) {
+// WCAG relative luminance for opaque RGB colors. Reject transient or
+// unreadable theme samples rather than publishing them to the top bar.
+export function relativeLuminance(rgb) {
+    const linear = rgb.map(value => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+export function contrastRatio(a, b) {
+    const values = [relativeLuminance(a), relativeLuminance(b)];
+    return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+}
+
+export function themePalette(background, foreground, dark = true, highContrast = false) {
     const valid = color => color && ['red', 'green', 'blue', 'alpha'].every(
-        key => Number.isInteger(color[key]) && color[key] >= 0 && color[key] <= 255) && color.alpha > 0;
-    const sampled = valid(background) && valid(foreground);
+        key => Number.isInteger(color[key]) && color[key] >= 0 && color[key] <= 255) && color.alpha >= 128;
     const rgb = color => [color.red, color.green, color.blue];
+    if (highContrast)
+        return {sampled: false, background: dark ? [0, 0, 0] : [255, 255, 255],
+            foreground: dark ? [255, 255, 255] : [0, 0, 0]};
+    const sampled = valid(background) && valid(foreground) &&
+        contrastRatio(rgb(background), rgb(foreground)) >= 4.5 &&
+        (relativeLuminance(rgb(background)) < relativeLuminance(rgb(foreground))) === dark;
     return {sampled, background: sampled ? rgb(background) : dark ? [25, 30, 42] : [245, 248, 255],
         foreground: sampled ? rgb(foreground) : dark ? [238, 242, 255] : [32, 40, 58]};
+}
+
+export function blurAllowed(enabled, radius, highContrast) {
+    return Boolean(enabled && Number.isFinite(radius) && radius > 0 && !highContrast);
 }
 
 export function surfaceStyle(layout, values = {}, palette = themePalette(null, null), blur = true, highContrast = false) {

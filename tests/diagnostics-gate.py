@@ -28,4 +28,10 @@ assert "metadata-mismatch" in codes(evaluate(manifest, {**installed,taskbar:{"ve
 assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","apply-gtk":True}))
 assert "material-theme-layer-disabled" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","gtk4-enabled":False}))
 assert "topbar-layout-differs-from-default" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","bartype":"Trilands"}))
+for key in ("apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak", "transparent-panel"):
+    assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
+    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}
+for key in ("panel-blur", "applications-blur"):
+    assert "possible-blur-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
+    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}
 print("ELVORA_DIAGNOSTICS_GATE_OK")

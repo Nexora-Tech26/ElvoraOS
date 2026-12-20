@@ -3,7 +3,7 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 12,
+      "version": 13,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
       "purpose": "Single taskbar on desktop and native Activities/app grid; adaptive Shell palette and blur"

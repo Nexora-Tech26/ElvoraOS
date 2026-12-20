@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -53,6 +53,7 @@ export default class ElvoraTaskbar extends Extension {
             this._openbar = null; // native Shell and taskbar still work without OpenBar
         }
         this._root = new St.BoxLayout({style_class: 'elvora-taskbar', reactive: false, visible: false});
+        if (!this._motionEnabled()) this._root.add_style_class_name('elvora-reduced-motion');
         this._left = this._island();
         this._apps = this._island();
         this._right = this._island();
@@ -96,7 +97,6 @@ export default class ElvoraTaskbar extends Extension {
 
         this._updateTheme();
         this._queueTheme();
-        this._syncBlur();
         this._rebuild();
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
             this._syncVisibility();
@@ -254,17 +254,21 @@ export default class ElvoraTaskbar extends Extension {
         } catch (_) {
             // Use contrast-safe neutral defaults if the Shell theme is not ready.
         }
-        this._palette = themePalette(background, foreground, dark);
+        this._palette = themePalette(background, foreground, dark, highContrast);
+        const contrastChanged = this._highContrast !== highContrast;
         this._highContrast = highContrast;
         if (dark) this._root.remove_style_class_name('elvora-taskbar-light');
         else this._root.add_style_class_name('elvora-taskbar-light');
-        this._applyAppearance();
+        if (contrastChanged) this._syncBlur();
+        else this._applyAppearance();
         this._syncPanelPalette(dark);
     }
 
     _syncPanelPalette(dark) {
         const settings = this._openbar;
         if (!settings || this._highContrast || !this._palette.sampled ||
+            global.settings.get_boolean('disable-user-extensions') ||
+            global.settings.get_strv('disabled-extensions').includes('openbar@neuromorph') ||
             !global.settings.get_strv('enabled-extensions').includes('openbar@neuromorph') ||
             settings.get_string('bartype') !== 'Floating') return;
         try {
@@ -397,7 +401,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _syncBlur() {
         const radius = this._preferences.get_int('blur-strength');
-        let enabled = this._preferences.get_boolean('blur') && radius > 0;
+        let enabled = blurAllowed(this._preferences.get_boolean('blur'), radius, this._highContrast);
         for (const layer of this._blurLayers) {
             if (layer.get_effect('elvora-background-blur')) layer.remove_effect_by_name('elvora-background-blur');
             if (!enabled) continue;
@@ -467,6 +471,8 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _syncMotionSettings() {
+        if (this._motionEnabled()) this._root.remove_style_class_name('elvora-reduced-motion');
+        else this._root.add_style_class_name('elvora-reduced-motion');
         for (const island of [this._left, this._apps, this._right])
             for (const button of island.get_children()) this._updateIconMotion(button);
         if (!this._motionEnabled() && this._targetVisible !== null)

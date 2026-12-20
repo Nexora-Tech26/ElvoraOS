@@ -7,6 +7,7 @@
     padding: 0;
     transition-duration: 160ms;
 }
+.elvora-reduced-motion .elvora-taskbar-button { transition-duration: 0ms; }
 .elvora-taskbar-app-content { spacing: 2px; }
 .elvora-taskbar-indicator {
     width: 4px;

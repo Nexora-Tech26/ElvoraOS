@@ -53,9 +53,12 @@ def evaluate(manifest, installed, configured, disabled, master_disabled,
         for key in ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled"):
             if appearance.get(key) is False:
                 issue("warning", "material-theme-layer-disabled", key)
-        for key in ("apply-gtk", "apply-all-shell", "menustyle"):
+        for key in ("apply-gtk", "apply-all-shell", "menustyle", "apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak", "transparent-panel"):
             if appearance.get(key) is True:
                 issue("warning", "possible-theme-overlap", key)
+        for key in ("panel-blur", "applications-blur"):
+            if appearance.get(key) is True:
+                issue("warning", "possible-blur-overlap", key)
         if appearance.get("bartype") not in (None, "Floating"):
             issue("warning", "topbar-layout-differs-from-default", "OpenBar")
     return {"gnome_major": manifest["gnome_major"], "runtime_checked": runtime is not None,
@@ -100,8 +103,8 @@ def main():
     appearance = {"icon-theme": Gio.Settings.new("org.gnome.desktop.interface").get_string("icon-theme")}
     source = Gio.SettingsSchemaSource.get_default()
     for uuid, schema_id, keys in [
-        ("openbar@neuromorph", "org.gnome.shell.extensions.openbar", ("apply-gtk", "apply-all-shell", "menustyle", "bartype")),
-        ("meowterialyou@supsugam.github.com", "org.gnome.shell.extensions.meowterialyou", ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled")),
+        ("openbar@neuromorph", "org.gnome.shell.extensions.openbar", ("apply-gtk", "apply-all-shell", "menustyle", "bartype", "apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak")),
+        ("meowterialyou@supsugam.github.com", "org.gnome.shell.extensions.meowterialyou", ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled", "transparent-panel")),
     ]:
         try:
             local = Gio.SettingsSchemaSource.new_from_directory(str(root / uuid / "schemas"), source, True)
@@ -113,6 +116,10 @@ def main():
                         appearance[key] = settings.get_value(key).unpack()
         except GLib.Error:
             pass
+    for component in ("panel", "applications"):
+        schema = source.lookup("org.gnome.shell.extensions.blur-my-shell." + component, True)
+        if schema and schema.has_key("blur"):
+            appearance[component + "-blur"] = Gio.Settings.new_full(schema, None, None).get_boolean("blur")
     report = evaluate(manifest, installed, configured, disabled, master, runtime, shadowed, appearance)
     if not args.installed_only and runtime is None:
         report["findings"].append({"severity":"warning","code":"shell-session-unavailable","subject":"GNOME Shell"})

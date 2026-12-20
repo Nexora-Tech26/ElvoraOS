@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, themePalette, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, themePalette, contrastRatio, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -118,3 +118,17 @@ assert.equal(shouldInspectWindows(state), true);
 for (const update of [{autoHide:false},{edge:true},{menuOpen:true},{held:true},{keyboardFocus:true}])
     assert.equal(shouldInspectWindows({...state,...update}), false);
 console.log('ELVORA_TASKBAR_INTERACTION_GATE_OK');
+
+// Unreadable and stale opposite-mode samples must not propagate into OpenBar.
+const rgb = (red, green, blue, alpha = 255) => ({red, green, blue, alpha});
+assert.equal(contrastRatio([0,0,0], [255,255,255]), 21);
+assert.equal(themePalette(rgb(60,60,60), rgb(65,65,65), true).sampled, false);
+assert.equal(themePalette(rgb(245,245,245), rgb(30,30,30), true).sampled, false);
+assert.equal(themePalette(rgb(15,15,15), rgb(240,240,240), false).sampled, false);
+assert.equal(themePalette(rgb(245,245,245), rgb(30,30,30), false).sampled, true);
+assert.deepEqual(themePalette(null, null, true, true).background, [0,0,0]);
+assert.deepEqual(themePalette(null, null, false, true).foreground, [0,0,0]);
+assert.equal(blurAllowed(true, 28, false), true);
+assert.equal(blurAllowed(true, 28, true), false);
+assert.equal(blurAllowed(true, 0, false), false);
+assert.equal(blurAllowed(false, 28, false), false);
