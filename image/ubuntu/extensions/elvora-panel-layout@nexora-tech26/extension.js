@@ -36,7 +36,9 @@ export default class ElvoraPanelLayout extends Extension {
             const actor = active ? candidate : null;
             const old = this._styled.get(name);
             if (old?.actor === actor) continue;
-            if (old?.owned) old.actor.remove_style_class_name(name);
+            if (old?.owned) {
+                try { old.actor.remove_style_class_name(name); } catch (_) { /* replaced actor */ }
+            }
             this._styled.delete(name);
             if (!actor?.add_style_class_name) continue;
             const owned = !actor.has_style_class_name(name);
@@ -46,13 +48,16 @@ export default class ElvoraPanelLayout extends Extension {
     }
 
     _moveClock() {
-        if (Main.sessionMode.isLocked || Main.sessionMode.isGreeter)
+        if (Main.sessionMode.isLocked || Main.sessionMode.isGreeter) {
+            this._restoreClock();
             return;
+        }
         const actor = Main.panel.statusArea.dateMenu?.container;
         const center = Main.panel._centerBox;
         const right = Main.panel._rightBox;
         if (!actor || !center || !right)
             return;
+        if (this._actor && this._actor !== actor) this._restoreClock();
         const parent = actor.get_parent();
         if (parent !== center)
             return; // respect other extensions that already own this position
@@ -63,6 +68,20 @@ export default class ElvoraPanelLayout extends Extension {
         right.insert_child_at_index(actor, 0);
     }
 
+    _restoreClock() {
+        const actor = this._actor, origin = this._origin, index = this._index;
+        this._origin = this._actor = null;
+        if (!actor || !origin) return;
+        try {
+            // Never take a clock owned by a different extension.
+            if (actor.get_parent() !== Main.panel._rightBox) return;
+            Main.panel._rightBox.remove_child(actor);
+            origin.insert_child_at_index(actor, Math.min(Math.max(0, index), origin.get_n_children()));
+        } catch (error) {
+            console.warn('[Elvora Panel] Native clock restoration unavailable: ' + error.message);
+        }
+    }
+
     disable() {
         if (this._idle)
             GLib.source_remove(this._idle);
@@ -70,16 +89,12 @@ export default class ElvoraPanelLayout extends Extension {
         if (this._modeId)
             Main.sessionMode.disconnect(this._modeId);
         this._modeId = 0;
-        for (const [name, record] of this._styled ?? [])
-            if (record.owned) record.actor.remove_style_class_name(name);
-        this._styled?.clear();
-        const actor = Main.panel.statusArea.dateMenu?.container;
-        if (actor && actor === this._actor && this._origin &&
-            actor.get_parent() === Main.panel._rightBox) {
-            Main.panel._rightBox.remove_child(actor);
-            const index = Math.min(Math.max(0, this._index), this._origin.get_n_children());
-            this._origin.insert_child_at_index(actor, index);
+        for (const [name, record] of this._styled ?? []) {
+            if (record.owned) {
+                try { record.actor.remove_style_class_name(name); } catch (_) { /* replaced actor */ }
+            }
         }
-        this._origin = this._actor = null;
+        this._styled?.clear();
+        this._restoreClock();
     }
 }

@@ -9,10 +9,34 @@ import {capture, detach, restore} from './layout.js';
 
 export default class ElvoraNotifications extends Extension {
     enable() {
-        this._quickBox = Main.panel.statusArea.quickSettings?.menu?.box;
-        this._quickBox?.add_style_class_name('elvora-quick-settings');
+        this._modeId = Main.sessionMode.connect('updated', () => this._syncSession());
+        this._syncSession();
+    }
 
+    _syncQuickBox(box) {
+        if (this._quickBox === box) return;
+        if (this._quickBox && this._quickOwned) {
+            try { this._quickBox.remove_style_class_name('elvora-quick-settings'); } catch (_) {}
+        }
+        this._quickBox = box;
+        this._quickOwned = Boolean(box && !box.has_style_class_name('elvora-quick-settings'));
+        if (this._quickOwned) box.add_style_class_name('elvora-quick-settings');
+    }
+
+    _syncSession() {
+        const mode = Main.sessionMode;
+        if (mode.isLocked || mode.isGreeter || !mode.hasNotifications) {
+            this._detach();
+            this._syncQuickBox(null);
+            return;
+        }
+        this._syncQuickBox(Main.panel.statusArea.quickSettings?.menu?.box ?? null);
         const date = Main.panel.statusArea.dateMenu;
+        if (this._button && date !== this._activeDate) this._detach();
+        if (!this._button && date) this._attach(date);
+    }
+
+    _attach(date) {
         const list = date?._messageList;
         const indicator = date?._indicator;
         const clock = date?._clockDisplay;
@@ -79,39 +103,39 @@ export default class ElvoraNotifications extends Extension {
             Main.panel.addToStatusArea('elvora-notifications', this._button, 2, 'right');
             this._oldAlignment = Main.messageTray.bannerAlignment;
             Main.messageTray.bannerAlignment = Clutter.ActorAlign.END;
-            Main.sessionMode.connectObject('updated', () => this._syncVisibility(), this._button);
-            this._syncVisibility();
+            this._activeDate = date;
         } catch (error) {
-            this.disable();
+            this._detach();
             console.error('[Elvora Notifications] Restored native calendar: ' + error.message);
         }
     }
 
-    _syncVisibility() {
-        const mode = Main.sessionMode;
-        const visible = mode.hasNotifications && !mode.isLocked && !mode.isGreeter;
-        if (!visible)
-            this._button.menu.close();
-        this._button.visible = visible;
-        if (visible)
-            Main.messageTray.bannerAlignment = Clutter.ActorAlign.END;
-    }
-
-    disable() {
-        this._button?.menu.close();
-        // Restore the original actors before the popup destroys its children.
-        this._calendarSlot?.destroy();
+    _detach() {
+        // Release all native actors before destroying our panel menu. Each cleanup
+        // is independent so a replaced GNOME actor cannot block the others.
+        const safe = action => {
+            try { action(); } catch (error) {
+                console.warn('[Elvora Notifications] Cleanup: ' + error.message);
+            }
+        };
+        safe(() => this._button?.menu.close());
+        safe(() => this._calendarSlot?.destroy());
         this._calendarSlot = null;
-        restore(this._listRecord);
-        restore(this._padRecord);
-        restore(this._indicatorRecord);
+        for (const record of [this._listRecord, this._padRecord, this._indicatorRecord])
+            safe(() => restore(record));
         if (this._oldAlignment !== undefined &&
             Main.messageTray.bannerAlignment === Clutter.ActorAlign.END)
             Main.messageTray.bannerAlignment = this._oldAlignment;
-        this._button?.destroy();
-        this._quickBox?.remove_style_class_name('elvora-quick-settings');
-        this._button = this._dnd = this._settings = this._quickBox = null;
+        safe(() => this._button?.destroy());
+        this._button = this._dnd = this._settings = this._activeDate = null;
         this._listRecord = this._padRecord = this._indicatorRecord = null;
         this._oldAlignment = undefined;
+    }
+
+    disable() {
+        if (this._modeId) Main.sessionMode.disconnect(this._modeId);
+        this._modeId = 0;
+        this._detach();
+        this._syncQuickBox(null);
     }
 }

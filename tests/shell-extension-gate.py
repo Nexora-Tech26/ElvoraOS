@@ -121,7 +121,7 @@ notification_dir = Path("/usr/share/gnome-shell/extensions/elvora-notifications@
 assert (notification_dir / "layout.js").is_file()
 notification_js = (notification_dir / "extension.js").read_text()
 assert "date?._messageList" in notification_js
-assert "restore(this._listRecord)" in notification_js
+assert "safe(() => restore(record))" in notification_js and "_syncSession()" in notification_js
 assert "org.gnome.desktop.notifications" in notification_js
 assert "elvora-quick-settings" in (notification_dir / "stylesheet.css").read_text()
 assert Gio.Settings.new("org.gnome.desktop.interface").get_boolean("show-battery-percentage")
@@ -135,7 +135,7 @@ for key in ("themed-icons-enabled", "themed-cursors-enabled", "show-indicator"):
 assert material.get_string("base-icon-theme") == "Hatter"
 assert not Path("/etc/xdg/autostart/elvora-material-autostart.desktop").exists()
 js = (taskbar_dir / "extension.js").read_text()
-assert "this._nativeDash.hide()" in js and "this._nativeDash.show()" in js
+assert "dash.hide()" in js and "dash.show()" in js and "_releaseNativeDash()" in js
 assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
 panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()

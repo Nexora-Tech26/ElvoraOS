@@ -3,7 +3,7 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 11,
+      "version": 12,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
       "purpose": "Single taskbar on desktop and native Activities/app grid; adaptive Shell palette and blur"
@@ -31,7 +31,7 @@
     },
     {
       "uuid": "elvora-panel-layout@nexora-tech26",
-      "version": 2,
+      "version": 3,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
       "purpose": "Native clock placement and shared geometry for panel, calendar and app grid"
@@ -60,7 +60,7 @@
     },
     {
       "uuid": "elvora-notifications@nexora-tech26",
-      "version": 2,
+      "version": 3,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
       "purpose": "Separate native notification center and refined Quick Settings geometry"

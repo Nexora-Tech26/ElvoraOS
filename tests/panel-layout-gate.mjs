@@ -51,6 +51,8 @@ Main.sessionMode.isLocked = true;
 callback(); idleCallback();
 assert.equal(calendar.classes.size, 0);
 assert.equal(overview.classes.size, 0);
+assert.deepEqual(center.children, [clock]);
+assert.deepEqual(right.children, [quick]);
 Main.sessionMode.isLocked = false;
 callback(); idleCallback();
 assert(calendar.classes.has('elvora-calendar'));

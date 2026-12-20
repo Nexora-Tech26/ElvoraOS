@@ -23,6 +23,10 @@ export default class ElvoraTaskbar extends Extension {
         this._pendingRebuild = false;
         this._disabling = false;
         this._targetVisible = null;
+        this._nativeDashReady = false;
+        this._layoutHealthy = false;
+        this._nativeDash = null;
+        this._nativeDashSignal = 0;
         this._themeSource = 0;
         this._blurEnabled = false;
         this._palette = null;
@@ -60,16 +64,6 @@ export default class ElvoraTaskbar extends Extension {
 
         this._menuManager = new PopupMenu.PopupMenuManager(this._root);
         this._configureChrome();
-        // Keep the native dash actor alive for GNOME's layout and app-grid logic.
-        // Our chrome is the only visible dock, including in Activities.
-        this._nativeDash = Main.overview.dash;
-        if (this._nativeDash) {
-            this._nativeDashWasVisible = this._nativeDash.visible;
-            this._connect(this._nativeDash, 'notify::visible', () => {
-                if (this._nativeDash?.visible) this._nativeDash.hide();
-            });
-            this._nativeDash.hide();
-        }
         this._root.connect('key-press-event', (_root, event) => this._keyboardNavigate(event));
         try {
             Main.wm.addKeybinding('focus-taskbar', this._preferences, Meta.KeyBindingFlags.NONE,
@@ -108,6 +102,48 @@ export default class ElvoraTaskbar extends Extension {
             this._syncVisibility();
             return GLib.SOURCE_CONTINUE;
         });
+        // Do not remove the native launchers until our replacement is initialized.
+        this._nativeDashReady = true;
+        this._syncNativeDash();
+    }
+
+    _releaseNativeDash() {
+        const dash = this._nativeDash;
+        const signal = this._nativeDashSignal;
+        const wasVisible = this._nativeDashWasVisible;
+        this._nativeDash = null;
+        this._nativeDashSignal = 0;
+        this._nativeDashWasVisible = false;
+        if (!dash) return;
+        try {
+            if (signal) dash.disconnect(signal);
+            if (wasVisible) dash.show();
+        } catch (error) {
+            console.warn('[Elvora Taskbar] Native dash already unavailable: ' + error.message);
+        }
+    }
+
+    _syncNativeDash() {
+        const mode = Main.sessionMode;
+        const monitor = this._monitor;
+        const ready = this._nativeDashReady && this._layoutHealthy && this._root && this._geometry && this._bounds &&
+            monitor && Main.layoutManager.monitors.some(m => m.index === monitor.index) &&
+            !mode.isLocked && !mode.isGreeter && !this._disabling;
+        const dash = ready ? Main.overview.dash : null;
+        if (dash === this._nativeDash) return;
+        this._releaseNativeDash();
+        if (!dash) return;
+        try {
+            this._nativeDash = dash;
+            this._nativeDashWasVisible = dash.visible;
+            this._nativeDashSignal = dash.connect('notify::visible', () => {
+                if (this._nativeDash === dash && dash.visible) dash.hide();
+            });
+            dash.hide();
+        } catch (error) {
+            this._releaseNativeDash();
+            console.warn('[Elvora Taskbar] Keeping the native dash: ' + error.message);
+        }
     }
 
     _focusButtons() {
@@ -118,7 +154,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _focusTaskbar() {
         const monitor = this._monitor;
-        if (!monitor || !this._bounds ||
+        if (!this._layoutHealthy || !monitor || !this._bounds ||
             Main.sessionMode.isLocked || Main.sessionMode.isGreeter ||
             !Main.layoutManager.monitors.some(m => m.index === monitor.index) ||
             (!Main.overview.visible && global.display.get_monitor_in_fullscreen(monitor.index))) return;
@@ -279,9 +315,24 @@ export default class ElvoraTaskbar extends Extension {
 
     _rebuild() {
         if (this._dragging) { this._pendingRebuild = true; return; }
+        try {
+            this._rebuildLayout();
+            this._layoutHealthy = Boolean(this._bounds);
+            this._syncVisibility();
+        } catch (error) {
+            // A broken app icon or actor must not leave the user without a launcher.
+            this._layoutHealthy = false;
+            this._bounds = null;
+            this._releaseNativeDash();
+            this._setVisible(false, true);
+            console.error('[Elvora Taskbar] Native launcher restored after layout failure: ' + error.message);
+        }
+    }
+
+    _rebuildLayout() {
         const monitor = this._selectedMonitor();
         this._monitor = monitor;
-        if (!monitor) { this._bounds = null; this._setVisible(false, true); return; }
+        if (!monitor) { this._bounds = null; this._setVisible(false, true); this._syncNativeDash(); return; }
         this._shown = this._islandVisibility();
         for (const [island, visible] of [[this._left, this._shown.launcher],
             [this._apps, this._shown.apps], [this._right, this._shown.folders]])
@@ -732,7 +783,8 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _syncVisibility() {
-        if (!this._root || !this._geometry || !this._bounds) return;
+        this._syncNativeDash();
+        if (!this._layoutHealthy || !this._root || !this._geometry || !this._bounds) return;
         const monitor = this._monitor;
         const valid = monitor && Main.layoutManager.monitors.some(m => m.index === monitor.index &&
             m.x === monitor.x && m.y === monitor.y && m.width === monitor.width && m.height === monitor.height);
@@ -846,8 +898,8 @@ export default class ElvoraTaskbar extends Extension {
         if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }
         if (this._themeSource) { GLib.source_remove(this._themeSource); this._themeSource = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
-        if (this._nativeDash && this._nativeDashWasVisible) this._nativeDash.show();
-        this._nativeDash = null;
+        this._nativeDashReady = false;
+        this._releaseNativeDash();
         this._themeProbe?.destroy();
         this._themeProbe = this._openbar = this._a11y = this._palette = null;
         this._destroyMenus();
