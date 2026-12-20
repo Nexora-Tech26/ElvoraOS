@@ -10,6 +10,8 @@ on:
       - 'build/make-hybrid-iso.sh'
       - 'build/stage-efi.py'
       - 'build/install-encryption.sh'
+      - 'build/install-app-suite.sh'
+      - 'tests/app-suite-gate.py'
       - 'tests/encryption-gate.py'
       - 'build/make-signed-uki.sh'
       - 'build/validate-uki.py'
@@ -41,6 +43,8 @@ jobs:
           bash -n build/make-signed-uki.sh
           python3 tests/secure-boot-gate.py
           python3 tests/encryption-gate.py
+          python3 tests/app-suite-gate.py
+          bash -n build/install-app-suite.sh image/ubuntu/app-suite/nautilus-checksum image/ubuntu/app-suite/nautilus-compare
           bash -n build/install-encryption.sh
           bash -n image/ubuntu/encryption/elvora-encryption-smoke
           bash -n build/install-plymouth.sh

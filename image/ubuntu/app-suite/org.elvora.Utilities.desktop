@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Utilities
+Comment=Check hardware, verify files and compare text
+Exec=elvora-utilities
+Icon=applications-utilities
+Terminal=false
+Categories=Utility;System;
+StartupNotify=true

@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Native GTK4 utilities, following system appearance."""
+import os
+import sys
+import threading
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk, Gio, GLib
+import elvora_tools as tools
+
+class Utilities(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.elvora.Utilities")
+        self.window = None
+        self.busy = False
+
+    def do_activate(self):
+        if self.window is None:
+            self.build()
+        self.window.present()
+
+    def build(self):
+        self.window = Adw.ApplicationWindow(application=self, title="Utilities",
+                                            default_width=740, default_height=560)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        header = Adw.HeaderBar()
+        stack = Adw.ViewStack()
+        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.NARROW)
+        header.set_title_widget(switcher)
+        outer.append(header)
+        outer.append(stack)
+        stack.set_vexpand(True)
+        self.window.set_content(outer)
+        self.hardware, hbuttons = self.page(stack, "hardware", "Hardware", "computer-symbolic")
+        self.files, fbuttons = self.page(stack, "files", "Files", "folder-symbolic")
+        self.diff, dbuttons = self.page(stack, "compare", "Compare", "document-edit-symbolic")
+        self.action(hbuttons, "Refresh", lambda: self.run(self.hardware, tools.hardware_summary))
+        self.action(hbuttons, "Check drivers", lambda: self.run(self.hardware, tools.recommended))
+        self.action(hbuttons, "Copy", lambda: self.copy(self.hardware))
+        self.action(fbuttons, "Choose files", lambda: self.choose(self.files, False))
+        self.action(fbuttons, "Copy", lambda: self.copy(self.files))
+        self.expected = Gtk.Entry(placeholder_text="Expected SHA-256 (optional)", hexpand=True)
+        fbuttons.append(self.expected)
+        self.action(fbuttons, "Verify", self.verify)
+        self.verification = Gtk.Label(label="", wrap=True)
+        fbuttons.append(self.verification)
+        self.action(dbuttons, "Choose two text files", lambda: self.choose(self.diff, True))
+        self.action(dbuttons, "Copy", lambda: self.copy(self.diff))
+        self.files.get_buffer().set_text("Choose local files to calculate SHA-256 checksums.")
+        self.diff.get_buffer().set_text("Choose two UTF-8 text files to compare their contents.")
+        self.hardware.get_buffer().set_text(tools.hardware_summary())
+
+    def page(self, stack, name, title, icon):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                      margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
+        buttons = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
+                              max_children_per_line=4)
+        box.append(buttons)
+        view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                            left_margin=12, right_margin=12, top_margin=12, bottom_margin=12)
+        scroller = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
+        scroller.set_child(view)
+        scroller.add_css_class("card")
+        box.append(scroller)
+        stack.add_titled_with_icon(box, name, title, icon)
+        return view, buttons
+
+    def action(self, box, title, callback):
+        button = Gtk.Button(label=title)
+        button.connect("clicked", lambda *_: callback())
+        box.append(button)
+
+    def copy(self, view):
+        buf = view.get_buffer()
+        view.get_clipboard().set(buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True))
+
+    def run(self, view, func):
+        if self.busy:
+            return
+        self.busy = True
+        view.get_buffer().set_text("Working…")
+        def worker():
+            try:
+                result = func()
+            except Exception as exc:
+                result = str(exc)
+            GLib.idle_add(self.finish, view, result)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def finish(self, view, result):
+        view.get_buffer().set_text(result)
+        self.busy = False
+        return GLib.SOURCE_REMOVE
+
+    def choose(self, view, compare):
+        if self.busy:
+            return
+        dialog = Gtk.FileDialog(title="Choose local files")
+        def callback(dialog, result):
+            try:
+                selected = dialog.open_multiple_finish(result)
+            except GLib.Error:
+                return
+            paths = [selected.get_item(i).get_path() for i in range(selected.get_n_items())]
+            if not paths or any(p is None for p in paths):
+                view.get_buffer().set_text("Choose local files only.")
+                return
+            if compare and len(paths) != 2:
+                view.get_buffer().set_text("Select exactly two text files.")
+                return
+            if compare:
+                self.run(view, lambda: tools.compare(*paths))
+            else:
+                self.verification.set_text("")
+                self.run(view, lambda: tools.checksum_report(paths))
+        dialog.open_multiple(self.window, None, callback)
+
+    def verify(self):
+        if self.busy:
+            return
+        value = self.expected.get_text().strip().lower()
+        if len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+            self.verification.set_text("Enter a valid 64-character SHA-256 digest.")
+            return
+        buf = self.files.get_buffer()
+        content = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
+        match = any(line.startswith(value + "  ") for line in content.splitlines())
+        self.verification.set_text("Checksum matches" if match else "No matching checksum")
+
+    def self_test(self):
+        self.register(None)
+        self.build()
+        assert self.hardware.get_buffer().get_char_count() > 0
+        assert self.files.get_buffer().get_char_count() > 0
+        assert self.diff.get_buffer().get_char_count() > 0
+        print("ELVORA_UTILITIES_GATE_OK")
+        self.window.destroy()
+
+if __name__ == "__main__":
+    app = Utilities()
+    if sys.argv[1:] == ["--self-test"]:
+        assert os.environ.get("GSETTINGS_BACKEND") == "memory"
+        app.self_test()
+    else:
+        raise SystemExit(app.run(sys.argv))

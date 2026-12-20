@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( $# != 2 )); then
+  zenity --info --title="Compare text" --text="Select exactly two local UTF-8 text files."
+  exit 0
+fi
+if result=$(python3 -m elvora_tools compare -- "$@" 2>&1); then
+  printf '%s\n' "$result" | zenity --text-info --title="Text differences" --width=760 --height=450
+else
+  printf '%s\n' "$result" | zenity --text-info --title="Unable to compare" --width=600 --height=300
+fi

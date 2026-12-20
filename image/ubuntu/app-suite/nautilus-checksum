@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The selection is passed as arguments by Nautilus, never evaluated as shell.
+set -euo pipefail
+(( $# )) || exit 0
+python3 -m elvora_tools checksum -- "$@" | zenity --text-info --title="SHA-256 checksums" --width=760 --height=360 --font=monospace
