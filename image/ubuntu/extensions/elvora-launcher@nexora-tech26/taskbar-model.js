@@ -1,0 +1,24 @@
+// Pure taskbar geometry and application selection (no Shell dependencies).
+export function geometry(monitorWidth) {
+    const compact = monitorWidth < 560;
+    const button = compact ? 36 : 44;
+    const gap = compact ? 6 : 8;
+    const inset = compact ? 4 : 6;
+    const islandExtra = 2 * inset + 2;
+    const height = button + islandExtra + 10;
+    const fixedWidth = 4 * button + 3 * islandExtra + 4 * gap;
+    const capacity = Math.max(1, Math.min(20,
+        Math.floor((monitorWidth - 16 - fixedWidth + gap) / (button + gap))));
+    return {button, gap, inset, height, capacity, compact};
+}
+
+export function selectApps(favorites, running, focused, capacity) {
+    const pinned = new Set(favorites);
+    const all = [...new Set([...favorites, ...running.filter(id => !pinned.has(id)).sort()])];
+    if (all.length <= capacity)
+        return {ids: all, overflow: false};
+    const ids = all.slice(0, Math.max(0, capacity - 1));
+    if (ids.length && focused && all.includes(focused) && !ids.includes(focused))
+        ids[ids.length - 1] = focused;
+    return {ids, overflow: true};
+}

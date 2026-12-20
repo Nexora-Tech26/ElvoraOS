@@ -3,10 +3,10 @@
   "extensions": [
     {
       "uuid": "elvora-launcher@nexora-tech26",
-      "version": 1,
+      "version": 2,
       "provider": "ElvoraOS",
       "enabled_by_default": true,
-      "purpose": "Native GNOME application grid shortcut"
+      "purpose": "Three bottom islands: native GNOME application grid, favorites and running apps, and folder shortcuts"
     },
     {
       "uuid": "blur-my-shell@aunetx",

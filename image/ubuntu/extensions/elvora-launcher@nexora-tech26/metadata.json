@@ -1,9 +1,9 @@
 {
   "uuid": "elvora-launcher@nexora-tech26",
-  "name": "Elvora Launcher",
-  "description": "Animated floating application launcher prototype",
+  "name": "Elvora Taskbar",
+  "description": "Three floating islands with the native GNOME app grid, pinned and running applications, and folder shortcuts",
   "shell-version": [
     "50"
   ],
-  "version": 1
+  "version": 2
 }

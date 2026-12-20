@@ -20,6 +20,10 @@ for item in manifest["extensions"]:
     else:
         assert (base / "stylesheet.css").stat().st_size > 0
     assert (item["uuid"] in enabled) == item["enabled_by_default"]
+taskbar_dir = Path("/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26")
+assert (taskbar_dir / "taskbar-model.js").is_file()
+assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
+assert "dash-to-dock@micxgx.gmail.com" not in enabled
 base = "org.gnome.shell.extensions.blur-my-shell"
 for child, expected in (("overview", True), ("appfolder", True), ("panel", False),
                         ("popup", True), ("applications", False), ("lockscreen", False)):
