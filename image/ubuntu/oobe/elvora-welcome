@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""ElvoraOS first-login assistant, running only as the installed account."""
+import sys
+import tempfile
+from pathlib import Path
+import elvora_oobe as model
+
+def main():
+    args = sys.argv[1:]
+    if args == ["--check-installed"]:
+        return 0 if model.installed_user() else 1
+    if args == ["--check-eligible"]:
+        if model.installed_user() and not model.completed(model.state_path()):
+            print("ELVORA_OOBE_ELIGIBLE")
+            return 0
+        return 1
+    testing = args == ["--self-test"]
+    if not testing:
+        if args not in ([], ["--reopen"]):
+            return 2
+        if not model.installed_user() or (not args and model.completed(model.state_path())):
+            return 0
+
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gtk, Gio, GLib
+
+    def settings(schema, key, kind):
+        source = Gio.SettingsSchemaSource.get_default()
+        definition = source.lookup(schema, True) if source else None
+        if definition is None or not definition.has_key(key):
+            raise RuntimeError("Unavailable setting: " + schema + "/" + key)
+        if definition.get_key(key).get_value_type().dup_string() != kind:
+            raise RuntimeError("Unexpected setting type: " + key)
+        return Gio.Settings.new_full(definition, None, None)
+
+    def apply_preferences(rows):
+        # Preflight the entire plan before changing anything.
+        writes = []
+        for schema, key, kind, value in rows:
+            target = settings(schema, key, kind)
+            variant = GLib.Variant(kind, value)
+            if not target.is_writable(key) or not Gio.SettingsSchemaSource.get_default().lookup(schema, True).get_key(key).range_check(variant):
+                raise RuntimeError("Setting cannot be changed: " + key)
+            writes.append((target, key, variant, target.get_value(key)))
+        applied = []
+        try:
+            for target, key, value, previous in writes:
+                if not target.set_value(key, value):
+                    raise RuntimeError("Could not save " + key)
+                applied.append((target, key, previous))
+            Gio.Settings.sync()
+        except Exception:
+            for target, key, previous in reversed(applied):
+                target.set_value(key, previous)
+            Gio.Settings.sync()
+            raise
+
+    class Welcome(Adw.Application):
+        def __init__(self):
+            super().__init__(application_id="org.elvora.Welcome")
+            self.window = None
+            self.index = 0
+            self.pages = ("Welcome", "Network", "Appearance", "Privacy", "Updates", "Ready")
+            self.result = 0
+
+        def do_activate(self):
+            if self.window is not None:
+                self.window.present()
+                return
+            self.window = Adw.ApplicationWindow(application=self, title="Welcome to ElvoraOS",
+                                                default_width=760, default_height=560)
+            toolbar = Adw.ToolbarView()
+            header = Adw.HeaderBar()
+            header.set_title_widget(Adw.WindowTitle(title="ElvoraOS", subtitle="First run"))
+            toolbar.add_top_bar(header)
+            self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                   transition_duration=180, vexpand=True)
+            toolbar.set_content(self.stack)
+            footer = Gtk.Box(spacing=12, margin_top=16, margin_bottom=16, margin_start=24, margin_end=24)
+            self.progress = Gtk.Label(xalign=0, hexpand=True)
+            self.progress.add_css_class("dim-label")
+            footer.append(self.progress)
+            self.back = Gtk.Button(label="Back")
+            self.back.connect("clicked", lambda *_: self.goto(self.index - 1))
+            footer.append(self.back)
+            self.next = Gtk.Button(label="Continue")
+            self.next.add_css_class("suggested-action")
+            self.next.connect("clicked", self.advance)
+            footer.append(self.next)
+            toolbar.add_bottom_bar(footer)
+            self.window.set_content(toolbar)
+
+            self.page("Welcome", "elvora-menu-symbolic", "Make ElvoraOS yours",
+                      "Your account is ready. Set up your desktop in a few steps.")
+            network = self.page("Network", "network-wireless-symbolic", "Connect to the internet",
+                                "Open system Settings to join Wi-Fi or manage Ethernet. You can continue offline.")
+            self.launch_button(network, "Open Wi-Fi settings", ["gnome-control-center", "wifi"])
+            appearance = self.page("Appearance", "preferences-desktop-appearance-symbolic",
+                                   "Choose your appearance", "Switch between the system dark and light color preferences.")
+            group = Adw.PreferencesGroup()
+            self.appearance = Adw.ComboRow(title="Color scheme", model=Gtk.StringList.new(["Dark", "Light"]))
+            current = settings("org.gnome.desktop.interface", "color-scheme", "s").get_string("color-scheme")
+            self.appearance.set_selected(1 if current == "prefer-light" else 0)
+            self.appearance.connect("notify::selected", lambda row, *_:
+                Adw.StyleManager.get_default().set_color_scheme(
+                    Adw.ColorScheme.FORCE_LIGHT if row.get_selected() == 1 else Adw.ColorScheme.FORCE_DARK))
+            group.add(self.appearance)
+            appearance.append(group)
+            privacy = self.page("Privacy", "security-high-symbolic", "Your privacy",
+                                "Control optional location access and recent-file history on this account.")
+            revisit = not testing and model.completed(model.state_path())
+            location_default = settings("org.gnome.system.location", "enabled", "b").get_boolean("enabled") if revisit else False
+            recent_default = settings("org.gnome.desktop.privacy", "remember-recent-files", "b").get_boolean("remember-recent-files") if revisit else False
+            self.location = self.switch(privacy, "Location services", "Allow apps to request your location", location_default)
+            self.recent = self.switch(privacy, "Recent files", "Remember recently opened files", recent_default)
+            updates = self.page("Updates", "software-update-available-symbolic", "Keep apps up to date",
+                                "GNOME Software can download updates in the background. System security update policy is unchanged.")
+            downloads_default = settings("org.gnome.software", "download-updates", "b").get_boolean("download-updates") if revisit else True
+            self.downloads = self.switch(updates, "Automatic downloads", "Download available app updates", downloads_default)
+            self.launch_button(updates, "Open Software Updates", ["gnome-software", "--mode=updates"])
+            ready = self.page("Ready", "emblem-ok-symbolic", "Ready to explore",
+                              "Finish to save your choices. You can change them later in Settings.")
+            self.error = Gtk.Label(wrap=True)
+            self.error.add_css_class("error")
+            ready.append(self.error)
+            self.goto(0)
+            self.window.present()
+            if testing:
+                GLib.idle_add(self.self_test)
+
+        def page(self, name, icon, title, description):
+            scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            clamp = Adw.Clamp(maximum_size=540, tightening_threshold=420)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20,
+                          margin_top=24, margin_bottom=24, margin_start=24, margin_end=24,
+                          valign=Gtk.Align.CENTER)
+            image = Gtk.Image.new_from_icon_name(icon)
+            image.set_pixel_size(64)
+            box.append(image)
+            heading = Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER)
+            heading.add_css_class("title-1")
+            box.append(heading)
+            copy = Gtk.Label(label=description, wrap=True, justify=Gtk.Justification.CENTER)
+            copy.add_css_class("dim-label")
+            box.append(copy)
+            clamp.set_child(box)
+            scroll.set_child(clamp)
+            self.stack.add_named(scroll, name)
+            return box
+
+        def switch(self, box, title, subtitle, default):
+            group = Adw.PreferencesGroup()
+            row = Adw.SwitchRow(title=title, subtitle=subtitle, active=default)
+            group.add(row)
+            box.append(group)
+            return row
+
+        def launch_button(self, box, title, command):
+            button = Gtk.Button(label=title, halign=Gtk.Align.CENTER)
+            message = Gtk.Label(wrap=True)
+            def launch(*_):
+                try:
+                    Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+                    message.set_text("")
+                except GLib.Error:
+                    message.set_text("Could not open this application. You can continue.")
+            button.connect("clicked", launch)
+            box.append(button)
+            box.append(message)
+
+        def goto(self, index):
+            self.index = max(0, min(index, len(self.pages)-1))
+            self.stack.set_visible_child_name(self.pages[self.index])
+            self.progress.set_text(f"{self.index+1} of {len(self.pages)}")
+            self.back.set_sensitive(self.index > 0)
+            self.next.set_label("Finish" if self.index == len(self.pages)-1 else "Continue")
+
+        def preferences(self):
+            return model.plan("light" if self.appearance.get_selected() == 1 else "dark",
+                              self.location.get_active(), self.recent.get_active(), self.downloads.get_active())
+
+        def finish(self, path):
+            apply_preferences(self.preferences())
+            model.save_completion(path)
+
+        def advance(self, *_):
+            if self.index < len(self.pages)-1:
+                self.goto(self.index+1)
+                return
+            try:
+                self.finish(model.state_path())
+            except (OSError, RuntimeError, GLib.Error) as error:
+                self.error.set_text(str(error))
+                return
+            self.quit()
+
+        def self_test(self):
+            try:
+                for index, name in enumerate(self.pages):
+                    self.goto(index)
+                    assert self.stack.get_visible_child_name() == name
+                self.appearance.set_selected(1)
+                self.location.set_active(False)
+                self.recent.set_active(True)
+                self.downloads.set_active(False)
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "oobe.json"
+                    self.finish(path)
+                    assert model.completed(path)
+                    for schema, key, kind, value in self.preferences():
+                        assert settings(schema, key, kind).get_value(key).unpack() == value
+                print("ELVORA_OOBE_GUI_OK", flush=True)
+            except Exception:
+                import traceback
+                traceback.print_exc()
+                self.result = 1
+            self.quit()
+            return GLib.SOURCE_REMOVE
+
+    app = Welcome()
+    status = app.run([sys.argv[0]])
+    return status or app.result
+
+if __name__ == "__main__":
+    sys.exit(main())

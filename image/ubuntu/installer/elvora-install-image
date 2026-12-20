@@ -151,7 +151,7 @@ install -Dm644 "$initrd" "$root/boot/efi/EFI/Elvora/initrd"
 mkdir -p "$root/boot/efi/loader/entries"
 printf '%s\n' 'default elvora.conf' 'timeout 1' 'editor no' 'auto-entries no' 'auto-firmware no' > "$root/boot/efi/loader/loader.conf"
 printf 'title ElvoraOS\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$boot_extra" > "$root/boot/efi/loader/entries/elvora.conf"
-# No unattended default account, secret files in installed root, EFI NVRAM or TPM mutations.
+# No test account, secret files in installed root, EFI NVRAM or TPM mutations.
 rm -f "$root/etc/machine-id"
 touch "$root/etc/machine-id"
 chmod 644 "$root/etc/machine-id"
@@ -166,6 +166,7 @@ RequiresMountsFor=/boot/efi
 Type=oneshot
 ExecStart=/bin/sh -c 'test "$(findmnt -n -o FSTYPE /)" = ext4 && test "$(findmnt -n -o FSTYPE /boot/efi)" = vfat && echo ELVORA_INSTALLED_ROOT_OK'
 ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test "$(id -u "$name")" -ge 1000 && id -nG "$name" | grep -qw sudo && test -d "/home/$name" && test "$(hostname)" = "$(cat /etc/hostname)" && echo ELVORA_INSTALLED_ACCOUNT_BOOT_OK; fi'
+ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test -f /etc/xdg/autostart/elvora-first-login.desktop && runuser -u "$name" -- /usr/local/bin/elvora-welcome --check-installed && echo ELVORA_INSTALLED_OOBE_READY; fi'
 StandardOutput=journal+console
 StandardError=journal+console
 

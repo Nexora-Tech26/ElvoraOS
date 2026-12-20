@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=81
+part=82
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -34,6 +34,7 @@ sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-i
 bash build/install-firefox.sh "$root"
 bash build/install-app-suite.sh "$root" "$out"
 bash build/install-installer.sh "$root"
+bash build/install-oobe.sh "$root"
 sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
@@ -118,6 +119,8 @@ sudo rm "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-appearance --self-test 2>&1 | tee "$out/appearance-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-utilities --self-test | tee "$out/utilities-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-installer --self-test | tee "$out/installer-gui-gate.txt"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-welcome --self-test | tee "$out/oobe-gui-gate.txt"
+grep -Fx ELVORA_OOBE_GUI_OK "$out/oobe-gui-gate.txt"
 sudo chroot "$root" apt-get purge -y xvfb xauth
 bash build/install-encryption.sh "$root" "$out"
 bash build/install-plymouth.sh "$root" "$out"

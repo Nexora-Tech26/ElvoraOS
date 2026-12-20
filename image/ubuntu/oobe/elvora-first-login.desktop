@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ElvoraOS first run
+Exec=/usr/local/bin/elvora-welcome
+TryExec=/usr/local/bin/elvora-welcome
+OnlyShowIn=GNOME;
+NoDisplay=true
+Terminal=false
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to ElvoraOS
+Comment=Configure your ElvoraOS desktop
+Exec=/usr/local/bin/elvora-welcome --reopen
+Icon=elvora-menu-symbolic
+Terminal=false
+Categories=Settings;
+StartupNotify=true

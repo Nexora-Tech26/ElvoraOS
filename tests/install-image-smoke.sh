@@ -55,7 +55,7 @@ if [[ $mode == encrypted ]]; then
     exit 0
 fi
 for ((i=0;i<120;i++)); do
-    if grep -Fq ELVORA_INSTALLED_ROOT_OK "$out/installed-boot-serial.log" 2>/dev/null && grep -Fq ELVORA_INSTALLED_ACCOUNT_BOOT_OK "$out/installed-boot-serial.log"; then
+    if grep -Fq ELVORA_INSTALLED_ROOT_OK "$out/installed-boot-serial.log" 2>/dev/null && grep -Fq ELVORA_INSTALLED_ACCOUNT_BOOT_OK "$out/installed-boot-serial.log" && grep -Fq ELVORA_INSTALLED_OOBE_READY "$out/installed-boot-serial.log"; then
         echo ELVORA_INSTALLED_VM_BOOT_OK | tee -a "$out/installer-engine-gate.txt"
         exit 0
     fi
