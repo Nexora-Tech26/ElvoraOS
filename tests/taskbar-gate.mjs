@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -40,4 +40,19 @@ assert.deepEqual(thumbnailSize(1920,1080), {width:100,height:56});
 assert.deepEqual(thumbnailSize(600,1200), {width:29,height:58});
 assert.equal(thumbnailSize(0,100), null);
 assert.equal(thumbnailSize(Infinity,100), null);
+const favorites = ['a','hidden','b','c'];
+assert.deepEqual(reorderFavorites(favorites,'a','c',true), ['hidden','b','c','a']);
+assert.deepEqual(reorderFavorites(favorites,'c','b',false), ['a','hidden','c','b']);
+assert.deepEqual(reorderFavorites(favorites,'a','a',false), favorites);
+assert.deepEqual(reorderFavorites(favorites,'x','a',false), favorites);
+const slots = [{id:'a',center:20},{id:'b',center:70},{id:'c',center:120}];
+assert.deepEqual(dropTarget(slots,'a',66), {id:'b',after:false});
+assert.deepEqual(dropTarget(slots,'a',82), {id:'b',after:true});
+assert.equal(dropTarget(slots,'a',25), null);
+assert.equal(dropTarget([], 'a', 25), null);
+const motion = {enabled:true,motion:true,hovered:true,pressed:false,dragging:false};
+assert.equal(iconScale(motion),1.15);
+assert.equal(iconScale({...motion,pressed:true}),0.92);
+for (const state of [{enabled:false},{motion:false},{dragging:true},{hovered:false}])
+    assert.equal(iconScale({...motion,...state}),1);
 console.log('ELVORA_TASKBAR_GATE_OK');

@@ -54,3 +54,24 @@ export function thumbnailSize(width, height, maxWidth = 100, maxHeight = 58) {
     const scale = Math.min(maxWidth / width, maxHeight / height, 1);
     return {width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale))};
 }
+
+// A drag changes only the favorite's position; other IDs are preserved.
+export function reorderFavorites(ids, source, target, after) {
+    if (source === target || !ids.includes(source) || !ids.includes(target)) return [...ids];
+    const next = ids.filter(id => id !== source);
+    next.splice(next.indexOf(target) + (after ? 1 : 0), 0, source);
+    return next;
+}
+
+export function dropTarget(slots, source, x) {
+    if (!Number.isFinite(x) || !slots.length) return null;
+    const ordered = [...slots].sort((a, b) => a.center - b.center);
+    const closest = ordered.reduce((a, b) => Math.abs(a.center - x) <= Math.abs(b.center - x) ? a : b);
+    if (closest.id === source) return null;
+    return {id: closest.id, after: x >= closest.center};
+}
+
+export function iconScale({enabled, motion, hovered, pressed, dragging}) {
+    if (!enabled || !motion || dragging) return 1;
+    return pressed ? 0.92 : hovered ? 1.15 : 1;
+}

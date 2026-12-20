@@ -29,6 +29,8 @@ assert taskbar_schema is not None
 taskbar_settings = Gio.Settings.new_full(taskbar_schema, None, None)
 assert taskbar_settings.get_boolean("auto-hide")
 assert taskbar_settings.get_boolean("blur")
+assert taskbar_settings.get_boolean("animations")
+assert taskbar_settings.get_boolean("hover-zoom")
 assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
 assert "dash-to-dock@micxgx.gmail.com" not in enabled
 base = "org.gnome.shell.extensions.blur-my-shell"

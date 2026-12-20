@@ -60,3 +60,12 @@
 .elvora-window-menu-label { spacing: 4px; }
 .elvora-window-title { font-weight: 600; }
 .elvora-window-details { font-size: 0.85em; color: rgba(150,160,180,0.9); }
+
+.elvora-taskbar-button.elvora-drop-before {
+    box-shadow: inset 3px 0 0 #9abaff;
+    background-color: rgba(119,144,210,0.24);
+}
+.elvora-taskbar-button.elvora-drop-after {
+    box-shadow: inset -3px 0 0 #9abaff;
+    background-color: rgba(119,144,210,0.24);
+}

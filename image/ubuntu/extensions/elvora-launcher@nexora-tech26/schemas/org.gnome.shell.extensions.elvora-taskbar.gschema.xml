@@ -11,5 +11,15 @@
       <summary>Taskbar background blur</summary>
       <description>Use native compositor blur behind the taskbar islands.</description>
     </key>
+    <key name="animations" type="b">
+      <default>true</default>
+      <summary>Taskbar animations</summary>
+      <description>Animate visibility and icon interactions when system animations are enabled.</description>
+    </key>
+    <key name="hover-zoom" type="b">
+      <default>true</default>
+      <summary>Icon magnification</summary>
+      <description>Gently enlarge icons under the pointer.</description>
+    </key>
   </schema>
 </schemalist>

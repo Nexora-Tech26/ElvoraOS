@@ -12,6 +12,8 @@ export default class ElvoraTaskbarPreferences extends ExtensionPreferences {
         for (const [key, title, subtitle] of [
             ['auto-hide', 'Intelligent auto-hide', 'Reveal the taskbar when the pointer touches the bottom edge.'],
             ['blur', 'Background blur', 'Disable to reduce graphics usage.'],
+            ['animations', 'Taskbar animations', 'Respect the system animation preference.'],
+            ['hover-zoom', 'Icon magnification', 'Enlarge icons slightly when hovered.'],
         ]) {
             const row = new Adw.SwitchRow({title, subtitle});
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);

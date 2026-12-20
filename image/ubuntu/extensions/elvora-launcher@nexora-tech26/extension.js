@@ -7,9 +7,10 @@ import Meta from 'gi://Meta';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -18,15 +19,24 @@ export default class ElvoraTaskbar extends Extension {
         this._blurLayers = [];
         this._holdUntil = 0;
         this._overviewShowing = false;
+        this._dragging = false;
+        this._pendingRebuild = false;
+        this._disabling = false;
+        this._targetVisible = null;
         this._preferences = this.getSettings();
         this._appSystem = Shell.AppSystem.get_default();
         this._favorites = AppFavorites.getAppFavorites();
         this._tracker = Shell.WindowTracker.get_default();
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
-        this._root = new St.BoxLayout({style_class: 'elvora-taskbar', reactive: false});
+        this._root = new St.BoxLayout({style_class: 'elvora-taskbar', reactive: false, visible: false});
         this._left = this._island();
         this._apps = this._island();
         this._right = this._island();
+        this._apps.reactive = true;
+        this._apps._delegate = {
+            handleDragOver: (source, _actor, x) => this._dragOver(source, x),
+            acceptDrop: (source, _actor, x) => this._drop(source, x),
+        };
 
         this._menuManager = new PopupMenu.PopupMenuManager(this._root);
         this._configureChrome();
@@ -35,6 +45,7 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
         this._connect(this._appSystem, 'app-state-changed', () => this._queueRefresh());
         this._connect(this._favorites, 'changed', () => this._queueRefresh());
+        this._connect(global.settings, 'writable-changed::favorite-apps', () => this._queueRefresh());
         this._connect(this._appSystem, 'installed-changed', () => this._queueRefresh());
         this._connect(this._tracker, 'notify::focus-app', () => this._queueRefresh());
         this._connect(this._interface, 'changed::color-scheme', () => this._updateTheme());
@@ -42,6 +53,10 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
         this._connect(this._preferences, 'changed::auto-hide', () => this._configureChrome());
         this._connect(this._preferences, 'changed::blur', () => this._syncBlur());
+        for (const [settings, key] of [[this._preferences, 'hover-zoom'],
+            [this._preferences, 'animations'], [this._interface, 'enable-animations']])
+            this._connect(settings, 'changed::' + key, () => this._syncMotionSettings());
+
         this._updateTheme();
         this._syncBlur();
         this._rebuild();
@@ -73,7 +88,7 @@ export default class ElvoraTaskbar extends Extension {
         return island;
     }
 
-    _button(name, icon, action) {
+    _button(name, icon, action, zoomActor = icon) {
         const size = this._geometry.button;
         const button = new St.Button({
             style_class: 'elvora-taskbar-button',
@@ -82,6 +97,10 @@ export default class ElvoraTaskbar extends Extension {
         });
         button.set_child(icon);
         button.connect('clicked', action);
+        zoomActor.set_pivot_point(0.5, 0.5);
+        button._elvoraZoomActor = zoomActor;
+        button.connect('notify::hover', () => this._updateIconMotion(button));
+        button.connect('notify::pressed', () => this._updateIconMotion(button));
         return button;
     }
 
@@ -98,8 +117,9 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _rebuild() {
+        if (this._dragging) { this._pendingRebuild = true; return; }
         const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor) { this._root.hide(); return; }
+        if (!monitor) { this._setVisible(false, true); return; }
         this._geometry = geometry(monitor.width);
         const {gap, inset, height} = this._geometry;
         this._root.set_style(`spacing: ${gap}px; padding-bottom: 10px;`);
@@ -188,13 +208,154 @@ export default class ElvoraTaskbar extends Extension {
         this._menus = keep;
     }
 
+    _motionEnabled() {
+        return this._preferences.get_boolean('animations') && this._interface.get_boolean('enable-animations');
+    }
+
+    _updateIconMotion(button) {
+        const actor = button._elvoraZoomActor;
+        if (!actor || this._disabling) return;
+        const motion = this._motionEnabled();
+        const scale = iconScale({enabled: this._preferences.get_boolean('hover-zoom'),
+            motion, hovered: button.hover, pressed: button.pressed, dragging: this._dragging});
+        actor.remove_all_transitions();
+        if (motion)
+            actor.ease({scale_x: scale, scale_y: scale, duration: 130,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        else
+            actor.set_scale(scale, scale);
+    }
+
+    _syncMotionSettings() {
+        for (const island of [this._left, this._apps, this._right])
+            for (const button of island.get_children()) this._updateIconMotion(button);
+        if (!this._motionEnabled() && this._targetVisible !== null)
+            this._setVisible(this._targetVisible, true);
+    }
+
+    _setVisible(show, immediate = false) {
+        if (!this._root) return;
+        if (this._targetVisible === show && !immediate) return;
+        this._targetVisible = show;
+        const root = this._root;
+        root.remove_all_transitions();
+        if (immediate || !this._motionEnabled() || !this._preferences.get_boolean('auto-hide')) {
+            root.opacity = 255;
+            root.translation_y = 0;
+            root.visible = show;
+            return;
+        }
+        if (show) {
+            if (!root.visible) { root.opacity = 0; root.translation_y = 10; }
+            root.show();
+            root.ease({opacity: 255, translation_y: 0, duration: 190,
+                mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+        } else if (root.visible) {
+            root.ease({opacity: 0, translation_y: 10, duration: 150,
+                mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                onComplete: () => { if (this._root === root && !this._targetVisible) root.hide(); }});
+        }
+    }
+
+    _clearDropMarker() {
+        if (this._dropMarker) {
+            this._dropMarker.button.remove_style_class_name('elvora-drop-before');
+            this._dropMarker.button.remove_style_class_name('elvora-drop-after');
+            this._dropMarker = null;
+        }
+    }
+
+    _canReorder(source) {
+        return !this._disabling && source?.elvoraTaskbar === this &&
+            this._dragging && global.settings.is_writable('favorite-apps') &&
+            this._favorites.isFavorite(source.elvoraId);
+    }
+
+    _dropPosition(source, x) {
+        const slots = [];
+        for (const [id, button] of this._appButtons ?? []) {
+            if (this._favorites.isFavorite(id))
+                slots.push({id, center: button.x + button.width / 2});
+        }
+        return dropTarget(slots, source.elvoraId, x);
+    }
+
+    _dragOver(source, x) {
+        if (!this._canReorder(source)) {
+            this._clearDropMarker();
+            return DND.DragMotionResult.NO_DROP;
+        }
+        const target = this._dropPosition(source, x);
+        this._clearDropMarker();
+        if (!target) return DND.DragMotionResult.NO_DROP;
+        const button = this._appButtons.get(target.id);
+        button.add_style_class_name(target.after ? 'elvora-drop-after' : 'elvora-drop-before');
+        this._dropMarker = {button};
+        return DND.DragMotionResult.MOVE_DROP;
+    }
+
+    _drop(source, x) {
+        if (!this._canReorder(source)) return false;
+        const target = this._dropPosition(source, x);
+        this._clearDropMarker();
+        if (!target) return false;
+        // Write the same GSettings key used by GNOME favorites. Keep hidden
+        // or temporarily unavailable desktop IDs in their existing order.
+        const before = global.settings.get_strv('favorite-apps');
+        const next = reorderFavorites(before, source.elvoraId, target.id, target.after);
+        if (next.every((id, i) => id === before[i])) return false;
+        return global.settings.set_strv('favorite-apps', next);
+    }
+
+    _attachDrag(button, app) {
+        button._delegate = {
+            elvoraTaskbar: this,
+            elvoraId: app.get_id(),
+            getDragActor: () => app.create_icon_texture(this._geometry.compact ? 32 : 40),
+            getDragActorSource: () => button._elvoraZoomActor,
+        };
+        const draggable = DND.makeDraggable(button);
+        draggable.connect('drag-begin', () => {
+            if (this._disabling) return;
+            this._dragging = true;
+            button.fake_release();
+            this._updateIconMotion(button);
+            for (const {menu} of this._menus) menu.close(false);
+            this._dragMonitor = {dragMotion: event => {
+                if (!event.targetActor || !this._apps.contains(event.targetActor))
+                    this._clearDropMarker();
+                return DND.DragMotionResult.CONTINUE;
+            }};
+            DND.addDragMonitor(this._dragMonitor);
+        });
+        draggable.connect('drag-end', () => {
+            button._elvoraSuppressClickUntil = GLib.get_monotonic_time() / 1000 + 100;
+            this._endDrag();
+            if (!this._disabling) this._updateIconMotion(button);
+        });
+    }
+
+    _endDrag() {
+        this._clearDropMarker();
+        if (this._dragMonitor) {
+            DND.removeDragMonitor(this._dragMonitor);
+            this._dragMonitor = null;
+        }
+        this._dragging = false;
+        this._holdUntil = GLib.get_monotonic_time() / 1000 + 500;
+        if (!this._disabling) this._queueRefresh();
+    }
+
     _queueRefresh() {
         // AppFavorites emits synchronously. Do not destroy an activating menu
         // item or its source button from inside that item's click handler.
-        if (this._refreshSource) return;
+        if (this._dragging || this._refreshSource || this._disabling) return;
         this._refreshSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._refreshSource = 0;
-            this._refreshApps();
+            if (this._pendingRebuild) {
+                this._pendingRebuild = false;
+                this._rebuild();
+            } else this._refreshApps();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -206,12 +367,13 @@ export default class ElvoraTaskbar extends Extension {
             app.activate();
     }
 
-    _appButton(app, content) {
+    _appButton(app, content, zoomActor) {
         const button = this._button(app.get_name(), content, (_button, mouseButton) => {
+            if (this._dragging || (button._elvoraSuppressClickUntil ?? 0) > GLib.get_monotonic_time() / 1000) return;
             if (mouseButton === 3) openMenu();
             else if (mouseButton === 2) this._newWindow(app);
             else this._activate(app);
-        });
+        }, zoomActor);
         button.set_button_mask(St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE);
         const record = this._createMenu(button, 'app', menu => this._populateAppMenu(menu, app));
         const openMenu = () => record.menu.toggle();
@@ -295,6 +457,19 @@ export default class ElvoraTaskbar extends Extension {
                 if (this._favorites.isFavorite(id)) this._favorites.removeFavorite(id);
                 else this._favorites.addFavorite(id);
             }, pinned ? 'list-remove-symbolic' : 'list-add-symbolic');
+            if (pinned) {
+                const shown = this._favorites.getFavorites().map(favorite => favorite.get_id());
+                const index = shown.indexOf(id);
+                const move = (target, after) => {
+                    if (!global.settings.is_writable('favorite-apps')) return;
+                    const order = global.settings.get_strv('favorite-apps');
+                    global.settings.set_strv('favorite-apps', reorderFavorites(order, id, target, after));
+                };
+                if (index > 0)
+                    menu.addAction('Move left', () => move(shown[index - 1], false), 'go-previous-symbolic');
+                if (index >= 0 && index < shown.length - 1)
+                    menu.addAction('Move right', () => move(shown[index + 1], true), 'go-next-symbolic');
+            }
         }
         if (windows.some(window => window.can_close()))
             menu.addAction('Close all windows', () => {
@@ -369,7 +544,7 @@ export default class ElvoraTaskbar extends Extension {
             Main.sessionMode.isGreeter || global.display.get_monitor_in_fullscreen(monitor.index);
         if (blocked) {
             for (const {menu} of this._menus) menu.close(false);
-            this._root.hide();
+            this._setVisible(false, true);
             this._holdUntil = 0;
             return;
         }
@@ -382,16 +557,15 @@ export default class ElvoraTaskbar extends Extension {
         const focus = global.stage.get_key_focus();
         const keyboardFocus = focus !== null && this._root.contains(focus);
         const now = GLib.get_monotonic_time() / 1000;
-        if (edge || (inside && this._root.visible) || menuOpen || keyboardFocus)
+        if (edge || (inside && this._targetVisible) || menuOpen || keyboardFocus || this._dragging)
             this._holdUntil = now + 500;
         const overlap = autoHide && global.workspace_manager.get_active_workspace().list_windows().some(window =>
             !window.minimized && window.showing_on_its_workspace() &&
             ![Meta.WindowType.DESKTOP, Meta.WindowType.DOCK].includes(window.get_window_type()) &&
             intersects(rect, window.get_frame_rect()));
         const show = visibility({blocked, autoHide, overlap, edge, menuOpen,
-            held: now < this._holdUntil, keyboardFocus});
-        if (show) this._root.show();
-        else this._root.hide();
+            held: this._dragging || now < this._holdUntil, keyboardFocus});
+        this._setVisible(show);
     }
 
     _activate(app) {
@@ -405,7 +579,7 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _refreshApps() {
-        if (!this._geometry) return;
+        if (!this._geometry || this._dragging) return;
         const favorites = this._favorites.getFavorites();
         const running = this._appSystem.get_running();
         const byId = new Map([...favorites, ...running].map(app => [app.get_id(), app]));
@@ -413,7 +587,7 @@ export default class ElvoraTaskbar extends Extension {
         const runningIds = new Set(running.map(app => app.get_id()));
         const selection = selectApps(favorites.map(app => app.get_id()),
             [...runningIds], focused, this._geometry.capacity);
-        const key = JSON.stringify(selection);
+        const key = JSON.stringify([selection, favorites.map(app => app.get_id()), global.settings.is_writable('favorite-apps')]);
         if (this._appKey !== key) {
             this._appKey = key;
             this._destroyMenus('app');
@@ -423,11 +597,14 @@ export default class ElvoraTaskbar extends Extension {
                 const app = byId.get(id);
                 const content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_align: Clutter.ActorAlign.CENTER,
                     y_align: Clutter.ActorAlign.CENTER, style_class: 'elvora-taskbar-app-content'});
-                content.add_child(app.create_icon_texture(this._geometry.compact ? 24 : 30));
+                const icon = app.create_icon_texture(this._geometry.compact ? 24 : 30);
+                content.add_child(icon);
                 const indicator = new St.Widget({style_class: 'elvora-taskbar-indicator',
                     x_align: Clutter.ActorAlign.CENTER});
                 content.add_child(indicator);
-                const button = this._appButton(app, content);
+                const button = this._appButton(app, content, icon);
+                if (this._favorites.isFavorite(id) && global.settings.is_writable('favorite-apps'))
+                    this._attachDrag(button, app);
                 this._appButtons.set(id, button);
                 this._apps.add_child(button);
             }
@@ -446,7 +623,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _position() {
         const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor || !this._geometry) { this._root.hide(); return; }
+        if (!monitor || !this._geometry) { this._setVisible(false, true); return; }
         const [, width] = this._root.get_preferred_width(-1);
         this._bounds = {x: Math.round(monitor.x + (monitor.width - width) / 2),
             y: monitor.y + monitor.height - this._geometry.height, width, height: this._geometry.height};
@@ -455,11 +632,14 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     disable() {
+        this._disabling = true;
+        this._endDrag();
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
         this._destroyMenus();
         if (this._root) {
+            this._root.remove_all_transitions();
             if (this._chromeAdded) Main.layoutManager.removeChrome(this._root);
             this._root.destroy();
         }
