@@ -1,7 +1,9 @@
 {
   "uuid": "elvora-panel-layout@nexora-tech26",
   "name": "Elvora Panel Layout",
-  "description": "Place the native GNOME clock and calendar in the right panel island.",
-  "shell-version": ["50"],
-  "version": 1
+  "description": "Native GNOME panel, calendar and Activities geometry; theme colors remain native.",
+  "shell-version": [
+    "50"
+  ],
+  "version": 2
 }

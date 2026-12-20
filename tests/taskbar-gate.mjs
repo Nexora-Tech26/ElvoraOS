@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, themePalette, surfaceStyle, panelPalette, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, themePalette, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -113,3 +113,8 @@ assert.deepEqual(panelPalette(palette,false)['light-fgcolor'], ['0.8824','0.9412
 assert.deepEqual(panelPalette(themePalette(null,null),true), {});
 assert.equal(themePalette({red:1,green:2,blue:3,alpha:0}, {red:255,green:255,blue:255,alpha:255}).sampled,false);
 console.log('ELVORA_ADAPTIVE_THEME_GATE_OK');
+
+assert.equal(shouldInspectWindows(state), true);
+for (const update of [{autoHide:false},{edge:true},{menuOpen:true},{held:true},{keyboardFocus:true}])
+    assert.equal(shouldInspectWindows({...state,...update}), false);
+console.log('ELVORA_TASKBAR_INTERACTION_GATE_OK');

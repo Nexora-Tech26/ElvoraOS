@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, surfaceStyle, panelPalette, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -369,6 +369,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _createMenu(button, kind, populate) {
         const menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
+        menu.box.add_style_class_name('elvora-taskbar-menu');
         const record = {menu, kind, cancel: null};
         // PopupMenu.open() ignores empty menus. Seed a real item before the
         // first open, including when PopupMenuManager switches on hover.
@@ -423,9 +424,10 @@ export default class ElvoraTaskbar extends Extension {
 
     _setVisible(show, immediate = false) {
         if (!this._root) return;
-        if (this._targetVisible === show && !immediate) return;
-        this._targetVisible = show;
         const root = this._root;
+        if (this._targetVisible === show && (!immediate ||
+            (root.visible === show && root.opacity === 255 && root.translation_y === 0))) return;
+        this._targetVisible = show;
         root.remove_all_transitions();
         if (immediate || !this._motionEnabled() || !this._preferences.get_boolean('auto-hide')) {
             root.opacity = 255;
@@ -508,7 +510,7 @@ export default class ElvoraTaskbar extends Extension {
             this._dragging = true;
             button.fake_release();
             this._updateIconMotion(button);
-            for (const {menu} of this._menus) menu.close(false);
+            for (const {menu} of this._menus) if (menu.isOpen) menu.close(false);
             this._dragMonitor = {dragMotion: event => {
                 if (!event.targetActor || !this._apps.contains(event.targetActor))
                     this._clearDropMarker();
@@ -738,7 +740,7 @@ export default class ElvoraTaskbar extends Extension {
         const blocked = !valid || Main.sessionMode.isLocked ||
             Main.sessionMode.isGreeter || (!overview && global.display.get_monitor_in_fullscreen(monitor.index));
         if (blocked) {
-            for (const {menu} of this._menus) menu.close(false);
+            for (const {menu} of this._menus) if (menu.isOpen) menu.close(false);
             this._setVisible(false, true);
             this._holdUntil = 0;
             return;
@@ -758,12 +760,14 @@ export default class ElvoraTaskbar extends Extension {
         const now = GLib.get_monotonic_time() / 1000;
         if (edge || (inside && this._targetVisible) || menuOpen || keyboardFocus || this._dragging)
             this._holdUntil = now + 500;
-        const overlap = autoHide && global.workspace_manager.get_active_workspace().list_windows().some(window =>
+        const held = this._dragging || now < this._holdUntil;
+        const inspect = shouldInspectWindows({autoHide, edge, menuOpen, held, keyboardFocus});
+        const overlap = inspect && global.workspace_manager.get_active_workspace().list_windows().some(window =>
             !window.minimized && window.showing_on_its_workspace() &&
             ![Meta.WindowType.DESKTOP, Meta.WindowType.DOCK].includes(window.get_window_type()) &&
             intersects(rect, window.get_frame_rect()));
         const show = visibility({blocked, autoHide, overlap, edge, menuOpen,
-            held: this._dragging || now < this._holdUntil, keyboardFocus});
+            held, keyboardFocus});
         this._setVisible(show);
     }
 

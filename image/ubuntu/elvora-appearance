@@ -26,14 +26,29 @@ class Appearance(Adw.Application):
         group = Adw.PreferencesGroup(title="System appearance",
                                      description="Colors are shared across GNOME Shell and GTK applications.")
         self.interface = Gio.Settings.new("org.gnome.desktop.interface")
+        modes = ("default", "prefer-light", "prefer-dark")
         self.mode = Adw.ComboRow(title="Color mode",
-                                model=Gtk.StringList.new(["Light", "Dark"]))
+                                model=Gtk.StringList.new(["Default", "Light", "Dark"]))
+        self._syncing_mode = False
+
         def update(*_):
-            self.mode.set_selected(int(self.interface.get_string("color-scheme") == "prefer-dark"))
+            value = self.interface.get_string("color-scheme")
+            self._syncing_mode = True
+            try:
+                self.mode.set_selected(modes.index(value) if value in modes else 0)
+            finally:
+                self._syncing_mode = False
+
+        def apply_mode(*_):
+            selected = self.mode.get_selected()
+            if not self._syncing_mode and selected < len(modes):
+                value = modes[selected]
+                if self.interface.get_string("color-scheme") != value:
+                    self.interface.set_string("color-scheme", value)
+
         update()
         self.interface.connect("changed::color-scheme", update)
-        self.mode.connect("notify::selected", lambda *_: self.interface.set_string(
-            "color-scheme", "prefer-dark" if self.mode.get_selected() == 1 else "prefer-light"))
+        self.mode.connect("notify::selected", apply_mode)
         group.add(self.mode)
         for title, subtitle, args in [
             ("Wallpaper", "Change the system wallpaper and dynamic palette", ["gnome-control-center", "appearance"]),
@@ -52,10 +67,13 @@ class Appearance(Adw.Application):
     def self_test(self):
         self.register(None)
         self.build_window()
-        self.mode.set_selected(0)
-        assert self.interface.get_string("color-scheme") == "prefer-light"
         self.mode.set_selected(1)
+        assert self.interface.get_string("color-scheme") == "prefer-light"
+        self.mode.set_selected(2)
         assert self.interface.get_string("color-scheme") == "prefer-dark"
+        self.interface.set_string("color-scheme", "default")
+        assert self.mode.get_selected() == 0
+        assert self.interface.get_string("color-scheme") == "default"
         print("ELVORA_APPEARANCE_GATE_OK")
         self.window.destroy()
 

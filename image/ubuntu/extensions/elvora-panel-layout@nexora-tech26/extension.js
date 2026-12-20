@@ -7,7 +7,9 @@ export default class ElvoraPanelLayout extends Extension {
         this._idle = 0;
         this._origin = null;
         this._actor = null;
+        this._styled = new Map();
         this._modeId = Main.sessionMode.connect('updated', () => this._queue());
+        this._syncShellClasses();
         this._moveClock();
     }
 
@@ -16,9 +18,31 @@ export default class ElvoraPanelLayout extends Extension {
             GLib.source_remove(this._idle);
         this._idle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._idle = 0;
+            this._syncShellClasses();
             this._moveClock();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _syncShellClasses() {
+        const mode = Main.sessionMode;
+        const active = !mode.isLocked && !mode.isGreeter;
+        const targets = [
+            ['elvora-shell-panel', Main.panel],
+            ['elvora-shell-overview', Main.layoutManager?.overviewGroup],
+            ['elvora-calendar', Main.panel.statusArea.dateMenu?.menu?.box],
+        ];
+        for (const [name, candidate] of targets) {
+            const actor = active ? candidate : null;
+            const old = this._styled.get(name);
+            if (old?.actor === actor) continue;
+            if (old?.owned) old.actor.remove_style_class_name(name);
+            this._styled.delete(name);
+            if (!actor?.add_style_class_name) continue;
+            const owned = !actor.has_style_class_name(name);
+            if (owned) actor.add_style_class_name(name);
+            this._styled.set(name, {actor, owned});
+        }
     }
 
     _moveClock() {
@@ -46,6 +70,9 @@ export default class ElvoraPanelLayout extends Extension {
         if (this._modeId)
             Main.sessionMode.disconnect(this._modeId);
         this._modeId = 0;
+        for (const [name, record] of this._styled ?? [])
+            if (record.owned) record.actor.remove_style_class_name(name);
+        this._styled?.clear();
         const actor = Main.panel.statusArea.dateMenu?.container;
         if (actor && actor === this._actor && this._origin &&
             actor.get_parent() === Main.panel._rightBox) {

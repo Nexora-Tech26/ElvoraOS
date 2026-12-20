@@ -112,6 +112,12 @@ export function intersects(a, b) {
         a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
+// Auto-hide cannot hide the dock while interaction holds it open. Avoid traversing
+// every window on each visibility tick when overlap would not change the result.
+export function shouldInspectWindows({autoHide, edge, menuOpen, held, keyboardFocus}) {
+    return Boolean(autoHide && !edge && !menuOpen && !held && !keyboardFocus);
+}
+
 export function visibility({blocked, autoHide, overlap, edge, menuOpen, held, keyboardFocus}) {
     if (blocked) return false;
     return !autoHide || !overlap || edge || menuOpen || held || keyboardFocus;

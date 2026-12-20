@@ -2,6 +2,8 @@
   "uuid": "elvora-notifications@nexora-tech26",
   "name": "Elvora Notification Center",
   "description": "Separate native GNOME notifications from the calendar and style Quick Settings.",
-  "shell-version": ["50"],
-  "version": 1
+  "shell-version": [
+    "50"
+  ],
+  "version": 2
 }

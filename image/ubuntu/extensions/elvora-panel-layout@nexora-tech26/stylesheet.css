@@ -1,1 +1,45 @@
-/* Native GNOME clock uses the current Shell/Open Bar style. */
+/* Geometry only. GNOME/MeowterialYou owns colors, shadows and contrast. */
+#panel.elvora-shell-panel .panel-button {
+    -natural-hpadding: 9px;
+    -minimum-hpadding: 4px;
+}
+#panel.elvora-shell-panel .clock-display-box {
+    spacing: 4px;
+}
+.elvora-shell-overview .icon-grid {
+    row-spacing: 12px;
+    column-spacing: 12px;
+    max-row-spacing: 32px;
+    max-column-spacing: 32px;
+}
+.elvora-shell-overview .overview-tile {
+    border-radius: 20px;
+}
+.elvora-shell-overview .search-entry {
+    border-radius: 24px;
+}
+.elvora-shell-overview .app-folder-dialog {
+    border-radius: 28px;
+}
+.elvora-shell-overview .page-navigation-arrow {
+    border-radius: 20px;
+}
+.elvora-calendar {
+    border-radius: 24px;
+    padding: 12px;
+}
+.elvora-calendar .datemenu-calendar-column {
+    spacing: 8px;
+}
+.elvora-calendar .datemenu-today-button,
+.elvora-calendar .events-button,
+.elvora-calendar .world-clocks-button,
+.elvora-calendar .weather-button {
+    border-radius: 16px;
+}
+.elvora-calendar .calendar-day {
+    border-radius: 16px;
+}
+.elvora-calendar .event-box {
+    border-radius: 12px;
+}

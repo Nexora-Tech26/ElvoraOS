@@ -17,6 +17,12 @@ class Box {
         actor.parent = this;
     }
 }
+function styleActor() {
+    const classes = new Set();
+    return {classes, has_style_class_name: name => classes.has(name),
+        add_style_class_name: name => classes.add(name), remove_style_class_name: name => classes.delete(name)};
+}
+const calendar = styleActor(), overview = styleActor(), panel = styleActor();
 const center = new Box(), right = new Box();
 const clock = {parent: null, get_parent() {return this.parent;}};
 const quick = {parent: null};
@@ -24,7 +30,8 @@ center.insert_child_at_index(clock, 0);
 right.insert_child_at_index(quick, 0);
 let callback, idleCallback, disconnected = false;
 const Main = {
-    panel: {_centerBox: center, _rightBox: right, statusArea: {dateMenu: {container: clock}}},
+    panel: {...panel, _centerBox: center, _rightBox: right, statusArea: {dateMenu: {container: clock, menu: {box: calendar}}}},
+    layoutManager: {overviewGroup: overview},
     sessionMode: {isLocked: false, connect(_, cb) {callback = cb; return 1;}, disconnect(id) {assert.equal(id, 1); disconnected = true;}},
 };
 const GLib = {PRIORITY_DEFAULT_IDLE: 0, SOURCE_REMOVE: false, idle_add(_, cb) {idleCallback = cb; return 2;}, source_remove() {idleCallback = null;}};
@@ -35,9 +42,22 @@ const ext = new Klass();
 ext.enable();
 assert.deepEqual(right.children, [clock, quick]);
 assert.equal(center.children.length, 0);
+assert(panel.classes.has('elvora-shell-panel'));
+assert(calendar.classes.has('elvora-calendar'));
+assert(overview.classes.has('elvora-shell-overview'));
 callback(); idleCallback();
 assert.deepEqual(right.children, [clock, quick]);
+Main.sessionMode.isLocked = true;
+callback(); idleCallback();
+assert.equal(calendar.classes.size, 0);
+assert.equal(overview.classes.size, 0);
+Main.sessionMode.isLocked = false;
+callback(); idleCallback();
+assert(calendar.classes.has('elvora-calendar'));
 ext.disable();
+assert.equal(panel.classes.size, 0);
+assert.equal(calendar.classes.size, 0);
+assert.equal(overview.classes.size, 0);
 assert.deepEqual(center.children, [clock]);
 assert.deepEqual(right.children, [quick]);
 assert.equal(disconnected, true);

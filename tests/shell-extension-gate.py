@@ -138,5 +138,9 @@ js = (taskbar_dir / "extension.js").read_text()
 assert "this._nativeDash.hide()" in js and "this._nativeDash.show()" in js
 assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
+panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()
+assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css
+assert "background-color:" not in panel_css
+assert "shouldInspectWindows(" in js
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 
