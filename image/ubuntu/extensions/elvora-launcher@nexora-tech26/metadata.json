@@ -1,10 +1,10 @@
 {
   "uuid": "elvora-launcher@nexora-tech26",
   "name": "Elvora Taskbar",
-  "description": "Three floating islands with native blur, auto-hide, application menus, favorite reordering and icon animations",
+  "description": "Three floating islands with customizable geometry, opacity, blur strength, application menus and drag reordering",
   "shell-version": [
     "50"
   ],
-  "version": 5,
+  "version": 6,
   "settings-schema": "org.gnome.shell.extensions.elvora-taskbar"
 }

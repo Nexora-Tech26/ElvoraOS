@@ -1,11 +1,11 @@
 .elvora-taskbar-island {
     border-radius: 30px;
-    background-color: rgba(25, 30, 42, 0.88);
+    background-color: rgba(25, 30, 42, 0.76);
     border: 1px solid rgba(255,255,255,0.18);
     color: #eef2ff;
 }
 .elvora-taskbar-light .elvora-taskbar-island {
-    background-color: rgba(245,248,255,0.9);
+    background-color: rgba(245,248,255,0.76);
     border-color: rgba(28,38,64,0.16);
     color: #20283a;
 }
@@ -45,12 +45,6 @@
 }
 
 .elvora-taskbar-backdrop { background-color: rgba(0,0,0,0.01); }
-.elvora-taskbar-blurred .elvora-taskbar-island {
-    background-color: rgba(25,30,42,0.72);
-}
-.elvora-taskbar-light.elvora-taskbar-blurred .elvora-taskbar-island {
-    background-color: rgba(245,248,255,0.76);
-}
 
 .elvora-window-menu-item { spacing: 10px; }
 .elvora-window-preview {

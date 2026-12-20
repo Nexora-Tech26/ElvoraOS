@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, normalizeAppearance, surfaceStyle} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -12,7 +12,7 @@ assert.deepEqual(selectApps([], ['a','b'], 'b', 1), {ids:[],overflow:true});
 assert.deepEqual(selectApps([], [], null, 3), {ids:[],overflow:false});
 for (const width of [320,360,480,560,768,1024,1920,3840]) {
     const g = geometry(width);
-    const total = (g.capacity + 4)*g.button + 3*(g.inset*2+2) + (g.capacity+3)*g.gap;
+    const total = (g.capacity + 4)*g.button + 3*(g.inset*2+2) + (g.capacity+1)*g.gap + 2*g.islandGap;
     assert(total <= width - 16, 'islands fit ' + width);
     assert(g.capacity >= 1);
 }
@@ -55,4 +55,29 @@ assert.equal(iconScale(motion),1.15);
 assert.equal(iconScale({...motion,pressed:true}),0.92);
 for (const state of [{enabled:false},{motion:false},{dragging:true},{hovered:false}])
     assert.equal(iconScale({...motion,...state}),1);
+const schema = fs.readFileSync('image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml','utf8');
+for (const {key,min,max,default:value} of APPEARANCE) {
+    const segment = schema.split('<key name="' + key + '" type="i">')[1]?.split('</key>')[0];
+    assert(segment?.includes('<range min="' + min + '" max="' + max + '"/>'), key);
+    assert(segment.includes('<default>' + value + '</default>'), key);
+}
+const maximum = Object.fromEntries(APPEARANCE.map(({key,max})=>[key,max]));
+const minimum = Object.fromEntries(APPEARANCE.map(({key,min})=>[key,min]));
+assert.equal(normalizeAppearance({'icon-size':999})['icon-size'],44);
+assert.equal(normalizeAppearance({'opacity':-10}).opacity,35);
+assert.equal(normalizeAppearance({'blur-strength':NaN})['blur-strength'],28);
+for (const width of [240,320,480,560,768,1024,1920,3840]) {
+    for (const config of [maximum,minimum,{}]) {
+        const g = geometry(width,config);
+        const total = (g.capacity + 4)*g.button + 3*(g.inset*2+2) + (g.capacity+1)*g.gap + 2*g.islandGap;
+        assert(total <= width - 16, 'custom geometry fits ' + width);
+        assert(g.radius <= (g.height-10)/2);
+        assert(g.blurInset >= g.radius*(1-Math.SQRT1_2));
+    }
+}
+assert.equal(geometry(1920,maximum).icon,44);
+assert.equal(geometry(1920,maximum).islandGap,24);
+assert.equal(geometry(1920,minimum).radius,8);
+assert(surfaceStyle(geometry(1920),{'opacity':100},true).includes('rgba(25,30,42,1.00)'));
+assert(surfaceStyle(geometry(1920),{'opacity':35},false).includes('rgba(245,248,255,0.35)'));
 console.log('ELVORA_TASKBAR_GATE_OK');

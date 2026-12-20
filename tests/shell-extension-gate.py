@@ -31,6 +31,9 @@ assert taskbar_settings.get_boolean("auto-hide")
 assert taskbar_settings.get_boolean("blur")
 assert taskbar_settings.get_boolean("animations")
 assert taskbar_settings.get_boolean("hover-zoom")
+for key, value in (("icon-size", 30), ("icon-spacing", 8), ("island-spacing", 8),
+                   ("corner-radius", 30), ("opacity", 76), ("blur-strength", 28)):
+    assert taskbar_settings.get_int(key) == value, key
 assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
 assert "dash-to-dock@micxgx.gmail.com" not in enabled
 base = "org.gnome.shell.extensions.blur-my-shell"

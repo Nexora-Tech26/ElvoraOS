@@ -21,5 +21,35 @@
       <summary>Icon magnification</summary>
       <description>Gently enlarge icons under the pointer.</description>
     </key>
+    <key name="icon-size" type="i">
+      <range min="24" max="44"/>
+      <default>30</default>
+      <summary>Application icon size</summary>
+    </key>
+    <key name="icon-spacing" type="i">
+      <range min="4" max="16"/>
+      <default>8</default>
+      <summary>Icon spacing</summary>
+    </key>
+    <key name="island-spacing" type="i">
+      <range min="4" max="24"/>
+      <default>8</default>
+      <summary>Island spacing</summary>
+    </key>
+    <key name="corner-radius" type="i">
+      <range min="8" max="36"/>
+      <default>30</default>
+      <summary>Island corner radius</summary>
+    </key>
+    <key name="opacity" type="i">
+      <range min="35" max="100"/>
+      <default>76</default>
+      <summary>Surface opacity percent</summary>
+    </key>
+    <key name="blur-strength" type="i">
+      <range min="0" max="60"/>
+      <default>28</default>
+      <summary>Native blur radius</summary>
+    </key>
   </schema>
 </schemalist>

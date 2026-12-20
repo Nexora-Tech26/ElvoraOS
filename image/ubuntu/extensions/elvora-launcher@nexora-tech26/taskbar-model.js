@@ -1,15 +1,55 @@
 // Pure taskbar geometry and application selection (no Shell dependencies).
-export function geometry(monitorWidth) {
+export const APPEARANCE = [
+    {key: 'icon-size', min: 24, max: 44, default: 30, title: 'Icon size (px)', subtitle: 'Size of application icons.'},
+    {key: 'icon-spacing', min: 4, max: 16, default: 8, title: 'Icon spacing (px)', subtitle: 'Space between buttons in each island.'},
+    {key: 'island-spacing', min: 4, max: 24, default: 8, title: 'Island spacing (px)', subtitle: 'Space between the three floating islands.'},
+    {key: 'corner-radius', min: 8, max: 36, default: 30, title: 'Corner radius (px)', subtitle: 'From soft squares to rounded capsules.'},
+    {key: 'opacity', min: 35, max: 100, default: 76, title: 'Surface opacity (%)', subtitle: '100% is fully opaque.'},
+    {key: 'blur-strength', min: 0, max: 60, default: 28, title: 'Blur strength', subtitle: '0 disables background blur.'},
+];
+
+export function normalizeAppearance(values = {}) {
+    return Object.fromEntries(APPEARANCE.map(({key, min, max, default: fallback}) => {
+        const value = Number.isFinite(values[key]) ? Math.round(values[key]) : fallback;
+        return [key, Math.max(min, Math.min(max, value))];
+    }));
+}
+
+export function geometry(monitorWidth, values = {}) {
+    const settings = normalizeAppearance(values);
     const compact = monitorWidth < 560;
-    const button = compact ? 36 : 44;
-    const gap = compact ? 6 : 8;
-    const inset = compact ? 4 : 6;
-    const islandExtra = 2 * inset + 2;
-    const height = button + islandExtra + 10;
-    const fixedWidth = 4 * button + 3 * islandExtra + 4 * gap;
-    const capacity = Math.max(1, Math.min(20,
-        Math.floor((monitorWidth - 16 - fixedWidth + gap) / (button + gap))));
-    return {button, gap, inset, height, capacity, compact};
+    let icon = compact ? Math.min(settings['icon-size'], 24) : settings['icon-size'];
+    let gap = compact ? Math.min(settings['icon-spacing'], 6) : settings['icon-spacing'];
+    let islandGap = compact ? Math.min(settings['island-spacing'], 6) : settings['island-spacing'];
+    let inset = compact ? 4 : 6;
+    const buttonPadding = compact ? 12 : 14;
+    const widthFor = count => (count + 4) * (icon + buttonPadding) +
+        3 * (2 * inset + 2) + (count + 1) * gap + 2 * islandGap;
+    // Keep at least one central slot at narrow resolutions; requested
+    // preferences remain unchanged for when a wider display is connected.
+    while (widthFor(1) > monitorWidth - 16 && (icon > 16 || gap > 2 || islandGap > 2 || inset > 2)) {
+        if (gap > 2) gap--;
+        if (islandGap > 2) islandGap--;
+        if (inset > 2) inset--;
+        if (icon > 16) icon--;
+    }
+    const button = icon + buttonPadding;
+    const height = button + 2 * inset + 2 + 10;
+    let capacity = 1;
+    while (capacity < 20 && widthFor(capacity + 1) <= monitorWidth - 16) capacity++;
+    const radius = Math.min(settings['corner-radius'], Math.floor((height - 10) / 2));
+    const buttonRadius = Math.max(4, Math.min(radius - 4, Math.floor(button / 2)));
+    // A conservative inset places the rectangular native blur entirely
+    // inside the rounded surface rather than showing square outer corners.
+    const blurInset = Math.ceil(radius * (1 - Math.SQRT1_2)) + 1;
+    return {button, icon, gap, islandGap, inset, height, capacity, compact, radius, buttonRadius, blurInset};
+}
+
+export function surfaceStyle(layout, values = {}, dark = true) {
+    const settings = normalizeAppearance(values);
+    const alpha = settings.opacity / 100;
+    const rgb = dark ? '25,30,42' : '245,248,255';
+    return `spacing: ${layout.gap}px; padding: ${layout.inset}px; border-radius: ${layout.radius}px; background-color: rgba(${rgb},${alpha.toFixed(2)});`;
 }
 
 export function selectApps(favorites, running, focused, capacity) {

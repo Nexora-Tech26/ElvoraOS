@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, surfaceStyle} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -53,6 +53,10 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
         this._connect(this._preferences, 'changed::auto-hide', () => this._configureChrome());
         this._connect(this._preferences, 'changed::blur', () => this._syncBlur());
+        this._connect(this._preferences, 'changed::blur-strength', () => this._syncBlur());
+        this._connect(this._preferences, 'changed::opacity', () => this._applyAppearance());
+        for (const key of ['icon-size', 'icon-spacing', 'island-spacing', 'corner-radius'])
+            this._connect(this._preferences, 'changed::' + key, () => this._rebuild());
         for (const [settings, key] of [[this._preferences, 'hover-zoom'],
             [this._preferences, 'animations'], [this._interface, 'enable-animations']])
             this._connect(settings, 'changed::' + key, () => this._syncMotionSettings());
@@ -95,6 +99,7 @@ export default class ElvoraTaskbar extends Extension {
             accessible_name: name, reactive: true, can_focus: true,
             width: size, height: size,
         });
+        button.set_style(`border-radius: ${this._geometry.buttonRadius}px;`);
         button.set_child(icon);
         button.connect('clicked', action);
         zoomActor.set_pivot_point(0.5, 0.5);
@@ -106,7 +111,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _symbolic(name, icon, action) {
         return this._button(name, new St.Icon({
-            icon_name: icon, icon_size: this._geometry.compact ? 20 : 24,
+            icon_name: icon, icon_size: Math.max(16, Math.round(this._geometry.icon * 0.8)),
         }), action);
     }
 
@@ -114,23 +119,59 @@ export default class ElvoraTaskbar extends Extension {
         const dark = this._interface.get_string('color-scheme') === 'prefer-dark';
         if (dark) this._root.remove_style_class_name('elvora-taskbar-light');
         else this._root.add_style_class_name('elvora-taskbar-light');
+        this._applyAppearance();
+    }
+
+    _appearanceValues() {
+        return Object.fromEntries(APPEARANCE.map(({key}) => [key, this._preferences.get_int(key)]));
+    }
+
+    _applyAppearance() {
+        if (!this._geometry) return;
+        const values = this._appearanceValues();
+        const dark = this._interface.get_string('color-scheme') === 'prefer-dark';
+        const style = surfaceStyle(this._geometry, values, dark);
+        for (const island of [this._left, this._apps, this._right])
+            island.set_style(style);
+        const inset = this._geometry.blurInset;
+        for (const layer of this._blurLayers) {
+            layer.margin_top = layer.margin_bottom = layer.margin_left = layer.margin_right = inset;
+        }
     }
 
     _rebuild() {
         if (this._dragging) { this._pendingRebuild = true; return; }
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor) { this._setVisible(false, true); return; }
-        this._geometry = geometry(monitor.width);
-        const {gap, inset, height} = this._geometry;
-        this._root.set_style(`spacing: ${gap}px; padding-bottom: 10px;`);
+        this._geometry = geometry(monitor.width, this._appearanceValues());
+        const {islandGap, height} = this._geometry;
+        this._root.set_style(`spacing: ${islandGap}px; padding-bottom: 10px;`);
         this._root.set_height(height);
-        for (const island of [this._left, this._apps, this._right])
-            island.set_style(`spacing: ${gap}px; padding: ${inset}px;`);
+        this._applyAppearance();
         this._destroyMenus();
         this._left.destroy_all_children();
         this._right.destroy_all_children();
-        this._left.add_child(this._symbolic('Open applications', 'view-app-grid-symbolic',
-            () => Main.overview.showApps()));
+        const launcher = this._symbolic('Open applications', 'view-app-grid-symbolic',
+            (_button, mouseButton) => {
+                if (mouseButton === 3) launcherMenu.menu.toggle();
+                else Main.overview.showApps();
+            });
+        launcher.set_button_mask(St.ButtonMask.ONE | St.ButtonMask.THREE);
+        const launcherMenu = this._createMenu(launcher, 'launcher', menu => {
+            menu.removeAll();
+            menu.addAction('Open applications', () => Main.overview.showApps(), 'view-app-grid-symbolic');
+            menu.addAction('Taskbar settings', () => this.openPreferences(), 'preferences-system-symbolic');
+        });
+        launcher.connect('key-press-event', (_button, event) => {
+            const key = event.get_key_symbol();
+            if (key === Clutter.KEY_Menu ||
+                (key === Clutter.KEY_F10 && (event.get_state() & Clutter.ModifierType.SHIFT_MASK))) {
+                launcherMenu.menu.toggle();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        this._left.add_child(launcher);
         for (const [label, icon, dir] of [
             ['Downloads', 'folder-download-symbolic', GLib.UserDirectory.DIRECTORY_DOWNLOAD],
             ['Pictures', 'folder-pictures-symbolic', GLib.UserDirectory.DIRECTORY_PICTURES],
@@ -160,13 +201,14 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _syncBlur() {
-        let enabled = this._preferences.get_boolean('blur');
+        const radius = this._preferences.get_int('blur-strength');
+        let enabled = this._preferences.get_boolean('blur') && radius > 0;
         for (const layer of this._blurLayers) {
             if (layer.get_effect('elvora-background-blur')) layer.remove_effect_by_name('elvora-background-blur');
             if (!enabled) continue;
             try {
                 layer.add_effect_with_name('elvora-background-blur',
-                    new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, radius: 28, brightness: 1.0}));
+                    new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, radius, brightness: 1.0}));
             } catch (error) {
                 enabled = false;
                 console.warn('[Elvora Taskbar] Native blur unavailable: ' + error.message);
@@ -311,7 +353,7 @@ export default class ElvoraTaskbar extends Extension {
         button._delegate = {
             elvoraTaskbar: this,
             elvoraId: app.get_id(),
-            getDragActor: () => app.create_icon_texture(this._geometry.compact ? 32 : 40),
+            getDragActor: () => app.create_icon_texture(this._geometry.icon + 10),
             getDragActorSource: () => button._elvoraZoomActor,
         };
         const draggable = DND.makeDraggable(button);
@@ -597,7 +639,7 @@ export default class ElvoraTaskbar extends Extension {
                 const app = byId.get(id);
                 const content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_align: Clutter.ActorAlign.CENTER,
                     y_align: Clutter.ActorAlign.CENTER, style_class: 'elvora-taskbar-app-content'});
-                const icon = app.create_icon_texture(this._geometry.compact ? 24 : 30);
+                const icon = app.create_icon_texture(this._geometry.icon);
                 content.add_child(icon);
                 const indicator = new St.Widget({style_class: 'elvora-taskbar-indicator',
                     x_align: Clutter.ActorAlign.CENTER});
