@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=63
+part=64
 python3 build/manage-patches.py
 out="$PWD/foundation-output"
 mkdir -p "$out"
@@ -48,6 +48,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
 sudo install -Dm644 image/ubuntu/extensions/elvora-notifications@nexora-tech26/layout.js "$root/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26/layout.js"
+sudo install -Dm644 image/ubuntu/elvora_appearance_presets.py "$root/usr/lib/python3/dist-packages/elvora_appearance_presets.py"
 sudo install -Dm755 image/ubuntu/elvora-appearance "$root/usr/local/bin/elvora-appearance"
 sudo install -Dm644 image/ubuntu/elvora-appearance.desktop "$root/usr/share/applications/elvora-appearance.desktop"
 sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-appearance
@@ -110,8 +111,8 @@ sudo cp "$kernel" "$work/iso/casper/vmlinuz"
 sudo cp "$root/boot/initrd.img-${kernel##*vmlinuz-}" "$work/iso/casper/initrd"
 sudo mksquashfs "$root" "$work/iso/casper/filesystem.squashfs" -comp xz -noappend
 printf 'set timeout=5\nmenuentry "Try Elvora OS" {\n linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---\n initrd /casper/initrd\n}\n' > "$work/iso/boot/grub/grub.cfg"
-sudo grub-mkrescue -o "$out/ElvoraOS-Part63-AMD64.iso" "$work/iso"
+sudo grub-mkrescue -o "$out/ElvoraOS-Part64-AMD64.iso" "$work/iso"
 sudo chown -R "$(id -u):$(id -g)" "$out"
-(cd "$out"; sha256sum ElvoraOS-Part63-AMD64.iso > ISO-SHA256SUMS)
-stat -c '%s' "$out/ElvoraOS-Part63-AMD64.iso" > "$out/iso-size-bytes.txt"
+(cd "$out"; sha256sum ElvoraOS-Part64-AMD64.iso > ISO-SHA256SUMS)
+stat -c '%s' "$out/ElvoraOS-Part64-AMD64.iso" > "$out/iso-size-bytes.txt"
 

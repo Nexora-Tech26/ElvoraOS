@@ -73,5 +73,9 @@
       <default>true</default>
       <summary>Show the folder shortcuts island</summary>
     </key>
+    <key name="focus-taskbar" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;d']</default>
+      <summary>Show and focus the taskbar from the keyboard</summary>
+    </key>
   </schema>
 </schemalist>

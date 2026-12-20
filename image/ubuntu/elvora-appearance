@@ -7,6 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
+from elvora_appearance_presets import PRESETS
 
 TASKBAR = "elvora-launcher@nexora-tech26"
 OPENBAR = "openbar@neuromorph"
@@ -45,6 +46,7 @@ class Appearance(Adw.Application):
         self.controls = {}
         self.settings = []
         self.pending = set()
+        self._preset_undo = []
 
     def do_activate(self):
         if self.window is None:
@@ -188,6 +190,58 @@ class Appearance(Adw.Application):
         update()
         group.add(row)
 
+    def _preset_operations(self, name):
+        profile = PRESETS[name]
+        taskbar = settings_for("org.gnome.shell.extensions.elvora-taskbar", TASKBAR)
+        if taskbar is None:
+            raise ValueError("Taskbar settings are unavailable")
+        operations = [(taskbar, key, value) for key, value in profile["taskbar"].items()]
+        for section in ("overview", "appfolder", "popup"):
+            blur = settings_for("org.gnome.shell.extensions.blur-my-shell." + section, BLUR)
+            if blur is None:
+                raise ValueError("Blur My Shell settings are unavailable")
+            operations.append((blur, "blur", profile["shell_blur"]))
+        return operations
+
+    def apply_preset(self, name):
+        try:
+            prepared = []
+            for settings, key, value in self._preset_operations(name):
+                schema = settings.props.settings_schema
+                if not schema.has_key(key) or not settings.is_writable(key):
+                    raise ValueError("Unavailable or locked setting: " + key)
+                old = settings.get_value(key)
+                new = GLib.Variant(old.get_type_string(), value)
+                if not schema.get_key(key).range_check(new):
+                    raise ValueError("Invalid preset value: " + key)
+                prepared.append((settings, key, old, new))
+            applied = []
+            try:
+                for settings, key, old, new in prepared:
+                    if not settings.set_value(key, new):
+                        raise ValueError("Unable to set " + key)
+                    applied.append((settings, key, old, new))
+            except Exception:
+                for settings, key, old, _ in reversed(applied):
+                    settings.set_value(key, old)
+                raise
+            self._preset_undo = applied
+            self._undo_button.set_sensitive(True)
+            self.window.add_toast(Adw.Toast.new(name + " appearance applied"))
+            return True
+        except (ValueError, GLib.Error, TypeError) as error:
+            self.window.add_toast(Adw.Toast.new(str(error)))
+            return False
+
+    def undo_preset(self):
+        for settings, key, old, applied in reversed(self._preset_undo):
+            # Preserve later manual changes rather than overwriting them.
+            if settings.is_writable(key) and settings.get_value(key).equal(applied):
+                settings.set_value(key, old)
+        self._preset_undo = []
+        self._undo_button.set_sensitive(False)
+        self.window.add_toast(Adw.Toast.new("Previous appearance restored where unchanged"))
+
     def build_window(self):
         self.window = Adw.PreferencesWindow(application=self, title="Elvora Appearance",
                                             default_width=720, default_height=760)
@@ -198,6 +252,13 @@ class Appearance(Adw.Application):
         openbar = self.remember(settings_for("org.gnome.shell.extensions.openbar", OPENBAR))
 
         page = self.page("Appearance", "preferences-desktop-theme-symbolic")
+        presets = self.group(page, "Appearance profiles",
+            "Apply taskbar geometry and blur together. Your icon theme, monitor, favorites and color scheme stay unchanged.")
+        for name, profile in PRESETS.items():
+            self.action(presets, name, profile["description"], "Apply",
+                        lambda selected=name: self.apply_preset(selected))
+        _, self._undo_button = self.action(presets, "Undo last profile", "Keep later manual changes.", "Undo", self.undo_preset)
+        self._undo_button.set_sensitive(False)
         group = self.group(page, "System appearance", "Choose the system color scheme and icon theme.")
         if interface and interface.props.settings_schema.has_key("color-scheme"):
             values = ["default", "prefer-light", "prefer-dark"]
@@ -281,6 +342,14 @@ class Appearance(Adw.Application):
         assert taskbar.get_boolean("show-apps") == (not original)
         taskbar.set_boolean("show-apps", original)
         assert extension_dir(OPENBAR) and extension_dir(BLUR)
+        original_opacity = taskbar.get_int("opacity")
+        original_monitor = taskbar.get_int("monitor")
+        for name, profile in PRESETS.items():
+            assert self.apply_preset(name), name
+            assert taskbar.get_int("opacity") == profile["taskbar"]["opacity"]
+            assert taskbar.get_int("monitor") == original_monitor
+            self.undo_preset()
+            assert taskbar.get_int("opacity") == original_opacity
         interface = settings_for("org.gnome.desktop.interface")
         original = interface.get_string("color-scheme")
         self.controls["color-scheme"].set_selected(2)

@@ -1,10 +1,10 @@
 {
   "uuid": "elvora-launcher@nexora-tech26",
   "name": "Elvora Taskbar",
-  "description": "Customizable floating taskbar with display selection, bottom alignment and configurable islands",
+  "description": "Customizable floating taskbar with display selection, keyboard navigation and configurable islands",
   "shell-version": [
     "50"
   ],
-  "version": 7,
+  "version": 8,
   "settings-schema": "org.gnome.shell.extensions.elvora-taskbar"
 }

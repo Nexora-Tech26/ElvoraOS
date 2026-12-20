@@ -63,3 +63,10 @@
     box-shadow: inset -3px 0 0 #9abaff;
     background-color: rgba(119,144,210,0.24);
 }
+
+.elvora-taskbar-button:focus {
+    box-shadow: inset 0 0 0 2px #a4c4ff;
+}
+.elvora-taskbar-light .elvora-taskbar-button:focus {
+    box-shadow: inset 0 0 0 2px #2857a1;
+}

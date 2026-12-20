@@ -40,6 +40,14 @@ export default class ElvoraTaskbar extends Extension {
 
         this._menuManager = new PopupMenu.PopupMenuManager(this._root);
         this._configureChrome();
+        this._root.connect('key-press-event', (_root, event) => this._keyboardNavigate(event));
+        try {
+            Main.wm.addKeybinding('focus-taskbar', this._preferences, Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL, () => this._focusTaskbar());
+            this._focusBinding = true;
+        } catch (error) {
+            console.warn('[Elvora Taskbar] Keyboard shortcut unavailable: ' + error.message);
+        }
         this._connect(Main.layoutManager, 'monitors-changed', () => this._rebuild());
         this._connect(Main.overview, 'showing', () => { this._overviewShowing = true; this._syncVisibility(); });
         this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
@@ -69,6 +77,47 @@ export default class ElvoraTaskbar extends Extension {
             this._syncVisibility();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _focusButtons() {
+        return [this._left, this._apps, this._right]
+            .filter(island => island?.get_parent()?.visible)
+            .flatMap(island => island.get_children().filter(button => button.visible && button.can_focus));
+    }
+
+    _focusTaskbar() {
+        const monitor = this._monitor;
+        if (!monitor || !this._bounds || this._overviewShowing || Main.overview.visible ||
+            Main.sessionMode.isLocked || Main.sessionMode.isGreeter ||
+            !Main.layoutManager.monitors.some(m => m.index === monitor.index) ||
+            global.display.get_monitor_in_fullscreen(monitor.index)) return;
+        this._holdUntil = GLib.get_monotonic_time() / 1000 + 1000;
+        this._setVisible(true, true);
+        this._focusButtons()[0]?.grab_key_focus();
+    }
+
+    _keyboardNavigate(event) {
+        const key = event.get_key_symbol();
+        const buttons = this._focusButtons();
+        if (!buttons.length) return Clutter.EVENT_PROPAGATE;
+        const current = buttons.indexOf(global.stage.get_key_focus());
+        if (key === Clutter.KEY_Escape) {
+            global.stage.set_key_focus(null);
+            this._holdUntil = 0;
+            this._syncVisibility();
+            return Clutter.EVENT_STOP;
+        }
+        let next;
+        if (key === Clutter.KEY_Home) next = 0;
+        else if (key === Clutter.KEY_End) next = buttons.length - 1;
+        else if (key === Clutter.KEY_Left || key === Clutter.KEY_Right || key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab) {
+            const backward = key === Clutter.KEY_Left || key === Clutter.KEY_ISO_Left_Tab ||
+                (key === Clutter.KEY_Tab && (event.get_state() & Clutter.ModifierType.SHIFT_MASK));
+            next = current < 0 ? (backward ? buttons.length - 1 : 0) :
+                (current + (backward ? -1 : 1) + buttons.length) % buttons.length;
+        } else return Clutter.EVENT_PROPAGATE;
+        buttons[next].grab_key_focus();
+        return Clutter.EVENT_STOP;
     }
 
     _connect(object, signal, callback) {
@@ -103,6 +152,7 @@ export default class ElvoraTaskbar extends Extension {
         button.set_style(`border-radius: ${this._geometry.buttonRadius}px;`);
         button.set_child(icon);
         button.connect('clicked', action);
+        button.connect('key-press-event', (_button, event) => this._keyboardNavigate(event));
         zoomActor.set_pivot_point(0.5, 0.5);
         button._elvoraZoomActor = zoomActor;
         button.connect('notify::hover', () => this._updateIconMotion(button));
@@ -699,6 +749,7 @@ export default class ElvoraTaskbar extends Extension {
 
     disable() {
         this._disabling = true;
+        if (this._focusBinding) { Main.wm.removeKeybinding('focus-taskbar'); this._focusBinding = false; }
         this._endDrag();
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
         if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }

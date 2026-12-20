@@ -10,7 +10,7 @@ export default class ElvoraTaskbarPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'Taskbar', icon_name: 'preferences-desktop-display-symbolic'});
         const appearance = new Adw.PreferencesGroup({title: 'Appearance',
             description: 'Changes apply immediately. Smaller displays automatically use compact spacing.'});
-        const behavior = new Adw.PreferencesGroup({title: 'Behavior'});
+        const behavior = new Adw.PreferencesGroup({title: 'Behavior', description: 'Super+Alt+D focuses the taskbar. Use arrows, Tab, Enter and Escape to navigate.'});
         const layout = new Adw.PreferencesGroup({title: 'Layout and displays',
             description: 'The taskbar stays on the bottom edge. If its selected display is disconnected, it returns to the primary display.'});
         page.add(appearance);

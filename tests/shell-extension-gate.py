@@ -31,6 +31,7 @@ assert taskbar_settings.get_boolean("auto-hide")
 assert taskbar_settings.get_boolean("blur")
 assert taskbar_settings.get_boolean("animations")
 assert taskbar_settings.get_boolean("hover-zoom")
+assert taskbar_settings.get_strv("focus-taskbar") == ["<Super><Alt>d"]
 assert taskbar_settings.get_int("monitor") == 0
 assert taskbar_settings.get_int("alignment") == 0
 for key in ("show-launcher", "show-apps", "show-folders"):
