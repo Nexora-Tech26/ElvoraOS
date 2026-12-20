@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Dev ISO test only. Uses a newly created tmpfs image, never an existing disk.
+set -euo pipefail
+umask 077
+systemd-detect-virt --vm >/dev/null || exit 0
+modprobe qemu_fw_cfg 2>/dev/null || true
+flag=/sys/firmware/qemu_fw_cfg/by_name/opt/org.elvora/encryption-test/raw
+[[ -r "$flag" && $(tr -d '\000' < "$flag") == part74 ]] || exit 0
+[[ -c /dev/ttyS0 ]] || exit 1
+work=$(mktemp -d /run/elvora-encryption-smoke.XXXXXXXX)
+mapping="elvora-smoke-$$"
+loop=
+phase=prepare
+success=0
+cleanup() {
+    local rc=$?
+    set +e
+    if [[ -b /dev/mapper/$mapping ]]; then cryptsetup close "$mapping" >/dev/null 2>&1; fi
+    if [[ -n $loop && $loop =~ ^/dev/loop[0-9]+$ ]]; then losetup -d "$loop" >/dev/null 2>&1; fi
+    rm -rf "$work"
+    if [[ $success == 1 && $rc == 0 ]]; then
+        printf 'ELVORA_ENCRYPTION_SMOKE_OK luks2=1 recovery=1 tpm2=1 data=1\n' > /dev/ttyS0
+    else
+        printf 'ELVORA_ENCRYPTION_SMOKE_FAIL phase=%s status=%s\n' "$phase" "$rc" > /dev/ttyS0
+    fi
+}
+trap cleanup EXIT
+# No secrets or command output are printed to the serial log or journal.
+exec > "$work/private-test.log" 2>&1
+modprobe loop
+modprobe dm_crypt
+modprobe tpm_tis 2>/dev/null || true
+udevadm settle --timeout=20
+[[ -c /dev/tpmrm0 ]]
+[[ $(cat /sys/class/tpm/tpm0/tpm_version_major) == 2 ]]
+phase=luks2
+truncate -s 64M "$work/volume.img"
+loop=$(losetup --find --show --nooverlap "$work/volume.img")
+[[ $loop =~ ^/dev/loop[0-9]+$ ]]
+[[ $(losetup -n -O BACK-FILE "$loop") == "$work/volume.img" ]]
+# Test-only PBKDF parameters keep emulation fast; production uses calibrated defaults.
+head -c 64 /dev/urandom > "$work/passphrase"
+cryptsetup luksFormat --type luks2 --batch-mode --key-file "$work/passphrase" \
+    --pbkdf argon2id --pbkdf-memory 65536 --pbkdf-parallel 1 --iter-time 500 "$loop"
+cryptsetup isLuks --type luks2 "$loop"
+head -c 64 /dev/urandom > "$work/wrong"
+if cryptsetup open --type luks --test-passphrase --key-file "$work/wrong" "$loop"; then
+    echo "Unexpected acceptance of a wrong password"
+    exit 1
+fi
+cryptsetup open --type luks --test-passphrase --key-file "$work/passphrase" "$loop"
+# Write random test data through the mapper, then close it before TPM testing.
+dd if=/dev/urandom of="$work/data" bs=4096 count=1 status=none
+cryptsetup open --key-file "$work/passphrase" "$loop" "$mapping"
+dd if="$work/data" of="/dev/mapper/$mapping" bs=4096 count=1 conv=fsync status=none
+cryptsetup close "$mapping"
+phase=recovery
+systemd-cryptenroll --unlock-key-file="$work/passphrase" --recovery-key "$loop" > "$work/recovery-output" 2> "$work/recovery-log"
+grep -Eo '[a-z]{8}(-[a-z]{8}){7}' "$work/recovery-output" | head -n 1 | tr -d '\n' > "$work/recovery"
+test -s "$work/recovery"
+cryptsetup open --type luks --test-passphrase --key-file "$work/recovery" "$loop"
+phase=tpm2-enrollment
+# PCR 7 binds Secure Boot policy, PCR 11 measures the signed UKI.
+systemd-cryptenroll --unlock-key-file="$work/passphrase" --tpm2-device=auto --tpm2-pcrs=7+11 "$loop"
+cryptsetup luksDump --dump-json-metadata "$loop" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert any(t.get("type") == "systemd-tpm2" for t in d["tokens"].values())'
+phase=tpm2-unlock
+# No keyfile, interactive password or recovery key is passed to the unlock.
+systemd-cryptsetup attach "$mapping" "$loop" none tpm2-device=auto,headless=yes,password-cache=no
+dd if="/dev/mapper/$mapping" of="$work/readback" bs=4096 count=1 status=none
+cmp "$work/data" "$work/readback"
+systemd-cryptsetup detach "$mapping"
+phase=recovery-after-tpm
+cryptsetup open --type luks --test-passphrase --key-file "$work/passphrase" "$loop"
+cryptsetup open --type luks --test-passphrase --key-file "$work/recovery" "$loop"
+success=1

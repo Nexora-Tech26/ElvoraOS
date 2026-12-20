@@ -1,0 +1,14 @@
+[Unit]
+Description=Elvora gated disposable encryption smoke test
+ConditionVirtualization=vm
+After=systemd-pcrphase.service systemd-udev-trigger.service
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/elvora/encryption-smoke
+TimeoutStartSec=420
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
