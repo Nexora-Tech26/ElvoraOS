@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const path = 'image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
-const {geometry, selectApps, intersects, visibility, folderEntries} = await import('data:text/javascript;base64,' +
+const {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize} = await import('data:text/javascript;base64,' +
     Buffer.from(fs.readFileSync(path)).toString('base64'));
 assert.deepEqual(selectApps(['files','web'], ['web','editor','files'], 'editor', 4),
     {ids:['files','web','editor'], overflow:false});
@@ -27,4 +27,17 @@ for (const update of [{edge:true},{menuOpen:true},{held:true},{keyboardFocus:tru
 assert.equal(visibility({...state,blocked:true,edge:true,menuOpen:true}),false);
 const items = Array.from({length:10},(_,i)=>({name:String(i),display:String(i),modified:i,hidden:i===9}));
 assert.deepEqual(folderEntries(items).map(x=>x.name), ['8','7','6','5','4','3']);
+const windows = [
+    {title:'Remote',workspace:1}, {title:'Minimized',workspace:0,minimized:true},
+    {title:'Focused',workspace:0,focused:true}, {title:'Current',workspace:0},
+    {title:'Sticky',workspace:2,sticky:true}, {title:'Other',workspace:2}
+];
+const selected = windowMenuEntries(windows, 0, 4);
+assert.deepEqual(selected.visible.map(x => x.title), ['Focused','Current','Sticky','Minimized']);
+assert.equal(selected.remaining, 2);
+assert.deepEqual(windowMenuEntries([], 0), {visible:[], remaining:0});
+assert.deepEqual(thumbnailSize(1920,1080), {width:100,height:56});
+assert.deepEqual(thumbnailSize(600,1200), {width:29,height:58});
+assert.equal(thumbnailSize(0,100), null);
+assert.equal(thumbnailSize(Infinity,100), null);
 console.log('ELVORA_TASKBAR_GATE_OK');

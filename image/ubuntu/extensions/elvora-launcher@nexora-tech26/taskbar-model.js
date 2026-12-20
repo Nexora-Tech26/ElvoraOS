@@ -38,3 +38,19 @@ export function folderEntries(entries) {
         .sort((a, b) => b.modified - a.modified || a.display.localeCompare(b.display))
         .slice(0, 6);
 }
+
+// Focused and current-workspace windows first; preserve app MRU order in ties.
+export function windowMenuEntries(entries, activeWorkspace, limit = 5) {
+    const rank = entry => (entry.focused ? 0 : 1) * 4 +
+        (entry.sticky || entry.workspace === activeWorkspace ? 0 : 2) +
+        (entry.minimized ? 1 : 0);
+    const sorted = [...entries].sort((a, b) => rank(a) - rank(b));
+    return {visible: sorted.slice(0, limit), remaining: Math.max(0, sorted.length - limit)};
+}
+
+export function thumbnailSize(width, height, maxWidth = 100, maxHeight = 58) {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+        return null;
+    const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+    return {width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale))};
+}

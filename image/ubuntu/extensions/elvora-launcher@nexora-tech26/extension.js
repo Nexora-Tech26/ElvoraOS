@@ -9,7 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries} from './taskbar-model.js';
+import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -33,10 +33,10 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(Main.layoutManager, 'monitors-changed', () => this._rebuild());
         this._connect(Main.overview, 'showing', () => { this._overviewShowing = true; this._syncVisibility(); });
         this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
-        this._connect(this._appSystem, 'app-state-changed', () => this._refreshApps());
-        this._connect(this._favorites, 'changed', () => this._refreshApps());
-        this._connect(this._appSystem, 'installed-changed', () => this._refreshApps());
-        this._connect(this._tracker, 'notify::focus-app', () => this._refreshApps());
+        this._connect(this._appSystem, 'app-state-changed', () => this._queueRefresh());
+        this._connect(this._favorites, 'changed', () => this._queueRefresh());
+        this._connect(this._appSystem, 'installed-changed', () => this._queueRefresh());
+        this._connect(this._tracker, 'notify::focus-app', () => this._queueRefresh());
         this._connect(this._interface, 'changed::color-scheme', () => this._updateTheme());
         this._connect(this._interface, 'changed::icon-theme', () => this._rebuild());
         this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
@@ -116,16 +116,11 @@ export default class ElvoraTaskbar extends Extension {
             ['Pictures', 'folder-pictures-symbolic', GLib.UserDirectory.DIRECTORY_PICTURES],
             ['Documents', 'folder-documents-symbolic', GLib.UserDirectory.DIRECTORY_DOCUMENTS],
         ]) {
-            const button = this._symbolic(label, icon, () => menu.toggle());
-            const menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
-            const record = {menu, cancel: null};
-            this._menus.push(record);
-            Main.uiGroup.add_child(menu.actor);
-            menu.actor.hide();
-            this._menuManager.addMenu(menu);
-            menu.connect('open-state-changed', (_menu, open) => {
-                if (open) this._populateFolder(record, dir, label);
-                else { record.cancel?.cancel(); record.cancel = null; }
+            const button = this._symbolic(label, icon, () => record.menu.toggle());
+            const record = this._createMenu(button, 'folder',
+                menu => this._populateFolder(record, dir, label));
+            record.menu.connect('open-state-changed', (_menu, open) => {
+                if (!open) { record.cancel?.cancel(); record.cancel = null; }
             });
             this._right.add_child(button);
         }
@@ -164,14 +159,149 @@ export default class ElvoraTaskbar extends Extension {
         for (const layer of this._blurLayers) layer.visible = enabled;
     }
 
-    _destroyMenus() {
-        for (const record of this._menus) {
+    _createMenu(button, kind, populate) {
+        const menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
+        const record = {menu, kind, cancel: null};
+        // PopupMenu.open() ignores empty menus. Seed a real item before the
+        // first open, including when PopupMenuManager switches on hover.
+        menu.addMenuItem(new PopupMenu.PopupMenuItem('Loading…', {reactive: false, can_focus: false}));
+        menu.connect('open-state-changed', (_menu, open) => {
+            if (open) populate(menu);
+        });
+        this._menus.push(record);
+        Main.uiGroup.add_child(menu.actor);
+        menu.actor.hide();
+        this._menuManager.addMenu(menu);
+        return record;
+    }
+
+    _destroyMenus(kind = null) {
+        const keep = [];
+        for (const record of this._menus ?? []) {
+            if (kind && kind !== record.kind) { keep.push(record); continue; }
             record.cancel?.cancel();
             record.cancel = null;
+            record.menu.close(false);
             this._menuManager.removeMenu(record.menu);
             record.menu.destroy();
         }
-        this._menus = [];
+        this._menus = keep;
+    }
+
+    _queueRefresh() {
+        // AppFavorites emits synchronously. Do not destroy an activating menu
+        // item or its source button from inside that item's click handler.
+        if (this._refreshSource) return;
+        this._refreshSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._refreshSource = 0;
+            this._refreshApps();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _newWindow(app) {
+        if (app.can_open_new_window())
+            app.open_new_window(-1);
+        else
+            app.activate();
+    }
+
+    _appButton(app, content) {
+        const button = this._button(app.get_name(), content, (_button, mouseButton) => {
+            if (mouseButton === 3) openMenu();
+            else if (mouseButton === 2) this._newWindow(app);
+            else this._activate(app);
+        });
+        button.set_button_mask(St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE);
+        const record = this._createMenu(button, 'app', menu => this._populateAppMenu(menu, app));
+        const openMenu = () => record.menu.toggle();
+        button.connect('key-press-event', (_button, event) => {
+            const key = event.get_key_symbol();
+            if (key === Clutter.KEY_Menu ||
+                (key === Clutter.KEY_F10 && (event.get_state() & Clutter.ModifierType.SHIFT_MASK))) {
+                openMenu();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        return button;
+    }
+
+    _windowPreview(window, app) {
+        // The source is managed by Mutter, never reparent or modify it.
+        const actor = window.get_compositor_private();
+        if (actor?.mapped && !window.minimized) {
+            const size = thumbnailSize(actor.width, actor.height);
+            if (size) {
+                const frame = new St.Bin({style_class: 'elvora-window-preview',
+                    width: 108, height: 66, x_align: Clutter.ActorAlign.CENTER});
+                frame.set_child(new Clutter.Clone({source: actor, width: size.width,
+                    height: size.height, reactive: false, x_align: Clutter.ActorAlign.CENTER,
+                    y_align: Clutter.ActorAlign.CENTER}));
+                return frame;
+            }
+        }
+        const frame = new St.Bin({style_class: 'elvora-window-preview', width: 108, height: 66});
+        frame.set_child(app.create_icon_texture(32));
+        return frame;
+    }
+
+    _populateAppMenu(menu, app) {
+        menu.removeAll();
+        const activeWorkspace = global.workspace_manager.get_active_workspace_index();
+        const focused = global.display.focus_window;
+        const windows = app.get_windows().filter(window => !window.is_skip_taskbar());
+        const entries = windows.map(window => ({
+            window, title: window.get_title() || app.get_name(),
+            workspace: window.get_workspace()?.index() ?? activeWorkspace,
+            focused: window === focused, minimized: window.minimized,
+            sticky: window.is_on_all_workspaces(),
+        }));
+        const height = Main.layoutManager.primaryMonitor?.height ?? 720;
+        const limit = Math.max(1, Math.min(5, Math.floor((height - 210) / 86)));
+        const {visible, remaining} = windowMenuEntries(entries, activeWorkspace, limit);
+        if (visible.length) {
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Open windows'));
+            for (const entry of visible) {
+                const item = new PopupMenu.PopupBaseMenuItem({style_class: 'elvora-window-menu-item'});
+                item.add_child(this._windowPreview(entry.window, app));
+                const text = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL,
+                    y_align: Clutter.ActorAlign.CENTER, style_class: 'elvora-window-menu-label'});
+                const title = entry.title.length > 38 ? entry.title.slice(0, 35) + '…' : entry.title;
+                text.add_child(new St.Label({text: title, style_class: 'elvora-window-title'}));
+                const details = [entry.sticky ? 'All workspaces' : 'Workspace ' + (entry.workspace + 1)];
+                if (entry.minimized) details.push('Minimized');
+                else if (entry.focused) details.push('Active');
+                text.add_child(new St.Label({text: details.join(' · '), style_class: 'elvora-window-details'}));
+                item.add_child(text);
+                item.accessible_name = entry.title + ', ' + details.join(', ');
+                item.connect('activate', () => {
+                    if (app.get_windows().includes(entry.window)) Main.activateWindow(entry.window);
+                });
+                menu.addMenuItem(item);
+            }
+            if (remaining > 0)
+                menu.addAction('More windows (' + remaining + ')', () => Main.overview.show(), 'view-more-symbolic');
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        }
+        if (!windows.length || app.can_open_new_window())
+            menu.addAction(windows.length ? 'New window' : 'Open app', () => this._newWindow(app),
+                'window-new-symbolic');
+        // Pin only installed desktop applications and respect policy lockdown.
+        const id = app.get_id();
+        if (app.get_app_info() && global.settings.is_writable('favorite-apps')) {
+            const pinned = this._favorites.isFavorite(id);
+            menu.addAction(pinned ? 'Unpin from taskbar' : 'Pin to taskbar', () => {
+                if (this._favorites.isFavorite(id)) this._favorites.removeFavorite(id);
+                else this._favorites.addFavorite(id);
+            }, pinned ? 'list-remove-symbolic' : 'list-add-symbolic');
+        }
+        if (windows.some(window => window.can_close()))
+            menu.addAction('Close all windows', () => {
+                for (const window of app.get_windows())
+                    if (!window.is_skip_taskbar() && window.can_close())
+                        window.delete(global.get_current_time());
+            }, 'window-close-symbolic');
     }
 
     _launch(file) {
@@ -286,6 +416,7 @@ export default class ElvoraTaskbar extends Extension {
         const key = JSON.stringify(selection);
         if (this._appKey !== key) {
             this._appKey = key;
+            this._destroyMenus('app');
             this._apps.destroy_all_children();
             this._appButtons = new Map();
             for (const id of selection.ids) {
@@ -296,7 +427,7 @@ export default class ElvoraTaskbar extends Extension {
                 const indicator = new St.Widget({style_class: 'elvora-taskbar-indicator',
                     x_align: Clutter.ActorAlign.CENTER});
                 content.add_child(indicator);
-                const button = this._button(app.get_name(), content, () => this._activate(app));
+                const button = this._appButton(app, content);
                 this._appButtons.set(id, button);
                 this._apps.add_child(button);
             }
@@ -325,6 +456,7 @@ export default class ElvoraTaskbar extends Extension {
 
     disable() {
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
+        if (this._refreshSource) { GLib.source_remove(this._refreshSource); this._refreshSource = 0; }
         for (const [object, id] of this._signals ?? []) object.disconnect(id);
         this._destroyMenus();
         if (this._root) {

@@ -51,3 +51,12 @@
 .elvora-taskbar-light.elvora-taskbar-blurred .elvora-taskbar-island {
     background-color: rgba(245,248,255,0.76);
 }
+
+.elvora-window-menu-item { spacing: 10px; }
+.elvora-window-preview {
+    background-color: rgba(125,135,155,0.16);
+    border-radius: 10px;
+}
+.elvora-window-menu-label { spacing: 4px; }
+.elvora-window-title { font-weight: 600; }
+.elvora-window-details { font-size: 0.85em; color: rgba(150,160,180,0.9); }
