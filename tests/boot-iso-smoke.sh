@@ -28,9 +28,10 @@ smoke() {
     qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none \
         -serial "file:$log" -no-reboot "$@" > "boot-$mode-qemu.log" 2>&1 &
     pid=$!
+    local firmware=uefi
+    [[ $mode != bios ]] || firmware=bios
     for ((i=0;i<60;i++)); do
-        if grep -q 'Linux version' "$log" 2>/dev/null &&
-           { [[ $mode == bios ]] || grep -qi 'efi: EFI v' "$log"; }; then
+        if grep -q "ELVORA_LIVE_ROOT_OK firmware=$firmware" "$log" 2>/dev/null; then
             echo "ELVORA_BOOT_OK: $mode"
             kill "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true

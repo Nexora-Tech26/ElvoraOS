@@ -28,7 +28,11 @@ cat > "$iso/boot/grub/grub.cfg" <<'CFG'
 set default=0
 set timeout=0
 menuentry "Try Elvora OS (legacy BIOS)" {
-    linux /casper/vmlinuz boot=casper console=tty0 console=ttyS0 ---
+    linux /casper/vmlinuz boot=casper console=ttyS0 console=tty0 quiet splash ---
+    initrd /casper/initrd
+}
+menuentry "Try Elvora OS (safe graphics)" {
+    linux /casper/vmlinuz boot=casper console=ttyS0 console=tty0 nomodeset plymouth.enable=0 ---
     initrd /casper/initrd
 }
 CFG

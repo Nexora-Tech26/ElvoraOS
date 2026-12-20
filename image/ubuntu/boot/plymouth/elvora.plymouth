@@ -1,0 +1,57 @@
+[Plymouth Theme]
+Name=Elvora
+Description=Elvora OS boot and shutdown experience
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/elvora
+Font=DejaVu Sans 12
+TitleFont=DejaVu Sans 24
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.38
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.38
+HorizontalAlignment=.5
+VerticalAlignment=.64
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.43
+BackgroundStartColor=0x10141C
+BackgroundEndColor=0x10141C
+ProgressBarBackgroundColor=0x374151
+ProgressBarForegroundColor=0x80B9FF
+Transition=none
+TransitionDuration=0.0
+DialogClearsFirmwareBackground=true
+MessageBelowAnimation=true
+
+[boot-up]
+UseFirmwareBackground=false
+UseEndAnimation=false
+UseAnimation=true
+SuppressMessages=false
+
+[shutdown]
+UseFirmwareBackground=false
+UseEndAnimation=false
+UseAnimation=true
+SuppressMessages=false
+
+[reboot]
+UseFirmwareBackground=false
+UseEndAnimation=false
+UseAnimation=true
+SuppressMessages=false
+
+[updates]
+UseFirmwareBackground=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+Title=Installing updates
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+UseFirmwareBackground=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+Title=Upgrading Elvora OS
+SubTitle=Do not turn off your computer

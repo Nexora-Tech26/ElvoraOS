@@ -9,7 +9,9 @@ PLATFORMS = {
     "amd64": ("systemd-bootx64.efi", "BOOTX64.EFI", 0x8664),
     "arm64": ("systemd-bootaa64.efi", "BOOTAA64.EFI", 0xAA64),
 }
-DEFAULT_OPTIONS = "boot=casper console=tty0 console=ttyS0 ---"
+BASE_OPTIONS = "boot=casper console=ttyS0 console=tty0"
+DEFAULT_OPTIONS = BASE_OPTIONS + " quiet splash ---"
+SAFE_OPTIONS = BASE_OPTIONS + " nomodeset plymouth.enable=0 ---"
 
 
 def pe_machine(path):
@@ -43,13 +45,13 @@ def stage(root, live, dest, arch):
     shutil.copyfile(initrd, dest / "casper/initrd")
     (dest / "loader/loader.conf").write_text(
         "default elvora-live.conf\ntimeout 0\nconsole-mode keep\neditor no\nauto-entries no\nauto-firmware no\n")
-    for name, title, extra in (
-        ("elvora-live", "Try Elvora OS", ""),
-        ("elvora-safe", "Try Elvora OS (safe graphics)", " nomodeset"),
+    for name, title, options in (
+        ("elvora-live", "Try Elvora OS", DEFAULT_OPTIONS),
+        ("elvora-safe", "Try Elvora OS (safe graphics)", SAFE_OPTIONS),
     ):
         (dest / f"loader/entries/{name}.conf").write_text(
             f"title {title}\nlinux /casper/vmlinuz\ninitrd /casper/initrd\n"
-            f"options {DEFAULT_OPTIONS.removesuffix(' ---')}{extra} ---\n")
+            f"options {options}\n")
     return dest
 
 
