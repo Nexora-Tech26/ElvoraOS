@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=98
+part=99
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -62,7 +62,7 @@ node build/generate-expressive.mjs "$work/expressive"
 sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
 sudo install -Dm644 image/ubuntu/material-expressive/motion.mjs "$root/usr/share/elvora/material-expressive/motion.mjs"
 # GJS module imports resolve relative to the installed extension.
-for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs; do
+for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs workspaces.mjs; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js"
@@ -74,6 +74,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/fr
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs"
+sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js"
 # Part 92: shared component contract and native Shell/GTK adapters.
 node build/generate-components.mjs "$work/components"
 sudo install -Dm644 image/ubuntu/material-expressive/components.mjs "$root/usr/share/elvora/material-expressive/components.mjs"

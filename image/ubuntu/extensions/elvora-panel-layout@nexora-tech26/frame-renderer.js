@@ -3,6 +3,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {WorkspaceRail} from './workspace-rail.js';
+import {workspaceRailLayout} from './workspaces.mjs';
 import {WorkAreaReservation} from './work-area-reservation.js';
 import {AttachedPanel} from './attached-panel.js';
 import {ActorMotion} from './motion-driver.js';
@@ -25,6 +27,7 @@ class MonitorFrame {
         this._motion=null;
         this._attached=null;
         this._preview=null;
+        this._workspaces=null;
         this._reservation=null;
         this._color=this._target=color;
         this._monitor=entry.monitor;
@@ -67,7 +70,12 @@ class MonitorFrame {
         // LayoutManager recreates Monitor objects on each topology event.
         // Keep the new reference even when geometry/density did not change.
         this._monitor=entry.monitor;
-        // Part 98 replaces the temporary preview with the native taskbar.
+        // Only the primary output owns the workspace controls.
+        if(!entry.primary&&this._workspaces){this._workspaces.destroy();this._workspaces=null;}
+        else if(entry.primary&&!this._workspaces&&workspaceRailLayout(this._geometry)){
+            try{this._workspaces=new WorkspaceRail(this._root,this._geometry,this._color);}
+            catch(error){console.warn('[Elvora Workspaces] Native overview fallback: '+error.message);}
+        }
     }
     setColor(to){
         if(to===this._target)return;
@@ -81,6 +89,7 @@ class MonitorFrame {
         if(value===this._color)return;
         this._color=value;
         this._attached.setColor(value);
+        this._workspaces?.setColor(value);
         if(this._root.visible){
             for(const area of this._areas)area.queue_repaint();
             this._stylePreview();
@@ -119,7 +128,7 @@ class MonitorFrame {
         if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
         // One cleanup fault must not strand the other chrome/strut actors.
         for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],
-            ['_motion','dispose'],['_preview','destroy'],['_root','destroy']]){
+            ['_motion','dispose'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
             const value=this[field];this[field]=null;
             try{value?.[method]();}
             catch(error){console.warn('[Elvora Frame] Cleanup '+field+': '+error.message);}
@@ -171,7 +180,7 @@ export class FrameRenderer {
     _publish(){
         publishFrameLanes([...this._frames.values()].filter(f=>f._reservation?.active).map(f=>{
             const m=f._monitor,i=f._geometry.inner;
-            return {index:m.index,x:m.x,y:m.y,width:m.width,height:m.height,left:i.x,top:i.y,innerHeight:i.height,radius:f._geometry.radius};
+            return {index:m.index,x:m.x,y:m.y,width:m.width,height:m.height,left:i.x,top:i.y,innerHeight:i.height,radius:f._geometry.radius,workspaceReserved:f._workspaces?.layout.reserved??0};
         }));
     }
     _refreshColor(){

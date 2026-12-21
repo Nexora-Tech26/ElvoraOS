@@ -195,7 +195,8 @@ export function verticalGeometry(lane,values={},islands={}){
     if(!lane||lane.left<36)return null;
     const shown=islandVisibility(islands), settings=normalizeAppearance(values);
     const margin=Math.max(lane.radius,Math.min(80,Math.floor(lane.innerHeight/8)));
-    const available=lane.innerHeight-2*margin;
+    const topMargin=Math.max(margin,(lane.workspaceReserved??0)+8);
+    const available=lane.innerHeight-topMargin-margin;
     const width=Math.min(52,lane.left-8);
     const button=Math.min(width-4,settings['icon-size']+10);
     const icon=Math.max(16,Math.min(settings['icon-size'],button-12));
@@ -207,10 +208,10 @@ export function verticalGeometry(lane,values={},islands={}){
     let capacity=Number(shown.apps);
     while(shown.apps&&capacity<20&&heightFor(capacity+1)<=available)capacity++;
     return {vertical:true,width,button,icon,gap,islandGap,inset:0,height:heightFor(capacity),
-        capacity,buttonRadius:Math.min(18,Math.floor(button/2)),radius:18,blurInset:0,margin,available};
+        capacity,buttonRadius:Math.min(18,Math.floor(button/2)),radius:18,blurInset:0,margin,topMargin,available};
 }
 export function verticalBounds(lane,layout,height){
     const h=Math.min(height,layout.available);
     return {x:Math.round(lane.x+(lane.left-layout.width)/2),
-        y:Math.round(lane.y+lane.top+(lane.innerHeight-h)/2),width:layout.width,height:h};
+        y:Math.round(lane.y+lane.top+Math.max(layout.topMargin,Math.min(lane.innerHeight-layout.margin-h,(lane.innerHeight-h)/2))),width:layout.width,height:h};
 }

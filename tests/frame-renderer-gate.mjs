@@ -5,6 +5,7 @@ import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expr
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {workspaceRailLayout} from '../image/ubuntu/material-expressive/workspaces.mjs';
 import {monitorLayout} from '../image/ubuntu/material-expressive/monitor-layout.mjs';
 import {parseColor} from '../image/ubuntu/material-expressive/motion.mjs';
 import {tokens} from '../image/ubuntu/material-expressive/foundation.mjs';
@@ -81,11 +82,16 @@ const attachmentSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-lay
 const AttachedPanel=vm.runInNewContext(attachmentSource+'\nAttachedPanel',{St:{DrawingArea:Actor},ActorMotion,parseColor,attachmentLayout,traceAttachment});
 const reservationSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const WorkAreaReservation=vm.runInNewContext(reservationSource+'\nWorkAreaReservation',{Clutter:{Actor},Main:{layoutManager:layout},workAreaPlan,console});
+class WorkspaceRail{
+    constructor(parent,geometry,color){this.parent=parent;this.layout=workspaceRailLayout(geometry);this.color=color;}
+    setColor(color){this.color=color;}
+    destroy(){this.destroyed=true;}
+}
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -100,7 +106,8 @@ assert.equal(screen._areas.length,4);
 assert(screen._areas.every(a=>a.reactive===false&&a.can_focus===false));
 const original=screen._root;
 assert.equal(screen._preview,null);
-assert(frameLane(firstMonitor));
+assert(frameLane(firstMonitor).workspaceReserved>0);
+const firstRail=screen._workspaces;
 screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
 mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
@@ -135,6 +142,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
+assert(firstRail.destroyed);assert.equal(screen._workspaces,null);assert(secondary._workspaces);
 refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
 refreshed.inFullscreen=false;display.emit('in-fullscreen-changed');
 // Change density only: recreate target resource and struts, not other view.
