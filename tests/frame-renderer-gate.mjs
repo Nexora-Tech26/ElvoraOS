@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expressive/frame.mjs';
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
+import {monitorLayout} from '../image/ubuntu/material-expressive/monitor-layout.mjs';
 import {parseColor} from '../image/ubuntu/material-expressive/motion.mjs';
 import {tokens} from '../image/ubuntu/material-expressive/foundation.mjs';
 
@@ -52,7 +53,8 @@ class Actor extends Signals {
 }
 const root=new Actor(), windows=new Actor(), panel=new Actor();
 root.add_child(windows);root.add_child(panel);
-const layout=Object.assign(new Signals(),{uiGroup:root,primaryMonitor:{x:0,y:0,width:1920,height:1080,inFullscreen:false}});
+const firstMonitor={index:0,x:0,y:0,width:1920,height:1080,geometry_scale:1,inFullscreen:false};
+const layout=Object.assign(new Signals(),{uiGroup:root,primaryMonitor:firstMonitor,monitors:[firstMonitor]});
 const tracked=new Map();
 layout.addChrome=(actor,params)=>{root.add_child(actor);tracked.set(actor,params);};
 layout.removeChrome=actor=>{
@@ -79,31 +81,34 @@ const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,frameGeometry,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
+const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
+const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
 assert.equal(root.children.length,7);
-assert.equal(root.children[1],frame._root);
-assert.equal(frame._root.visible,true);
-assert.equal(frame._root.reactive,false);
+let screen=primary();
+assert.equal(root.children[1],screen._root);
+assert.equal(screen._root.visible,true);
+assert.equal(screen._root.reactive,false);
 assert.equal(tracked.size,4);
 assert([...tracked.values()].every(p=>p.affectsStruts===true&&p.trackFullscreen===false));
-assert.equal(frame._areas.length,4);
-assert(frame._areas.every(a=>a.reactive===false&&a.can_focus===false));
-const original=frame._root;
-assert.equal(frame._preview.reactive,true);
-assert.equal(frame._preview.can_focus,true);
-frame._preview.emit('clicked');
-assert.equal(frame._attached.open,true);
-assert.equal(frame._attached._progress,1);
-assert.equal(frame._attached._area.reactive,false);
-frame._preview.emit('clicked');
-assert.equal(frame._attached.open,false);
-assert.equal(frame._attached._progress,0);
-frame._preview.emit('clicked');
-const previewArea=frame._attached._area;
+assert.equal(screen._areas.length,4);
+assert(screen._areas.every(a=>a.reactive===false&&a.can_focus===false));
+const original=screen._root;
+assert.equal(screen._preview.reactive,true);
+assert.equal(screen._preview.can_focus,true);
+screen._preview.emit('clicked');
+assert.equal(screen._attached.open,true);
+assert.equal(screen._attached._progress,1);
+assert.equal(screen._attached._area.reactive,false);
+screen._preview.emit('clicked');
+assert.equal(screen._attached.open,false);
+assert.equal(screen._attached._progress,0);
+screen._preview.emit('clicked');
+const previewArea=screen._attached._area;
 mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
 assert.equal(tracked.size,0);
-assert(previewArea.destroyed);assert.equal(frame._preview.checked,false);
+assert(previewArea.destroyed);assert.equal(screen._preview.checked,false);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
 assert.equal(tracked.size,4);
 const stableStruts=[...tracked.keys()];
@@ -112,22 +117,52 @@ overview.visible=false;overview.emit('hidden');assert.equal(original.visible,tru
 layout.primaryMonitor.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(original.visible,false);
 assert.deepEqual([...tracked.keys()],stableStruts);
 layout.primaryMonitor.inFullscreen=false;display.emit('in-fullscreen-changed');assert.equal(original.visible,true);
-choice='default';settings.emit('changed::color-scheme');assert.equal(frame._color,tokens.palette.light.frame);
-assert(frame._areas.every(a=>a.repainted));
-layout.primaryMonitor={x:-1440,y:0,width:1440,height:900,inFullscreen:false};layout.emit('monitors-changed');
-assert(original.destroyed);assert.equal(frame._root.x,-1440);assert.equal(root.children.length,7);
-assert(stableStruts.every(a=>a.destroyed));
-layout.primaryMonitor=null;layout.emit('monitors-changed');assert.equal(root.children.length,2);
-assert.equal(tracked.size,0);
-// Failure in the third native registration must remove the two registered
-// actors and the incomplete actor, then hide the frame (legacy fallback).
-layout.primaryMonitor={x:0,y:0,width:1920,height:1080,inFullscreen:false};
+choice='default';settings.emit('changed::color-scheme');assert.equal(screen._color,tokens.palette.light.frame);
+assert(screen._areas.every(a=>a.repainted));
+
+// Add a portrait 125% output. Existing geometry and animation state survive.
+const second={index:1,x:-864,y:0,width:864,height:1536,geometry_scale:1.25,inFullscreen:false};
+layout.monitors=[firstMonitor,second];layout.emit('monitors-changed');
+assert.equal(frame._frames.size,2);assert.equal(tracked.size,8);assert.equal(root.children.length,12);
+assert.equal(primary(),screen);assert(!original.destroyed);
+const secondary=frameFor(1),secondaryRoot=secondary._root;
+assert.equal(secondaryRoot.x,-864);assert.equal(secondaryRoot.width,864);assert.equal(secondaryRoot.height,1536);
+assert.equal(secondary._preview,null);
+second.inFullscreen=true;display.emit('in-fullscreen-changed');
+assert.equal(secondaryRoot.visible,false);assert.equal(original.visible,true);assert.equal(tracked.size,8);
+second.inFullscreen=false;display.emit('in-fullscreen-changed');assert(secondaryRoot.visible);
+// Recreated Monitor objects with same logical rect/scale keep actors but
+// update their fullscreen reference; switching primary moves just preview.
+const oldButton=screen._preview;
+const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout.primaryMonitor=refreshed;
+layout.emit('monitors-changed');
+assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
+assert(oldButton.destroyed);assert.equal(screen._preview,null);assert(secondary._preview);
+refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
+refreshed.inFullscreen=false;display.emit('in-fullscreen-changed');
+// Change density only: recreate target resource and struts, not other view.
+const scaled={...refreshed,geometry_scale:1.5};
+layout.monitors=[layout.monitors[0],scaled];layout.primaryMonitor=scaled;layout.emit('monitors-changed');
+assert(secondaryRoot.destroyed);assert.equal(frameFor(0),screen);assert.equal(tracked.size,8);
+const newSecondary=frameFor(1);
+assert.equal(newSecondary._root.width,864);
+// One monitor registration fails on hotplug; other monitor stays functional.
 const realAdd=layout.addChrome;
 let attempts=0;
 layout.addChrome=(actor,params)=>{if(++attempts===3)throw new Error('injected registration failure');realAdd(actor,params);};
-layout.emit('monitors-changed');
-assert.equal(frame._root,null);assert.equal(tracked.size,0);assert.equal(root.children.length,2);
-layout.addChrome=realAdd;layout.emit('monitors-changed');
+const third={index:2,x:1920,y:0,width:1600,height:900,geometry_scale:2,inFullscreen:false};
+layout.monitors=[...layout.monitors,third];layout.emit('monitors-changed');
+assert.equal(frame._frames.size,2);assert.equal(tracked.size,8);
+assert.equal(frameFor(0),screen);assert.equal(frameFor(1),newSecondary);
+layout.addChrome=realAdd;layout.emit('monitors-changed');assert.equal(tracked.size,12);
+assert.equal(frame._frames.size,3);
+// Unplug primary and secondary while the third remains. No stale reservations.
+layout.monitors=[third];layout.primaryMonitor=third;layout.emit('monitors-changed');
+assert(original.destroyed);assert(stableStruts.every(a=>a.destroyed));
+assert.equal(frame._frames.size,1);assert.equal(tracked.size,4);assert(primary()._preview);
+layout.monitors=[];layout.primaryMonitor=null;layout.emit('monitors-changed');
+assert.equal(frame._frames.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
+layout.monitors=[firstMonitor];layout.primaryMonitor=firstMonitor;layout.emit('monitors-changed');
 assert.equal(tracked.size,4);
 frame.stop();assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
