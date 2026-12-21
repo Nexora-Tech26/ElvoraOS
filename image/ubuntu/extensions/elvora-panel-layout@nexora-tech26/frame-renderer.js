@@ -3,6 +3,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ControlCenter} from './control-center.js';
+import {controlLayout} from './control-layout.mjs';
 import {CalendarRail} from './calendar-rail.js';
 import {calendarLayout} from './calendar-layout.mjs';
 import {NativeClockLease} from './native-clock-lease.js';
@@ -32,6 +34,7 @@ class MonitorFrame {
         this._preview=null;
         this._workspaces=null;
         this._calendar=null;
+        this._control=null;
         this._reservation=null;
         this._color=this._target=color;
         this._monitor=entry.monitor;
@@ -82,8 +85,13 @@ class MonitorFrame {
         }
         if(!entry.primary&&this._calendar){this._calendar.destroy();this._calendar=null;}
         else if(entry.primary&&!this._calendar&&calendarLayout(this._geometry)){
-            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error));}
+            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>this._control?.close());}
             catch(error){console.warn('[Elvora Calendar] Native fallback: '+error.message);}
+        }
+        if(!entry.primary&&this._control){this._control.destroy();this._control=null;}
+        else if(entry.primary&&!this._control&&controlLayout(this._geometry)){
+            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>this._calendar?.close());}
+            catch(error){console.warn('[Elvora Control] Native fallback: '+error.message);}
         }
     }
     setColor(to){
@@ -100,6 +108,7 @@ class MonitorFrame {
         this._attached.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
+        this._control?.setColor(value);
         if(this._root.visible){
             for(const area of this._areas)area.queue_repaint();
             this._stylePreview();
@@ -128,6 +137,7 @@ class MonitorFrame {
             this._motion.finish();
             this._attached.reset();
             this._calendar?.close(true);
+            this._control?.close(true);
             if(this._preview)this._preview.checked=false;
         }else if(this._dirty){
             this._dirty=false;
@@ -139,7 +149,7 @@ class MonitorFrame {
         if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
         // One cleanup fault must not strand the other chrome/strut actors.
         for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],
-            ['_motion','dispose'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
+            ['_motion','dispose'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
             const value=this[field];this[field]=null;
             try{value?.[method]();}
             catch(error){console.warn('[Elvora Frame] Cleanup '+field+': '+error.message);}
@@ -208,7 +218,7 @@ export class FrameRenderer {
         this._syncClock();
         publishFrameLanes([...this._frames.values()].filter(f=>f._reservation?.active).map(f=>{
             const m=f._monitor,i=f._geometry.inner;
-            return {index:m.index,x:m.x,y:m.y,width:m.width,height:m.height,left:i.x,top:i.y,innerHeight:i.height,radius:f._geometry.radius,workspaceReserved:f._workspaces?.layout.reserved??0,calendarReserved:f._calendar?.layout.reserved??0};
+            return {index:m.index,x:m.x,y:m.y,width:m.width,height:m.height,left:i.x,top:i.y,innerHeight:i.height,radius:f._geometry.radius,workspaceReserved:f._workspaces?.layout.reserved??0,calendarReserved:f._calendar?.layout.reserved??0,controlReserved:f._control?.layout.reserved??0};
         }));
     }
     _refreshColor(){

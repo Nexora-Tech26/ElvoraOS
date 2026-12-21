@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=101
+part=102
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -21,7 +21,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 dconf-cli fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -62,7 +62,7 @@ node build/generate-expressive.mjs "$work/expressive"
 sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
 sudo install -Dm644 image/ubuntu/material-expressive/motion.mjs "$root/usr/share/elvora/material-expressive/motion.mjs"
 # GJS module imports resolve relative to the installed extension.
-for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs workspaces.mjs calendar-layout.mjs; do
+for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs workspaces.mjs calendar-layout.mjs control-layout.mjs; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js"
@@ -75,7 +75,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/at
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js"
-for file in calendar-rail.js native-clock-lease.js; do
+for file in calendar-rail.js native-clock-lease.js control-center.js control-backend.js; do
   sudo install -Dm644 "image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 # Part 92: shared component contract and native Shell/GTK adapters.

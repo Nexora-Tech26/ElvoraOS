@@ -196,7 +196,7 @@ export function verticalGeometry(lane,values={},islands={}){
     const shown=islandVisibility(islands), settings=normalizeAppearance(values);
     const margin=Math.max(lane.radius,Math.min(80,Math.floor(lane.innerHeight/8)));
     const topMargin=Math.max(margin,(lane.workspaceReserved??0)+8);
-    const bottomMargin=Math.max(margin,(lane.calendarReserved??0)+8);
+    const bottomMargin=Math.max(margin,(lane.calendarReserved??0)+8,(lane.controlReserved??0)+8);
     const available=lane.innerHeight-topMargin-bottomMargin;
     const width=Math.min(52,lane.left-8);
     const button=Math.min(width-4,settings['icon-size']+10);

@@ -83,3 +83,20 @@
 .elvora-frame-calendar .calendar-day { border-radius: 14px; }
 .elvora-frame-events { spacing: 3px; }
 .elvora-frame-event-heading { font-weight: bold; }
+
+/* Part 102: scoped Material Expressive control tiles. */
+.elvora-control-trigger { border-radius: 17px; padding: 3px; }
+.elvora-control-trigger:hover, .elvora-control-trigger:checked { background-color: rgba(145,145,145,0.22); }
+.elvora-control-trigger:focus { border: 2px solid -st-accent-color; }
+.elvora-control-content { spacing: 9px; padding: 3px; }
+.elvora-control-heading { font-size: 19px; font-weight: bold; padding: 4px; }
+.elvora-control-row { spacing: 8px; }
+.elvora-control-tile { border-radius: 20px; padding: 8px; background-color: rgba(145,145,145,0.15); }
+.elvora-control-tile-inner { spacing: 8px; }
+.elvora-control-label { font-weight: bold; }
+.elvora-control-subtitle { font-size: 11px; }
+.elvora-control-active { border-radius: 30px; border: 2px solid -st-accent-color; background-color: rgba(145,145,145,0.30); }
+.elvora-control-tile:focus, .elvora-control-action:focus { border: 2px solid -st-accent-color; }
+.elvora-control-tile:insensitive { opacity: 0.6; }
+.elvora-control-action { border-radius: 15px; padding: 8px; background-color: rgba(145,145,145,0.14); font-size: 12px; }
+.elvora-control-action:hover { background-color: rgba(145,145,145,0.25); }

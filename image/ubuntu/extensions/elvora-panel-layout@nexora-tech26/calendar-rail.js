@@ -9,10 +9,10 @@ import {calendarLayout,calendarSpec,localDayRange} from './calendar-layout.mjs';
 import {parseColor} from './motion.mjs';
 
 export class CalendarRail {
-    constructor(parent,geometry,color,onFailure){
+    constructor(parent,geometry,color,onFailure,onOpen=()=>{}){
         this.layout=calendarLayout(geometry);
         if(!this.layout)throw new Error('Calendar does not fit');
-        this._parent=parent;this._color=color;this._signals=[];this._capture=0;
+        this._parent=parent;this._onOpen=onOpen;this._color=color;this._signals=[];this._capture=0;
         this._button=null;this._content=null;this._source=null;this._panel=null;
         this._open=false;this._selected=new Date();
         try{
@@ -87,7 +87,7 @@ export class CalendarRail {
     }
     open(){
         if(this._open)return;
-        this._ensureSource();this._open=true;
+        this._onOpen();this._ensureSource();this._open=true;
         this._selected=new Date();this._calendar.setDate(this._selected);
         this._renderEvents();
         if(!this._panel.show(calendarSpec)){this.close(true);throw new Error('Calendar panel unavailable');}
