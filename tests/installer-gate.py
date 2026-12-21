@@ -122,7 +122,7 @@ class InstallerGate(unittest.TestCase):
     def test_firefox_packaging(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
         browser = (ROOT / "build/install-firefox.sh").read_text()
-        self.assertIn("part=92", image)
+        self.assertIn("part=93", image)
         self.assertIn("bash build/install-firefox.sh", image)
         self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
         self.assertNotIn("epiphany-browser", image)

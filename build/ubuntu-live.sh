@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=92
+part=93
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -62,7 +62,7 @@ node build/generate-expressive.mjs "$work/expressive"
 sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
 sudo install -Dm644 image/ubuntu/material-expressive/motion.mjs "$root/usr/share/elvora/material-expressive/motion.mjs"
 # GJS module imports resolve relative to the installed extension.
-for file in foundation.mjs motion.mjs shapes.mjs components.mjs; do
+for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js"
@@ -70,6 +70,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/mo
 node build/generate-shapes.mjs "$work/shapes"
 sudo install -Dm644 image/ubuntu/material-expressive/shapes.mjs "$root/usr/share/elvora/material-expressive/shapes.mjs"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/shape-surface.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/shape-surface.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js"
 # Part 92: shared component contract and native Shell/GTK adapters.
 node build/generate-components.mjs "$work/components"
 sudo install -Dm644 image/ubuntu/material-expressive/components.mjs "$root/usr/share/elvora/material-expressive/components.mjs"

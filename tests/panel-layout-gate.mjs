@@ -44,7 +44,9 @@ class PaletteBridge {
     target(actor) { paletteTargets.push(actor); }
     stop() { paletteStops++; }
 }
-const Klass = vm.runInNewContext(source + '\nElvoraPanelLayout', {Main, GLib, PaletteBridge, Extension: class {}});
+let framesStarted=0, framesStopped=0;
+class FrameRenderer {start(){framesStarted++;} stop(){framesStopped++;}}
+const Klass = vm.runInNewContext(source + '\nElvoraPanelLayout', {Main, GLib, PaletteBridge, FrameRenderer, Extension: class {}});
 const ext = new Klass();
 ext.enable();
 assert.deepEqual(right.children, [clock, quick]);
@@ -79,4 +81,6 @@ const locked = new Klass();
 locked.enable();
 assert.deepEqual(center.children, [clock]);
 locked.disable();
+assert.equal(framesStarted,2);
+assert.equal(framesStopped,2);
 console.log('ELVORA_PANEL_LAYOUT_GATE_OK');

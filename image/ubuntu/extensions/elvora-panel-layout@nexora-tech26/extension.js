@@ -1,4 +1,5 @@
 import GLib from 'gi://GLib';
+import {FrameRenderer} from './frame-renderer.js';
 import {PaletteBridge} from './palette-bridge.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -17,6 +18,15 @@ export default class ElvoraPanelLayout extends Extension {
             this._palette?.stop();
             this._palette = null;
             console.warn('[Elvora Palette] ' + error.message);
+        }
+        this._frame = null;
+        try {
+            this._frame = new FrameRenderer();
+            this._frame.start();
+        } catch (error) {
+            this._frame?.stop();
+            this._frame = null;
+            console.warn('[Elvora Frame] ' + error.message);
         }
         this._modeId = Main.sessionMode.connect('updated', () => this._queue());
         this._syncShellClasses();
@@ -94,6 +104,8 @@ export default class ElvoraPanelLayout extends Extension {
     }
 
     disable() {
+        this._frame?.stop();
+        this._frame = null;
         this._palette?.stop();
         this._palette = null;
         if (this._idle)

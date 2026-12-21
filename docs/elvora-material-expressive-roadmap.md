@@ -78,6 +78,10 @@ that any future part is already implemented.
   Kiwi, Meowterial, launcher/layout/notification/clipboard providers only when
   their replacement passes functional and lifecycle tests; avoid duplicate
   ownership. Keep existing configuration and runtime behavior in Part 88.
+- Explicit user requirement: retire the legacy topbar, Elvora dock and native
+  GNOME app-grid launcher from the normal frame session once the vertical
+  taskbar, Start, workspace navigation and other replacement controls are
+  functional. Retain the native shell as a recovery path, not a duplicate UI.
 - Part 88's foundation module is the source for geometry, regions, semantic
   palette and motion. Generated JSON and scoped Shell CSS are installed in the
   ISO. Fixed seed palettes are provisional; dynamic wallpaper extraction is
