@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=90
+part=91
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -62,13 +62,26 @@ node build/generate-expressive.mjs "$work/expressive"
 sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
 sudo install -Dm644 image/ubuntu/material-expressive/motion.mjs "$root/usr/share/elvora/material-expressive/motion.mjs"
 # GJS module imports resolve relative to the installed extension.
-for file in foundation.mjs motion.mjs; do
+for file in foundation.mjs motion.mjs shapes.mjs; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js"
+# Part 91: original vector geometry library, Cairo surface and owned CSS fallback.
+node build/generate-shapes.mjs "$work/shapes"
+sudo install -Dm644 image/ubuntu/material-expressive/shapes.mjs "$root/usr/share/elvora/material-expressive/shapes.mjs"
+sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/shape-surface.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/shape-surface.js"
+for file in shapes.json shapes.css shape-preview.svg; do
+  sudo install -Dm644 "$work/shapes/$file" "$root/usr/share/elvora/material-expressive/$file"
+done
+cp "$work/shapes/shape-preview.svg" "$out/shape-preview.svg"
+# Exercise the generated vector with the runner's librsvg renderer.
+rsvg-convert "$work/shapes/shape-preview.svg" -o "$out/shape-preview.png"
+test -s "$out/shape-preview.png"
+
 sudo install -Dm644 "$work/expressive/tokens.json" "$root/usr/share/elvora/material-expressive/tokens.json"
 sudo install -Dm644 "$work/expressive/shell.css" "$root/usr/share/elvora/material-expressive/shell.css"
 sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/expressive/shell.css" >/dev/null
+sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/shapes/shapes.css" >/dev/null
 # Part 89: local wallpaper palette service and scoped calendar bridge.
 sudo install -Dm644 image/ubuntu/material-expressive/palette.py "$root/usr/local/libexec/elvora/material-expressive/palette.py"
 sudo install -Dm755 image/ubuntu/material-expressive/elvora-palette "$root/usr/local/libexec/elvora/material-expressive/elvora-palette"

@@ -14,7 +14,9 @@ Hatter; GTK4/libadwaita; systemd-boot; LUKS2 and TPM 2.0; Firefox; English
 initial UI; GNOME apps, LibreOffice (optional install from Part 84), Elvora tools;
 continuous interactive frame with inward rounded panel joins instead of islands;
 Elvi; ISO target 1–2 GB. Part 87 built 1.53 GB AMD64, passed Live boot and size
-gate, but installed login verification failed. Maintain the 500 MB saving gate.
+gate, but installed login verification failed. Part 88 subsequently passed
+plain and LUKS2 installation/login, Live boot, and the size gate at 1.53 GB.
+Maintain the 500 MB saving gate.
 Preserve existing functionality during migration.
 
 ## Confirmed scopes
@@ -41,6 +43,7 @@ Preserve existing functionality during migration.
 | 88 | Elvora Material Expressive Foundation |
 | 89 | Dynamic Semantic Color Engine — wallpaper palettes and scoped calendar accent |
 | 90 | Elvora Motion runtime — cancellable spring and color transitions |
+| 91 | Expressive Shape Library — organic contours, state morphs and Cairo surface |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -70,5 +73,5 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 90: **Part 91 — Expressive Shape Library**, asymmetric corners,
-capsules, scallops, expressive buttons and state interpolation.
+Next after Part 91: **Part 92 — Shared Shell and GTK Design Adapters**, component
+previews, shared tokens/geometry and accessibility foundation.
