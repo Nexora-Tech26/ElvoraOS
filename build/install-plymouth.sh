@@ -9,10 +9,15 @@ theme="$base/elvora"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 rsvg-convert -o "$work/watermark.png" "$src/watermark.svg"
+python3 build/generate-plymouth-frames.py "$work/frames"
 sudo install -d "$theme"
 # Reuse the packaged GPL-compatible spinner assets, including entry fields,
 # lock icons and bullets for future encrypted-volume password prompts.
 sudo cp -a "$base/spinner/"*.png "$theme/"
+# Keep native password/dialog assets, replace only the spinner sequence.
+sudo find "$theme" -maxdepth 1 -type f -name 'throbber-*.png' -delete
+sudo install -m644 "$work/frames/"throbber-*.png "$theme/"
+test "$(find "$theme" -maxdepth 1 -name 'throbber-*.png' | wc -l)" -eq 32
 sudo install -m644 "$work/watermark.png" "$theme/watermark.png"
 sudo install -m644 "$src/elvora.plymouth" "$theme/elvora.plymouth"
 sudo install -Dm644 "$src/plymouthd.conf" "$root/etc/plymouth/plymouthd.conf"
@@ -25,7 +30,7 @@ kernel=$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)
 test -n "$kernel"
 initrd="$root/boot/initrd.img-${kernel##*vmlinuz-}"
 sudo chroot "$root" lsinitramfs "/boot/${initrd##*/}" > "$out/plymouth-initramfs-files.txt"
-for path in usr/share/plymouth/themes/elvora/elvora.plymouth usr/share/plymouth/themes/elvora/watermark.png usr/share/plymouth/themes/elvora/throbber-0001.png scripts/init-bottom/elvora-boot-marker; do
+for path in usr/share/plymouth/themes/elvora/elvora.plymouth usr/share/plymouth/themes/elvora/watermark.png usr/share/plymouth/themes/elvora/throbber-0001.png usr/share/plymouth/themes/elvora/throbber-0032.png scripts/init-bottom/elvora-boot-marker; do
     grep -Fx "$path" "$out/plymouth-initramfs-files.txt"
 done
 grep -E '/plymouth/two-step\.so$' "$out/plymouth-initramfs-files.txt"

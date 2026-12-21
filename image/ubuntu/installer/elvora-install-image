@@ -143,7 +143,7 @@ if (( encrypted )); then
     # A passphrase prompt is visible on the serial console for VM validation.
     boot_extra=" cryptopts=target=elvora-root,source=UUID=$luks_uuid,luks plymouth.enable=0"
 else
-    boot_extra=
+    boot_extra=" quiet splash"
 fi
 # Slim source images omit their live initramfs from SquashFS. Rebuild a
 # target initramfs for both storage types, retaining compatibility with older ISO.
@@ -172,8 +172,13 @@ install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT
 install -Dm644 "$kernel" "$root/boot/efi/EFI/Elvora/vmlinuz"
 install -Dm644 "$initrd" "$root/boot/efi/EFI/Elvora/initrd"
 mkdir -p "$root/boot/efi/loader/entries"
-printf '%s\n' 'default elvora.conf' 'timeout 1' 'editor no' 'auto-entries no' 'auto-firmware no' > "$root/boot/efi/loader/loader.conf"
+printf '%s\n' 'default elvora.conf' 'timeout 3' 'editor no' 'auto-entries no' 'auto-firmware no' > "$root/boot/efi/loader/loader.conf"
 printf 'title ElvoraOS\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$boot_extra" > "$root/boot/efi/loader/entries/elvora.conf"
+safe_extra=" nomodeset plymouth.enable=0"
+if (( encrypted )); then
+    safe_extra=" cryptopts=target=elvora-root,source=UUID=$luks_uuid,luks$safe_extra"
+fi
+printf 'title ElvoraOS (safe graphics)\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$safe_extra" > "$root/boot/efi/loader/entries/elvora-safe.conf"
 # No test account, secret files in installed root, EFI NVRAM or TPM mutations.
 rm -f "$root/etc/machine-id"
 touch "$root/etc/machine-id"
@@ -207,7 +212,7 @@ storage=plain
 [[ $encrypted == 0 ]] || storage=luks2
 account=false
 [[ -z $account_spec ]] || account=true
-printf '{"version":1,"part":85,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
+printf '{"version":1,"part":86,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
 chmod 644 "$root/etc/elvora-installation.json"
 sync
 umount "$root/boot/efi"
