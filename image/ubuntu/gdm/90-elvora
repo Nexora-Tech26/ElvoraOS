@@ -1,0 +1,9 @@
+[org/gnome/shell]
+enabled-extensions=['elvora-greeter@nexora-tech26']
+disable-user-extensions=false
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+icon-theme='Hatter'
+clock-show-date=true
+clock-show-weekday=true

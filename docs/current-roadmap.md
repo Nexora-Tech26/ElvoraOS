@@ -29,10 +29,10 @@ ISO target 1–2 GB. Part 84 achieved 1.53 GB AMD64. Keep the 500 MB saving gate
 | 81 | User and system configuration, account, password, hostname, permissions and region |
 | 82 | OOBE, privacy and personalization |
 | 83 | Comprehensive installer, boot and user configuration tests |
-| 84 | Modified GDM login screen — outstanding; prior implementation delivered ISO slimming and install completion |
-| 85 | Login screen widgets — outstanding; prior implementation delivered installed VM account authentication tests |
+| 84 | Modified GDM login screen — implemented in Part 87 source; runtime verification pending |
+| 85 | Login screen widgets — implemented in Part 87 source; runtime verification pending |
 | 86 | Plymouth, animation and boot polish |
-| 87 | Automatic hardware detection and verified driver selection |
+| 87 | Automatic hardware detection and verified driver selection; integrate 84–86 |
 | 88 | Dynamic wallpapers, light and dark themes |
 | 89 | System sounds and animation polish |
 | 90 | Stabilization, optimization and regression testing |

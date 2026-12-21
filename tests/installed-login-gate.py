@@ -29,7 +29,7 @@ class LoginGate(unittest.TestCase):
         root = b"ELVORA_INSTALLED_ENCRYPTED_ROOT_OK" if encrypted else b"ELVORA_INSTALLED_ROOT_OK"
         chunks = [b"Please unlock disk elvora-root: "] if encrypted else []
         chunks += [root + b"\r\nELVORA_INSTALLED_ACCOUNT_BOOT_OK\r\n",
-                   b"ELVORA_INSTALLED_OOBE_READY\r\nelvora-vm log",
+                   b"ELVORA_INSTALLED_OOBE_READY\r\nELVORA_INSTALLED_GDM_CONFIG_OK\r\nelvora-vm log",
                    b"in: ", b"vmtester\r\nPass", b"word: "]
         if successful:
             chunks += [password[:8] + b"\r\n\x1b[32mvmtester@elvora-vm:~\x1b[0m$ ",

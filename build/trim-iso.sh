@@ -24,3 +24,4 @@ for path in usr/share/plymouth/themes/elvora/elvora.plymouth usr/share/plymouth/
     grep -Fx "$path" "$out/plymouth-final-initramfs-files.txt"
 done
 grep -E '/plymouth/two-step\.so$' "$out/plymouth-final-initramfs-files.txt"
+test "$(grep -Ec '^usr/share/plymouth/themes/elvora/throbber-[0-9]{4}\.png$' "$out/plymouth-final-initramfs-files.txt")" -eq 32

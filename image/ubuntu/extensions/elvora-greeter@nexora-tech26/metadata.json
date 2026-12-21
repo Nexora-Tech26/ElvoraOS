@@ -1,0 +1,8 @@
+{
+  "uuid": "elvora-greeter@nexora-tech26",
+  "name": "Elvora Login",
+  "description": "Elvora greeter branding and read-only clock, power and connectivity widgets",
+  "shell-version": ["50"],
+  "session-modes": ["gdm"],
+  "version": 1
+}

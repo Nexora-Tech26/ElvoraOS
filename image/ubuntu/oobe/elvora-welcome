@@ -130,6 +130,7 @@ def main():
             self.downloads = self.switch(updates, "Automatic downloads", "Download available app updates", downloads_default)
             self.launch_button(updates, "Open Software Updates", ["gnome-software", "--mode=updates"])
             self.launch_button(updates, "Browse optional apps", ["gnome-software"])
+            self.launch_button(updates, "Hardware and drivers", ["elvora-utilities"])
             office = Gtk.Label(label="LibreOffice is available separately. Install it from Software or run sudo elvora-install-office in Terminal.", wrap=True)
             office.add_css_class("dim-label")
             updates.append(office)

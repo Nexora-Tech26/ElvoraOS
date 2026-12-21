@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=86
+part=87
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -21,7 +21,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 dconf-cli fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -81,6 +81,7 @@ sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/shar
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
 sudo install -Dm755 tests/shell-extension-gate.py "$root/usr/local/libexec/elvora/shell-extension-gate"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+bash build/install-gdm-theme.sh "$root" "$out"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
 sudo install -Dm755 image/ubuntu/elvora-diagnostics "$root/usr/local/bin/elvora-diagnostics"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory /usr/local/bin/elvora-diagnostics --installed-only --strict --json | tee "$out/desktop-diagnostics.json"

@@ -90,16 +90,9 @@ def hardware_summary():
 
 
 def recommended():
-    if not shutil.which("ubuntu-drivers"):
-        return "Ubuntu driver discovery is not installed."
-    try:
-        result = subprocess.run(["ubuntu-drivers", "devices"], capture_output=True,
-                                text=True, timeout=30, check=False)
-        if result.returncode:
-            return "Driver discovery failed. Refresh package metadata and try again.\n" + result.stderr[:4000]
-        return result.stdout.strip() or "No additional drivers reported. If package metadata is empty, refresh it first."
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return "Driver discovery unavailable: " + str(exc)
+    import elvora_drivers
+    return elvora_drivers.summary()
+
 
 def open_regular(path):
     # Reject pipes, special files and symlinks before opening or reading.

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Automatically inventory the installed account's hardware without root or network."""
+import json
+import os
+import tempfile
+from pathlib import Path
+import elvora_oobe
+import elvora_tools
+import elvora_drivers
+
+def main():
+    if not elvora_oobe.installed_user():
+        return
+    directory = elvora_oobe.state_path().parent
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    report = {"hardware": elvora_tools.inventory(), "drivers": elvora_drivers.discover()}
+    fd, path = tempfile.mkstemp(prefix=".hardware-", dir=directory)
+    try:
+        with os.fdopen(fd, "w") as file:
+            json.dump(report, file, indent=2)
+            file.write("\n")
+        os.replace(path, directory / "hardware.json")
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+if __name__ == "__main__":
+    main()

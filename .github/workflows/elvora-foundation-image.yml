@@ -41,6 +41,8 @@ on:
       - 'build/validate-uki.py'
       - 'tests/secure-boot-gate.py'
       - 'build/install-plymouth.sh'
+      - 'build/install-gdm-theme.sh'
+      - 'tests/gdm-driver-gate.py'
       - 'build/generate-plymouth-frames.py'
       - 'tests/plymouth-gate.py'
       - 'tests/plymouth-motion-gate.py'
@@ -95,6 +97,9 @@ jobs:
           sh -n image/ubuntu/boot/elvora-init-bottom
           python3 tests/plymouth-gate.py
           python3 tests/plymouth-motion-gate.py
+          python3 tests/gdm-driver-gate.py
+          node --input-type=module --check < image/ubuntu/extensions/elvora-greeter@nexora-tech26/extension.js
+          bash -n build/install-gdm-theme.sh
           node tests/taskbar-gate.mjs
           python3 tests/appearance-presets-gate.py
           python3 -m json.tool image/ubuntu/extensions/elvora-launcher@nexora-tech26/metadata.json >/dev/null
@@ -138,14 +143,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part86-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part87-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part86-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part87-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part86-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part87-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:

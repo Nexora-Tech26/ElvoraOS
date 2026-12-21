@@ -195,6 +195,7 @@ Type=oneshot
 ExecStart=/bin/sh -c 'test "$(findmnt -n -o FSTYPE /)" = ext4 && test "$(findmnt -n -o FSTYPE /boot/efi)" = vfat && echo ELVORA_INSTALLED_ROOT_OK'
 ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test "$(id -u "$name")" -ge 1000 && id -nG "$name" | grep -qw sudo && test -d "/home/$name" && test "$(hostname)" = "$(cat /etc/hostname)" && echo ELVORA_INSTALLED_ACCOUNT_BOOT_OK; fi'
 ExecStart=/bin/sh -c 'if test -s /etc/elvora-installed-account; then name="$(cat /etc/elvora-installed-account)"; test -f /etc/xdg/autostart/elvora-first-login.desktop && runuser -u "$name" -- /usr/local/bin/elvora-welcome --check-receipt && echo ELVORA_INSTALLED_OOBE_READY; fi'
+ExecStart=/bin/sh -c 'test -s /etc/dconf/db/gdm && test -s /usr/share/gnome-shell/extensions/elvora-greeter@nexora-tech26/metadata.json && test -s /boot/efi/loader/entries/elvora-safe.conf && echo ELVORA_INSTALLED_GDM_CONFIG_OK'
 StandardOutput=journal+console
 StandardError=journal+console
 
@@ -212,7 +213,7 @@ storage=plain
 [[ $encrypted == 0 ]] || storage=luks2
 account=false
 [[ -z $account_spec ]] || account=true
-printf '{"version":1,"part":86,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
+printf '{"version":1,"part":87,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
 chmod 644 "$root/etc/elvora-installation.json"
 sync
 umount "$root/boot/efi"

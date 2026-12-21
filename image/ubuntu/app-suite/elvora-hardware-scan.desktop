@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora hardware discovery
+Exec=/usr/local/bin/elvora-hardware-scan
+TryExec=/usr/local/bin/elvora-hardware-scan
+OnlyShowIn=GNOME;
+NoDisplay=true
+Terminal=false
+X-GNOME-Autostart-enabled=true

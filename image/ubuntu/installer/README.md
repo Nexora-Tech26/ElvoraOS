@@ -109,3 +109,17 @@ prompt before login. The test publishes only fixed status markers, never raw
 serial output or credentials (even on failure). The test VM uses a fresh
 image with snapshot writes, and the 500 MB ISO saving gate is retained.
 This does not validate GDM graphical login or physical disk installation.
+
+## Part 87 — integrated Parts 84–86
+
+A GDM-only greeter extension and separate dconf profile implement the pending
+login branding and read-only widgets. The final compressed initramfs is also
+checked for all 32 original Plymouth motion frames. The disposable VM login
+gate verifies the installed GDM configuration and safe boot entry; it does
+not substitute for a graphical greeter test.
+
+Installed-account autostart performs read-only hardware inventory and driver
+selection from Ubuntu's local trusted package cache. Results are private
+per-user state, no automatic package installation or arbitrary download.
+A cleaned ISO needs an explicit signed package index refresh before online
+driver recommendations are available.

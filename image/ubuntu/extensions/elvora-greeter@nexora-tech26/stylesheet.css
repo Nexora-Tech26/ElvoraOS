@@ -1,0 +1,39 @@
+/* GDM session only. Native authentication, accessibility and system menu remain. */
+#lockDialogGroup {
+    background-gradient-start: #10141c;
+    background-gradient-end: #202b42;
+    background-gradient-direction: vertical;
+}
+#panel {
+    background-color: rgba(16, 20, 28, 0.86);
+    border-radius: 0 0 24px 24px;
+}
+.elvora-greeter-widget {
+    padding: 14px 20px;
+    spacing: 5px;
+    border-radius: 32px;
+    background-color: rgba(32, 43, 66, 0.86);
+    border: 1px solid rgba(128, 185, 255, 0.25);
+    color: #e5ebf5;
+}
+.elvora-greeter-clock {
+    font-family: Inter, Sans;
+    font-size: 38pt;
+    font-weight: 600;
+    color: #b7d8ff;
+}
+.elvora-greeter-date {
+    font-family: Inter, Sans;
+    font-size: 13pt;
+    color: #e5ebf5;
+}
+.elvora-greeter-status {
+    font-size: 10pt;
+    color: #a9bad0;
+}
+.login-dialog-prompt-entry {
+    border-radius: 18px;
+}
+.login-dialog .modal-dialog-button {
+    border-radius: 22px;
+}

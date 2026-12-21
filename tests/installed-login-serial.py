@@ -32,7 +32,7 @@ def authenticate(socket_path, spec_path, log_path, recovery_path=None, timeout=6
     if recovery is not None and not re.fullmatch(rb"[0-9a-f]{64}", recovery):
         raise ValueError("Unexpected generated recovery key")
     root_marker = b"ELVORA_INSTALLED_ENCRYPTED_ROOT_OK" if recovery else b"ELVORA_INSTALLED_ROOT_OK"
-    required = (root_marker, b"ELVORA_INSTALLED_ACCOUNT_BOOT_OK", b"ELVORA_INSTALLED_OOBE_READY")
+    required = (root_marker, b"ELVORA_INSTALLED_ACCOUNT_BOOT_OK", b"ELVORA_INSTALLED_OOBE_READY", b"ELVORA_INSTALLED_GDM_CONFIG_OK")
     markers = set()
     stage = "unlock" if recovery else "login"
     deadline = time.monotonic() + timeout

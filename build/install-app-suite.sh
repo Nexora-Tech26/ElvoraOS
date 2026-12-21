@@ -2,14 +2,17 @@
 set -euo pipefail
 [[ $# == 2 ]] || exit 2
 root=$1 out=$2 base=image/ubuntu/app-suite
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ubuntu-drivers-common mesa-utils mesa-vulkan-drivers vulkan-tools pciutils usbutils bluez libspa-0.2-bluetooth pipewire-pulse alsa-utils
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ubuntu-drivers-common python3-apt mesa-utils mesa-vulkan-drivers vulkan-tools pciutils usbutils bluez libspa-0.2-bluetooth pipewire-pulse alsa-utils
 sudo chroot "$root" systemctl enable bluetooth
+sudo install -Dm644 "$base/elvora_drivers.py" "$root/usr/lib/python3/dist-packages/elvora_drivers.py"
+sudo install -Dm755 "$base/elvora-hardware-scan" "$root/usr/local/bin/elvora-hardware-scan"
+sudo install -Dm644 "$base/elvora-hardware-scan.desktop" "$root/etc/xdg/autostart/elvora-hardware-scan.desktop"
 sudo install -Dm644 "$base/elvora_tools.py" "$root/usr/lib/python3/dist-packages/elvora_tools.py"
 sudo install -Dm755 "$base/elvora-utilities" "$root/usr/local/bin/elvora-utilities"
 sudo install -Dm644 "$base/org.elvora.Utilities.desktop" "$root/usr/share/applications/org.elvora.Utilities.desktop"
 sudo install -Dm755 "$base/nautilus-checksum" "$root/etc/skel/.local/share/nautilus/scripts/Verify SHA-256"
 sudo install -Dm755 "$base/nautilus-compare" "$root/etc/skel/.local/share/nautilus/scripts/Compare text files"
-sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-utilities /usr/lib/python3/dist-packages/elvora_tools.py
+sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-hardware-scan /usr/lib/python3/dist-packages/elvora_drivers.py /usr/local/bin/elvora-utilities /usr/lib/python3/dist-packages/elvora_tools.py
 # Opt-in native features only. Schema keys vary with the installed GNOME release.
 override="$root/usr/share/glib-2.0/schemas/99_elvora_app_suite.gschema.override"
 if sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings list-schemas | grep -Fx 'org.gnome.TextEditor' >/dev/null; then
