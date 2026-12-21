@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=97
+part=98
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -73,6 +73,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/sh
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs"
 # Part 92: shared component contract and native Shell/GTK adapters.
 node build/generate-components.mjs "$work/components"
 sudo install -Dm644 image/ubuntu/material-expressive/components.mjs "$root/usr/share/elvora/material-expressive/components.mjs"

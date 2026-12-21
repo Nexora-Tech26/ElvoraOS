@@ -62,3 +62,8 @@
 .elvora-taskbar-menu .popup-menu-item { padding: 9px 12px; }
 .elvora-taskbar-menu .popup-menu-item:focus { border-radius: 22px; }
 .elvora-taskbar-menu .popup-separator-menu-item { padding: 4px 8px; }
+
+/* Frame-integrated native app buttons: no second capsule or blur layer. */
+.elvora-taskbar-vertical .elvora-taskbar-island { background-color: transparent; padding: 0; border: 0; box-shadow: none; }
+.elvora-taskbar-vertical .elvora-taskbar-button.elvora-drop-before { box-shadow: inset 0 3px 0 rgba(145,145,145,1); }
+.elvora-taskbar-vertical .elvora-taskbar-button.elvora-drop-after { box-shadow: inset 0 -3px 0 rgba(145,145,145,1); }

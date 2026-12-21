@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expressive/frame.mjs';
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
+import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
 import {monitorLayout} from '../image/ubuntu/material-expressive/monitor-layout.mjs';
 import {parseColor} from '../image/ubuntu/material-expressive/motion.mjs';
 import {tokens} from '../image/ubuntu/material-expressive/foundation.mjs';
@@ -84,7 +85,7 @@ const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -98,20 +99,13 @@ assert([...tracked.values()].every(p=>p.affectsStruts===true&&p.trackFullscreen=
 assert.equal(screen._areas.length,4);
 assert(screen._areas.every(a=>a.reactive===false&&a.can_focus===false));
 const original=screen._root;
-assert.equal(screen._preview.reactive,true);
-assert.equal(screen._preview.can_focus,true);
-screen._preview.emit('clicked');
-assert.equal(screen._attached.open,true);
-assert.equal(screen._attached._progress,1);
-assert.equal(screen._attached._area.reactive,false);
-screen._preview.emit('clicked');
-assert.equal(screen._attached.open,false);
-assert.equal(screen._attached._progress,0);
-screen._preview.emit('clicked');
+assert.equal(screen._preview,null);
+assert(frameLane(firstMonitor));
+screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
 mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
 assert.equal(tracked.size,0);
-assert(previewArea.destroyed);assert.equal(screen._preview.checked,false);
+assert(previewArea.destroyed);assert.equal(frameLane(firstMonitor),null);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
 assert.equal(tracked.size,4);
 const stableStruts=[...tracked.keys()];
@@ -136,11 +130,11 @@ assert.equal(secondaryRoot.visible,false);assert.equal(original.visible,true);as
 second.inFullscreen=false;display.emit('in-fullscreen-changed');assert(secondaryRoot.visible);
 // Recreated Monitor objects with same logical rect/scale keep actors but
 // update their fullscreen reference; switching primary moves just preview.
-const oldButton=screen._preview;
+
 const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout.primaryMonitor=refreshed;
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
-assert(oldButton.destroyed);assert.equal(screen._preview,null);assert(secondary._preview);
+assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
 refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
 refreshed.inFullscreen=false;display.emit('in-fullscreen-changed');
 // Change density only: recreate target resource and struts, not other view.
@@ -162,7 +156,7 @@ assert.equal(frame._frames.size,3);
 // Unplug primary and secondary while the third remains. No stale reservations.
 layout.monitors=[third];layout.primaryMonitor=third;layout.emit('monitors-changed');
 assert(original.destroyed);assert(stableStruts.every(a=>a.destroyed));
-assert.equal(frame._frames.size,1);assert.equal(tracked.size,4);assert(primary()._preview);
+assert.equal(frame._frames.size,1);assert.equal(tracked.size,4);assert(frameLane(third));
 layout.monitors=[];layout.primaryMonitor=null;layout.emit('monitors-changed');
 assert.equal(frame._frames.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 layout.monitors=[firstMonitor];layout.primaryMonitor=firstMonitor;layout.emit('monitors-changed');
@@ -173,7 +167,7 @@ assert.equal(frame._frames.size,1);assert.equal(idle.size,1);
 for(const [id,fn] of [...idle]){idle.delete(id);fn();}
 assert.equal(frame._frames.size,0);assert.equal(tracked.size,0);
 layout.emit('monitors-changed');assert.equal(tracked.size,4);
-frame.stop();assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
+frame.stop();assert.equal(frameLane(firstMonitor),null);assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
 assert(watch.cancelled);
 console.log('ELVORA_FRAME_RENDERER_GATE_OK');

@@ -189,3 +189,28 @@ export function iconScale({enabled, motion, hovered, pressed, dragging}) {
     if (!enabled || !motion || dragging) return 1;
     return pressed ? 0.92 : hovered ? 1.15 : 1;
 }
+
+// Part 98: fit the existing app/group/action provider in the left frame lane.
+export function verticalGeometry(lane,values={},islands={}){
+    if(!lane||lane.left<36)return null;
+    const shown=islandVisibility(islands), settings=normalizeAppearance(values);
+    const margin=Math.max(lane.radius,Math.min(80,Math.floor(lane.innerHeight/8)));
+    const available=lane.innerHeight-2*margin;
+    const width=Math.min(52,lane.left-8);
+    const button=Math.min(width-4,settings['icon-size']+10);
+    const icon=Math.max(16,Math.min(settings['icon-size'],button-12));
+    const gap=Math.min(6,settings['icon-spacing']),islandGap=Math.min(8,settings['island-spacing']);
+    const side=Number(shown.launcher)+3*Number(shown.folders);
+    const groups=Number(shown.launcher)+Number(shown.apps)+Number(shown.folders);
+    const heightFor=n=>(side+n)*button+(2*Number(shown.folders)+Math.max(0,n-1))*gap+Math.max(0,groups-1)*islandGap;
+    if(button<26||heightFor(Number(shown.apps))>available)return null;
+    let capacity=Number(shown.apps);
+    while(shown.apps&&capacity<20&&heightFor(capacity+1)<=available)capacity++;
+    return {vertical:true,width,button,icon,gap,islandGap,inset:0,height:heightFor(capacity),
+        capacity,buttonRadius:Math.min(18,Math.floor(button/2)),radius:18,blurInset:0,margin,available};
+}
+export function verticalBounds(lane,layout,height){
+    const h=Math.min(height,layout.available);
+    return {x:Math.round(lane.x+(lane.left-layout.width)/2),
+        y:Math.round(lane.y+lane.top+(lane.innerHeight-h)/2),width:layout.width,height:h};
+}

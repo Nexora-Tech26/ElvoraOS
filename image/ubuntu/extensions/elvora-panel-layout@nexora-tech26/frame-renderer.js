@@ -8,6 +8,7 @@ import {AttachedPanel} from './attached-panel.js';
 import {ActorMotion} from './motion-driver.js';
 import {parseColor} from './motion.mjs';
 import {traceFrame,frameColor} from './frame.mjs';
+import {publishFrameLanes} from './frame-state.mjs';
 import {monitorLayout} from './monitor-layout.mjs';
 
 // Each logical output has independent drawing, animation, struts and fullscreen
@@ -66,32 +67,7 @@ class MonitorFrame {
         // LayoutManager recreates Monitor objects on each topology event.
         // Keep the new reference even when geometry/density did not change.
         this._monitor=entry.monitor;
-        const wantPreview=entry.primary&&this._geometry.inner.x>=32;
-        if(!wantPreview&&this._preview){
-            this._attached.reset();
-            this._preview.destroy();
-            this._preview=null;
-            this._previewInk=null;
-        }else if(wantPreview&&!this._preview){
-            const g=this._geometry,size=Math.min(36,g.inner.x-8);
-            this._preview=new St.Button({label:'⋯',accessible_name:'Preview attached panel',
-                reactive:true,can_focus:true,track_hover:true,toggle_mode:true,style_class:'elvora-frame-preview'});
-            this._preview.set_position(Math.round((g.inner.x-size)/2),
-                Math.round(g.inner.y+(g.inner.height-size)/2));
-            this._preview.set_size(size,size);
-            this._preview.connect('clicked',()=>{
-                try{
-                    if(this._attached.open)this._attached.close();
-                    else if(!this._attached.show({edge:'left',anchor:'center',length:260,depth:200}))
-                        this._preview.checked=false;
-                }catch(error){
-                    this._attached.reset();this._preview.checked=false;
-                    console.warn('[Elvora Frame] Preview unavailable: '+error.message);
-                }
-            });
-            this._stylePreview();
-            this._root.add_child(this._preview);
-        }
+        // Part 98 replaces the temporary preview with the native taskbar.
     }
     setColor(to){
         if(to===this._target)return;
@@ -192,12 +168,19 @@ export class FrameRenderer {
         }catch(_){/* validated default */}
         return frameColor(data,mode);
     }
+    _publish(){
+        publishFrameLanes([...this._frames.values()].filter(f=>f._reservation?.active).map(f=>{
+            const m=f._monitor,i=f._geometry.inner;
+            return {index:m.index,x:m.x,y:m.y,width:m.width,height:m.height,left:i.x,top:i.y,innerHeight:i.height,radius:f._geometry.radius};
+        }));
+    }
     _refreshColor(){
         const to=this._readColor();
         for(const [key,frame] of this._frames){
             try{frame.setColor(to);}
             catch(error){this._drop(key,error);}
         }
+        this._publish();
     }
     _drop(key,error=null){
         const frame=this._frames.get(key);
@@ -218,7 +201,7 @@ export class FrameRenderer {
                 const existing=this._frames.get(entry.key);
                 if(existing)existing.updateMonitor(entry);
                 else this._frames.set(entry.key,new MonitorFrame(entry,color,(failed,error)=>{
-                    if(this._frames.get(entry.key)===failed)this._drop(entry.key,error);
+                    if(this._frames.get(entry.key)===failed){this._drop(entry.key,error);this._publish();}
                 }));
             }catch(error){this._drop(entry.key,error);}
         }
@@ -232,6 +215,7 @@ export class FrameRenderer {
             try{frame.sync(active,overview);}
             catch(error){this._drop(key,error);}
         }
+        this._publish();
     }
     stop(){
         this._started=false;
@@ -240,5 +224,6 @@ export class FrameRenderer {
         }
         this._watch?.cancel();this._watch=null;
         for(const key of this._frames.keys())this._drop(key);
+        this._publish();
     }
 }

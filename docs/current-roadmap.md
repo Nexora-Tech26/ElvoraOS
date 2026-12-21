@@ -50,6 +50,7 @@ Preserve existing functionality during migration.
 | 95 | Native Mutter work-area reservations, rounded-corner safe maximization bounds and transactional fallback |
 | 96 | Independent monitor frames and struts, logical scaling, orientation and hotplug reconciliation |
 | 97 | Frame rendering stability, idle-safe paint failure recovery, hidden-surface optimization and Cairo visual gate |
+| 98 | Vertical frame taskbar reusing native favorites, running apps, grouped windows and actions; legacy fallback |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -79,8 +80,8 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 97: **Part 98 — Vertical taskbar**, running/favorite applications,
-indicators, groups and actions.
+Next after Part 98: **Part 99 — Workspaces**, top-left workspace controls
+and animated transitions.
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

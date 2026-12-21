@@ -10,11 +10,15 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
-import {geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {frameLane,subscribeFrameLanes} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {verticalGeometry,verticalBounds,geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
         this._signals = [];
+        this._vertical=false;
+        this._lane=null;
+        this._laneUnsubscribe=subscribeFrameLanes(()=>{this._pendingRebuild=true;this._queueRefresh();});
         this._menus = [];
         this._blurLayers = [];
         this._holdUntil = 0;
@@ -59,8 +63,8 @@ export default class ElvoraTaskbar extends Extension {
         this._right = this._island();
         this._apps.reactive = true;
         this._apps._delegate = {
-            handleDragOver: (source, _actor, x) => this._dragOver(source, x),
-            acceptDrop: (source, _actor, x) => this._drop(source, x),
+            handleDragOver: (source, _actor, x, y) => this._dragOver(source, this._vertical?y:x),
+            acceptDrop: (source, _actor, x, y) => this._drop(source, this._vertical?y:x),
         };
 
         this._menuManager = new PopupMenu.PopupMenuManager(this._root);
@@ -177,8 +181,8 @@ export default class ElvoraTaskbar extends Extension {
         let next;
         if (key === Clutter.KEY_Home) next = 0;
         else if (key === Clutter.KEY_End) next = buttons.length - 1;
-        else if (key === Clutter.KEY_Left || key === Clutter.KEY_Right || key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab) {
-            const backward = key === Clutter.KEY_Left || key === Clutter.KEY_ISO_Left_Tab ||
+        else if (key === Clutter.KEY_Left || key === Clutter.KEY_Right || key === Clutter.KEY_Up || key === Clutter.KEY_Down || key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab) {
+            const backward = key === Clutter.KEY_Left || key === Clutter.KEY_Up || key === Clutter.KEY_ISO_Left_Tab ||
                 (key === Clutter.KEY_Tab && (event.get_state() & Clutter.ModifierType.SHIFT_MASK));
             next = current < 0 ? (backward ? buttons.length - 1 : 0) :
                 (current + (backward ? -1 : 1) + buttons.length) % buttons.length;
@@ -297,7 +301,7 @@ export default class ElvoraTaskbar extends Extension {
         const style = surfaceStyle(this._geometry, this._appearanceValues(),
             this._palette ?? themePalette(null, null), this._blurEnabled, this._highContrast);
         for (const island of [this._left, this._apps, this._right])
-            island.set_style(style);
+            island.set_style(this._vertical?`spacing: ${this._geometry.gap}px; padding: 0; border: 0; background-color: transparent; box-shadow: none;`:style);
         const inset = this._geometry.blurInset;
         for (const layer of this._blurLayers) {
             layer.margin_top = layer.margin_bottom = layer.margin_left = layer.margin_right = inset;
@@ -341,10 +345,21 @@ export default class ElvoraTaskbar extends Extension {
         for (const [island, visible] of [[this._left, this._shown.launcher],
             [this._apps, this._shown.apps], [this._right, this._shown.folders]])
             island.get_parent().visible = visible;
-        this._geometry = geometry(monitor.width, this._appearanceValues(), this._shown);
-        const {islandGap, height} = this._geometry;
-        this._root.set_style(`spacing: ${islandGap}px; padding-bottom: 10px;`);
-        this._root.set_height(height);
+        this._lane=frameLane(monitor);
+        const vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
+        const changed=this._vertical!==Boolean(vertical);
+        this._vertical=Boolean(vertical);
+        this._geometry=vertical??geometry(monitor.width,this._appearanceValues(),this._shown);
+        const orientation=this._vertical?Clutter.Orientation.VERTICAL:Clutter.Orientation.HORIZONTAL;
+        this._root.orientation=orientation;
+        for(const island of [this._left,this._apps,this._right])island.orientation=orientation;
+        if(this._vertical)this._root.add_style_class_name('elvora-taskbar-vertical');
+        else this._root.remove_style_class_name('elvora-taskbar-vertical');
+        const {islandGap,height}=this._geometry;
+        this._root.set_style(`spacing: ${islandGap}px; padding-bottom: ${this._vertical?0:10}px;`);
+        this._root.set_width(this._vertical?this._geometry.width:-1);
+        this._root.set_height(this._vertical?-1:height);
+        if(changed){this._configureChrome();this._syncBlur();}
         this._applyAppearance();
         this._destroyMenus();
         this._left.destroy_all_children();
@@ -392,7 +407,7 @@ export default class ElvoraTaskbar extends Extension {
         if (this._chromeAdded)
             Main.layoutManager.removeChrome(this._root);
         Main.layoutManager.addChrome(this._root, {
-            affectsStruts: !this._preferences.get_boolean('auto-hide'),
+            affectsStruts: !this._vertical && !this._preferences.get_boolean('auto-hide'),
             trackFullscreen: false,
         });
         this._chromeAdded = true;
@@ -401,7 +416,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _syncBlur() {
         const radius = this._preferences.get_int('blur-strength');
-        let enabled = blurAllowed(this._preferences.get_boolean('blur'), radius, this._highContrast);
+        let enabled = !this._vertical && blurAllowed(this._preferences.get_boolean('blur'), radius, this._highContrast);
         for (const layer of this._blurLayers) {
             if (layer.get_effect('elvora-background-blur')) layer.remove_effect_by_name('elvora-background-blur');
             if (!enabled) continue;
@@ -423,7 +438,7 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _createMenu(button, kind, populate) {
-        const menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
+        const menu = new PopupMenu.PopupMenu(button, 0.5, this._vertical?St.Side.LEFT:St.Side.BOTTOM);
         menu.box.add_style_class_name('elvora-taskbar-menu');
         const record = {menu, kind, cancel: null};
         // PopupMenu.open() ignores empty menus. Seed a real item before the
@@ -511,7 +526,7 @@ export default class ElvoraTaskbar extends Extension {
             (root.visible === show && root.opacity === 255 && root.translation_y === 0))) return;
         this._targetVisible = show;
         root.remove_all_transitions();
-        if (immediate || !this._motionEnabled() || !this._preferences.get_boolean('auto-hide')) {
+        if (this._vertical || immediate || !this._motionEnabled() || !this._preferences.get_boolean('auto-hide')) {
             root.opacity = 255;
             root.translation_y = 0;
             root.visible = show;
@@ -547,7 +562,7 @@ export default class ElvoraTaskbar extends Extension {
         const slots = [];
         for (const [id, button] of this._appButtons ?? []) {
             if (this._favorites.isFavorite(id))
-                slots.push({id, center: button.x + button.width / 2});
+                slots.push({id, center: this._vertical?button.y+button.height/2:button.x+button.width/2});
         }
         return dropTarget(slots, source.elvoraId, x);
     }
@@ -832,7 +847,7 @@ export default class ElvoraTaskbar extends Extension {
             this._setVisible(true, true);
             return;
         }
-        const autoHide = this._preferences.get_boolean('auto-hide');
+        const autoHide = !this._vertical && this._preferences.get_boolean('auto-hide');
         const [x, y] = global.get_pointer();
         const rect = this._bounds;
         const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
@@ -915,14 +930,20 @@ export default class ElvoraTaskbar extends Extension {
     _position() {
         const monitor = this._monitor;
         if (!monitor || !this._geometry) { this._setVisible(false, true); return; }
-        const [, width] = this._root.get_preferred_width(-1);
-        this._bounds = dockBounds(monitor, width, this._geometry.height, this._preferences.get_int('alignment'));
+        if(this._vertical){
+            const [,height]=this._root.get_preferred_height(this._geometry.width);
+            this._bounds=verticalBounds(this._lane,this._geometry,height);
+        }else{
+            const [,width]=this._root.get_preferred_width(-1);
+            this._bounds=dockBounds(monitor,width,this._geometry.height,this._preferences.get_int('alignment'));
+        }
         this._root.set_position(this._bounds.x, this._bounds.y);
         this._syncVisibility();
     }
 
     disable() {
         this._disabling = true;
+        this._laneUnsubscribe?.();this._laneUnsubscribe=null;
         if (this._focusBinding) { Main.wm.removeKeybinding('focus-taskbar'); this._focusBinding = false; }
         this._endDrag();
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }
