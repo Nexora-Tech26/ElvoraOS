@@ -13,13 +13,10 @@ PASSWORD = re.compile(rb"Password:\s*", re.I)
 SHELL = re.compile(rb"vmtester@elvora-vm:[^\r\n]{0,180}\$\s")
 ANSI = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
 SUCCESS = b"ELVORA_VM_LOGIN_OK"
-# Keep the marker split in the command so echoed input cannot satisfy the gate.
-COMMAND = (
-    b'test "$(id -un)" = vmtester && test "$(id -u)" -ge 1000 && '
-    b'test -w "$HOME" && id -nG | grep -qw sudo && '
-    b'/usr/local/bin/elvora-welcome --check-eligible >/dev/null && '
-    b'printf "%s%s\\n" ELVORA_VM_LOGIN_ OK'
-)
+# Send a short command to prevent long line editing/serial wrap ambiguity.
+# Its output markers are not present in the echoed command.
+COMMAND = b'/usr/local/libexec/elvora/installed-user-check'
+CHECK_FAILURE = re.compile(rb"(?:^|[\r\n])ELVORA_VM_CHECK_FAILED=(identity|uid|home|groups|oobe)[\r\n]")
 
 def authenticate(socket_path, spec_path, log_path, recovery_path=None, timeout=600):
     spec = json.loads(Path(spec_path).read_text())
@@ -81,6 +78,9 @@ def authenticate(socket_path, spec_path, log_path, recovery_path=None, timeout=6
                 stream.sendall(COMMAND + b"\r")
                 window.clear()
                 stage = "verify"
+            elif stage == "verify" and (failure := CHECK_FAILURE.search(view)):
+                stage = "check-" + failure.group(1).decode("ascii")
+                break
             elif stage == "verify" and re.search(rb"(?:^|[\r\n])" + SUCCESS + rb"[\r\n]", view):
                 stage = "verified"
             if stage == "verified" and all(marker in markers for marker in required):

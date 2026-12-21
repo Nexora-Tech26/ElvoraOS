@@ -213,7 +213,9 @@ storage=plain
 [[ $encrypted == 0 ]] || storage=luks2
 account=false
 [[ -z $account_spec ]] || account=true
-printf '{"version":1,"part":87,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$storage" "$account" > "$root/etc/elvora-installation.json"
+part=$(cat "$root/usr/share/elvora/part")
+[[ $part =~ ^[0-9]+$ ]] || exit 1
+printf '{"version":1,"part":%s,"storage":"%s","account_configured":%s,"first_boot":"welcome"}\n' "$part" "$storage" "$account" > "$root/etc/elvora-installation.json"
 chmod 644 "$root/etc/elvora-installation.json"
 sync
 umount "$root/boot/efi"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=87
+part=88
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -57,6 +57,14 @@ for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvo
     sudo install -Dm644 "image/ubuntu/extensions/$uuid/$file" "$root/usr/share/gnome-shell/extensions/$uuid/$file"
   done
 done
+# Part 88: ship the shared foundation and apply scoped geometry to legacy UI.
+node build/generate-expressive.mjs "$work/expressive"
+sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
+sudo install -Dm644 "$work/expressive/tokens.json" "$root/usr/share/elvora/material-expressive/tokens.json"
+sudo install -Dm644 "$work/expressive/shell.css" "$root/usr/share/elvora/material-expressive/shell.css"
+sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/expressive/shell.css" >/dev/null
+sudo install -Dm755 image/ubuntu/material-expressive/installed-user-check "$root/usr/local/libexec/elvora/installed-user-check"
+printf '%s\n' "$part" | sudo tee "$root/usr/share/elvora/part" >/dev/null
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/taskbar-model.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/prefs.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"

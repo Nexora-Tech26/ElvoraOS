@@ -62,9 +62,28 @@ class LoginGate(unittest.TestCase):
     def test_plain_login(self): self.exercise(False)
     def test_encrypted_login(self): self.exercise(True)
     def test_failure_does_not_leak(self): self.exercise(True, False)
+    def test_fixed_check_failure_is_reported_without_raw_output(self):
+        chunks = [b"elvora-vm login: ", b"Password: ",
+                  b"vmtester@elvora-vm:~$ ",
+                  b"\r\nELVORA_VM_CHECK_FAILED=oobe\r\n"]
+        guest = Guest(chunks)
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = Path(tmp) / "account.json"
+            log = Path(tmp) / "log"
+            spec.write_text(json.dumps({"username":"vmtester","hostname":"elvora-vm","password":"b"*48}))
+            with patch.object(socket, "socket", return_value=guest):
+                with self.assertRaisesRegex(RuntimeError, "check-oobe"):
+                    authenticate("fake", spec, log)
+            self.assertIn("stage=check-oobe", log.read_text())
+            self.assertNotIn("b"*8, log.read_text())
+
     def test_marker_not_in_echoed_input(self):
         self.assertNotIn(serial["SUCCESS"], serial["COMMAND"])
-        self.assertIn(b"--check-eligible", serial["COMMAND"])
+        self.assertIn(b"installed-user-check", serial["COMMAND"])
+        helper = (ROOT / "image/ubuntu/material-expressive/installed-user-check").read_text()
+        self.assertIn("--check-eligible", helper)
+        self.assertIn('id -nG | grep -qw sudo', helper)
+        self.assertIn('test -w "$HOME"', helper)
     def test_workflow_integration(self):
         smoke = (ROOT / "tests/install-image-smoke.sh").read_text()
         self.assertIn("installed-login-serial.py", smoke)

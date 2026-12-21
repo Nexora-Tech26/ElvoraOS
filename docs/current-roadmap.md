@@ -1,16 +1,21 @@
-# ElvoraOS — current agreed roadmap (21 December 2026)
+# ElvoraOS — current agreed roadmap (Part 1–264)
 
-This is the currently supplied 1–150 outline and confirmed detail for 71–90.
-The original 151–205 numbering is historical and not an approved continuation.
-Do not invent missing per-part scopes or label this a confirmed 209-part plan.
+55 new UI parts inserted after Part 87 by user direction. Parts 1–87 remain
+unchanged; original parts 88–209 shift by +55. The repository has an explicitly
+documented original 1–150 outline and historical detailed master roadmap to
+205; the exact scope of original Parts 206–209 is unverified. The 264 numbering
+is the user's requested total, not a claim that every historical scope is confirmed.
 
 ## Current assumptions
 
-Ubuntu 26.04 LTS; GNOME 50; Mutter/Wayland; AMD64 and ARM64; Meowterial You;
+Ubuntu 26.04 LTS; GNOME 50; Mutter/Wayland; AMD64 and ARM64; original
+Elvora Material Expressive (replacing the prior Meowterial You direction);
 Hatter; GTK4/libadwaita; systemd-boot; LUKS2 and TPM 2.0; Firefox; English
 initial UI; GNOME apps, LibreOffice (optional install from Part 84), Elvora tools;
-three top islands using GNOME extensions, separate bottom islands; Elvi;
-ISO target 1–2 GB. Part 84 achieved 1.53 GB AMD64. Keep the 500 MB saving gate.
+continuous interactive frame with inward rounded panel joins instead of islands;
+Elvi; ISO target 1–2 GB. Part 87 built 1.53 GB AMD64, passed Live boot and size
+gate, but installed login verification failed. Maintain the 500 MB saving gate.
+Preserve existing functionality during migration.
 
 ## Confirmed scopes
 
@@ -33,19 +38,35 @@ ISO target 1–2 GB. Part 84 achieved 1.53 GB AMD64. Keep the 500 MB saving gate
 | 85 | Login screen widgets — implemented in Part 87 source; runtime verification pending |
 | 86 | Plymouth, animation and boot polish |
 | 87 | Automatic hardware detection and verified driver selection; integrate 84–86 |
-| 88 | Dynamic wallpapers, light and dark themes |
-| 89 | System sounds and animation polish |
-| 90 | Stabilization, optimization and regression testing |
+| 88 | Elvora Material Expressive Foundation |
+| 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
+| 144 | System sounds and animation polish (original 89) |
+| 145 | Stabilization, optimization and regression testing (original 90) |
 
-## Stage outlines
+## Revised stages
 
-01–10 Foundation; 11–20 Linux Core; 21–30 GNOME and apps; 31–40 interface
-architecture; 41–50 UI components; 51–60 branding and Shell; 61–70 desktop
-and launcher; 71–80 boot, security and installer; 81–90 installation and first
-boot; 91–100 Elvora Manager, Boot Creator and Backup; 101–110 productivity
-and Elvi; 111–120 Elvi, Live Activities and Connect; 121–130 Elvora App Bridge;
-131–140 Store and developer tools; 141–150 system polish.
+| New parts | Original parts | Scope |
+|---|---|---|
+| 01–87 | 01–87 | Completed/previous foundation, Linux, GNOME, architecture, UI, Shell, desktop, boot and installer work |
+| 88–142 | New | [55-part UI redesign](elvora-material-expressive-roadmap.md) |
+| 143–145 | 88–90 | Wallpapers, sounds, stabilization |
+| 146–155 | 91–100 | Elvora Manager, Boot Creator, Backup |
+| 156–165 | 101–110 | Productivity, Elvi |
+| 166–175 | 111–120 | Elvi, Live Activities, Connect |
+| 176–185 | 121–130 | App Bridge |
+| 186–195 | 131–140 | Store and developer tools |
+| 196–205 | 141–150 | System polish |
+| 206–210 | 151–155 | Windows compatibility (historical scope) |
+| 211–220 | 156–165 | Connect and AI (historical scope) |
+| 221–230 | 166–175 | Updates/security (historical scope) |
+| 231–240 | 176–185 | Installer/images (historical scope) |
+| 241–250 | 186–195 | Beta/globalization (historical scope) |
+| 251–260 | 196–205 | ElvoraOS 1.0 (historical scope; release subject to quality gates) |
+| 261–264 | 206–209 | Reserved; exact original scopes require confirmation |
 
-Historical, not confirmed numbering: 151–155 Windows compatibility;
-156–165 Connect and AI; 166–175 updates/security; 176–185 installer/images;
-186–195 beta/globalization; 196–205 ElvoraOS 1.0.
+Preserve the historical [master engineering roadmap](master-engineering-roadmap.md)
+as reference; its Fedora, obsolete visual assumptions and numbering do not override
+this current roadmap. Do not invent missing per-part scopes.
+
+Next after Part 88: **Part 89 — Dynamic Semantic Color Engine**, wallpaper seed,
+tonal palettes, contrast, light/dark mode and integration contract.

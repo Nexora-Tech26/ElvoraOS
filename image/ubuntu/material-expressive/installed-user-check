@@ -1,0 +1,10 @@
+#!/bin/sh
+# Read-only installed-session check. No privileged operations or credential output.
+set -eu
+fail() { printf '\nELVORA_VM_CHECK_FAILED=%s\n' "$1"; exit 1; }
+test "$(id -un)" = vmtester || fail identity
+test "$(id -u)" -ge 1000 || fail uid
+test -w "$HOME" || fail home
+id -nG | grep -qw sudo || fail groups
+/usr/local/bin/elvora-welcome --check-eligible >/dev/null || fail oobe
+printf '\nELVORA_VM_LOGIN_OK\n'

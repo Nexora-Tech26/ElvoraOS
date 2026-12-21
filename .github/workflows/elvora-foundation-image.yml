@@ -13,6 +13,9 @@ on:
       - 'image/ubuntu/**'
       - 'image/foundation/apps/**'
       - 'build/ubuntu-live.sh'
+      - 'build/generate-expressive.mjs'
+      - 'tests/material-expressive-gate.mjs'
+      - 'tests/installed-login-gate.py'
       - 'build/architecture.sh'
       - 'tests/architecture-gate.py'
       - 'tests/boot-arm64-smoke.sh'
@@ -81,6 +84,7 @@ jobs:
           python3 tests/oobe-gate.py
           python3 tests/installer-progress-gate.py
           python3 tests/iso-budget-gate.py
+          node tests/material-expressive-gate.mjs
           python3 tests/installed-login-gate.py
           python3 -m py_compile tests/installed-login-serial.py
           bash -n build/trim-iso.sh image/ubuntu/slim/elvora-restore-firmware image/ubuntu/slim/elvora-install-office
@@ -143,14 +147,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part87-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part88-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part87-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part88-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part87-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part88-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:
