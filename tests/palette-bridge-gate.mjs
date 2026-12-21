@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+let callback, disconnected=false, canceled=false;
+let color='#AABBCC', bad=false;
+const monitor={connect(_,cb){callback=cb;return 1;},disconnect(id){assert.equal(id,1);disconnected=true;},cancel(){canceled=true;}};
+const Gio={File:{new_for_path:()=>({monitor_directory:()=>monitor})},FileMonitorFlags:{WATCH_MOVES:1}};
+const GLib={get_user_state_dir:()=>'/home/fake/.local/state',build_filenamev:xs=>xs.join('/'),mkdir_with_parents:()=>0,
+ file_get_contents:()=>[true,new TextEncoder().encode(bad?'bad':JSON.stringify({version:1,active:{primary:color}}))]};
+const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/palette-bridge.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
+const Klass=vm.runInNewContext(source+'\nPaletteBridge',{GLib,Gio,TextDecoder});
+const bridge=new Klass(); bridge.start();
+const actor={style:null,get_style(){return this.style;},set_style(s){this.style=s;}};
+bridge.target(actor);assert.equal(actor.style,'border: 1px solid #AABBCC;');
+color='#987654';callback(monitor,{get_basename:()=>'.tmp'},{get_basename:()=> 'palette.json'});
+assert.equal(actor.style,'border: 1px solid #987654;');
+color='red; background: green';bridge.refresh();assert.equal(actor.style,'border: 1px solid #987654;');
+bad=true;bridge.refresh();assert.equal(actor.style,'border: 1px solid #987654;');
+bridge.target(null);assert.equal(actor.style,null);
+bad=false;color='#555555';bridge.target(actor);assert.equal(actor.style,'border: 1px solid #555555;');
+actor.style='margin: 4px;';bridge.refresh();bridge.stop();assert.equal(actor.style,'margin: 4px;');
+assert(disconnected&&canceled);
+console.log('ELVORA_PALETTE_BRIDGE_GATE_OK');

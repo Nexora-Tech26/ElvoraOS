@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Watch GNOME wallpaper/color mode and publish private semantic palette assets."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+from urllib.parse import urlparse, unquote
+from palette import build_palette, wallpaper_seed, gtk_css, shell_css
+
+TOKENS = Path("/usr/share/elvora/material-expressive/tokens.json")
+MAX_FILE = 64 * 1024 * 1024
+
+
+def state_dir():
+    base = os.environ.get("XDG_STATE_HOME", "")
+    return (Path(base) if base and Path(base).is_absolute() else Path.home()/".local/state") / "elvora/material-expressive"
+
+
+def local_wallpaper(uri):
+    try:
+        p = urlparse(uri)
+        if p.scheme != "file" or p.netloc not in ("", "localhost") or p.query or p.fragment:
+            return None
+        file = Path(unquote(p.path))
+        if not file.is_absolute():
+            return None
+        st = file.stat()
+        if not stat.S_ISREG(st.st_mode) or not 0 < st.st_size <= MAX_FILE:
+            return None
+        return file
+    except (OSError, ValueError):
+        return None
+
+
+def sample_file(path):
+    if not path:
+        return None
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf, GLib
+    try:
+        pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 64, 64, True)
+        if pix.get_bits_per_sample() != 8:
+            return None
+        raw = pix.get_pixels()
+        stride, channels = pix.get_rowstride(), pix.get_n_channels()
+        return wallpaper_seed(tuple(raw[y*stride+x*channels:y*stride+x*channels+channels])
+                              for y in range(pix.get_height()) for x in range(pix.get_width()))
+    except (GLib.Error, OSError, ValueError):
+        return None
+
+
+def publish(directory, result):
+    directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+    contents = {
+        "gtk.css": gtk_css(result["active"]),
+        "shell.css": shell_css(result["active"]),
+        # Commit signal: publish the JSON last, after the derived styles.
+        "palette.json": json.dumps(result, indent=2, sort_keys=True)+"\n",
+    }
+    for name, value in contents.items():
+        dest = directory/name
+        try:
+            if dest.read_text() == value:
+                continue
+        except (OSError, UnicodeError):
+            pass
+        fd, tmp = tempfile.mkstemp(prefix=".palette-",dir=directory)
+        try:
+            with os.fdopen(fd,"w") as stream:
+                stream.write(value)
+            os.replace(tmp,dest)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+
+def defaults():
+    try:
+        return json.loads(TOKENS.read_text())["palette"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def run(watch):
+    import gi
+    gi.require_version("Gio","2.0")
+    from gi.repository import Gio, GLib
+    directory=state_dir()
+    directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with (directory/"watch.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        interface=Gio.Settings.new("org.gnome.desktop.interface")
+        background=Gio.Settings.new("org.gnome.desktop.background")
+        pending=0
+        def refresh():
+            nonlocal pending
+            pending=0
+            mode="dark" if interface.get_string("color-scheme")=="prefer-dark" else "light"
+            keys=("picture-uri-dark","picture-uri") if mode=="dark" else ("picture-uri",)
+            seed=None
+            for key in keys:
+                seed=sample_file(local_wallpaper(background.get_string(key)))
+                if seed:
+                    break
+            publish(directory,build_palette(seed,mode,defaults()))
+            return GLib.SOURCE_REMOVE
+        def changed(*_):
+            nonlocal pending
+            if pending:
+                GLib.source_remove(pending)
+            pending=GLib.timeout_add(350,refresh)
+        refresh()
+        if watch:
+            for key in ("picture-uri","picture-uri-dark"):
+                background.connect("changed::"+key,changed)
+            interface.connect("changed::color-scheme",changed)
+            GLib.MainLoop().run()
+
+
+def self_test():
+    import gi
+    gi.require_version("GdkPixbuf","2.0")
+    from gi.repository import GdkPixbuf
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"wallpaper.png"
+        pix=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,False,8,8,8)
+        pix.fill(0xAA55CCFF)
+        pix.savev(str(path),"png",[],[])
+        seed=sample_file(local_wallpaper(path.as_uri()))
+        assert seed and seed != "#9972C9"
+        result=build_palette(seed,"dark",defaults())
+        publish(Path(tmp)/"out",result)
+        assert json.loads((Path(tmp)/"out/palette.json").read_text())==result
+    print("ELVORA_DYNAMIC_PALETTE_RUNTIME_OK")
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    mode=parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--watch",action="store_true")
+    mode.add_argument("--once",action="store_true")
+    mode.add_argument("--self-test",action="store_true")
+    args=parser.parse_args()
+    if args.self_test:
+        self_test()
+    else:
+        run(args.watch)

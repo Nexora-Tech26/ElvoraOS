@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Material Palette
+Exec=/usr/local/libexec/elvora/material-expressive/elvora-palette --watch
+OnlyShowIn=GNOME;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

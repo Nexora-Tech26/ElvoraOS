@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=88
+part=89
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -21,7 +21,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 dconf-cli fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 dconf-cli fonts-inter zenity curl ca-certificates network-manager pipewire wireplumber python3-gi python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -63,6 +63,13 @@ sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/s
 sudo install -Dm644 "$work/expressive/tokens.json" "$root/usr/share/elvora/material-expressive/tokens.json"
 sudo install -Dm644 "$work/expressive/shell.css" "$root/usr/share/elvora/material-expressive/shell.css"
 sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/expressive/shell.css" >/dev/null
+# Part 89: local wallpaper palette service and scoped calendar bridge.
+sudo install -Dm644 image/ubuntu/material-expressive/palette.py "$root/usr/local/libexec/elvora/material-expressive/palette.py"
+sudo install -Dm755 image/ubuntu/material-expressive/elvora-palette "$root/usr/local/libexec/elvora/material-expressive/elvora-palette"
+sudo install -Dm644 image/ubuntu/material-expressive/elvora-palette.desktop "$root/etc/xdg/autostart/elvora-palette.desktop"
+sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/palette-bridge.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/palette-bridge.js"
+sudo chroot "$root" python3 /usr/local/libexec/elvora/material-expressive/elvora-palette --self-test | tee "$out/dynamic-palette-gate.txt"
+grep -Fx ELVORA_DYNAMIC_PALETTE_RUNTIME_OK "$out/dynamic-palette-gate.txt"
 sudo install -Dm755 image/ubuntu/material-expressive/installed-user-check "$root/usr/local/libexec/elvora/installed-user-check"
 printf '%s\n' "$part" | sudo tee "$root/usr/share/elvora/part" >/dev/null
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/taskbar-model.js"

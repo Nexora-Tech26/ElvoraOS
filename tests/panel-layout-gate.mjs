@@ -37,25 +37,35 @@ const Main = {
 const GLib = {PRIORITY_DEFAULT_IDLE: 0, SOURCE_REMOVE: false, idle_add(_, cb) {idleCallback = cb; return 2;}, source_remove() {idleCallback = null;}};
 const source = fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/extension.js', 'utf8')
     .replace(/^import .*;$/gm, '').replace('export default class', 'class');
-const Klass = vm.runInNewContext(source + '\nElvoraPanelLayout', {Main, GLib, Extension: class {}});
+const paletteTargets = [];
+let paletteStops = 0;
+class PaletteBridge {
+    start() {}
+    target(actor) { paletteTargets.push(actor); }
+    stop() { paletteStops++; }
+}
+const Klass = vm.runInNewContext(source + '\nElvoraPanelLayout', {Main, GLib, PaletteBridge, Extension: class {}});
 const ext = new Klass();
 ext.enable();
 assert.deepEqual(right.children, [clock, quick]);
 assert.equal(center.children.length, 0);
 assert(panel.classes.has('elvora-shell-panel'));
 assert(calendar.classes.has('elvora-calendar'));
+assert.equal(paletteTargets.at(-1),calendar);
 assert(overview.classes.has('elvora-shell-overview'));
 callback(); idleCallback();
 assert.deepEqual(right.children, [clock, quick]);
 Main.sessionMode.isLocked = true;
 callback(); idleCallback();
 assert.equal(calendar.classes.size, 0);
+assert.equal(paletteTargets.at(-1),null);
 assert.equal(overview.classes.size, 0);
 assert.deepEqual(center.children, [clock]);
 assert.deepEqual(right.children, [quick]);
 Main.sessionMode.isLocked = false;
 callback(); idleCallback();
 assert(calendar.classes.has('elvora-calendar'));
+assert.equal(paletteTargets.at(-1),calendar);
 ext.disable();
 assert.equal(panel.classes.size, 0);
 assert.equal(calendar.classes.size, 0);
@@ -63,6 +73,7 @@ assert.equal(overview.classes.size, 0);
 assert.deepEqual(center.children, [clock]);
 assert.deepEqual(right.children, [quick]);
 assert.equal(disconnected, true);
+assert.equal(paletteStops,1);
 Main.sessionMode.isLocked = true;
 const locked = new Klass();
 locked.enable();

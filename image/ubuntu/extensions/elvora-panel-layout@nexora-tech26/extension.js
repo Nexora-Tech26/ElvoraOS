@@ -1,4 +1,5 @@
 import GLib from 'gi://GLib';
+import {PaletteBridge} from './palette-bridge.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -8,6 +9,15 @@ export default class ElvoraPanelLayout extends Extension {
         this._origin = null;
         this._actor = null;
         this._styled = new Map();
+        this._palette = null;
+        try {
+            this._palette = new PaletteBridge();
+            this._palette.start();
+        } catch (error) {
+            this._palette?.stop();
+            this._palette = null;
+            console.warn('[Elvora Palette] ' + error.message);
+        }
         this._modeId = Main.sessionMode.connect('updated', () => this._queue());
         this._syncShellClasses();
         this._moveClock();
@@ -45,6 +55,7 @@ export default class ElvoraPanelLayout extends Extension {
             if (owned) actor.add_style_class_name(name);
             this._styled.set(name, {actor, owned});
         }
+        this._palette?.target(active ? this._styled.get('elvora-calendar')?.actor : null);
     }
 
     _moveClock() {
@@ -83,6 +94,8 @@ export default class ElvoraPanelLayout extends Extension {
     }
 
     disable() {
+        this._palette?.stop();
+        this._palette = null;
         if (this._idle)
             GLib.source_remove(this._idle);
         this._idle = 0;

@@ -39,6 +39,7 @@ Preserve existing functionality during migration.
 | 86 | Plymouth, animation and boot polish |
 | 87 | Automatic hardware detection and verified driver selection; integrate 84–86 |
 | 88 | Elvora Material Expressive Foundation |
+| 89 | Dynamic Semantic Color Engine — wallpaper palettes and scoped calendar accent |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -68,5 +69,5 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 88: **Part 89 — Dynamic Semantic Color Engine**, wallpaper seed,
-tonal palettes, contrast, light/dark mode and integration contract.
+Next after Part 89: **Part 90 — Elvora Motion runtime**, cancellable spring and
+shape transitions, reduced motion and frame pacing.
