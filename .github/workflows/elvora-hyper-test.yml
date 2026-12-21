@@ -1,0 +1,39 @@
+name: Elvora Hyper - CachyOS Caelestia test ISO
+on:
+  push:
+    branches: [elvora-hyper-test]
+    paths:
+      - 'hyper-test/**'
+      - '.github/workflows/elvora-hyper-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: elvora-hyper-test
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/elvora-hyper-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free runner space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          df -h
+      - name: Build CachyOS live image
+        run: |
+          mkdir -p hyper-output
+          docker run --rm --privileged \
+            -v "$PWD/hyper-test:/source:ro" \
+            -v "$PWD/hyper-output:/output" \
+            archlinux:base-devel bash /source/build.sh /output
+      - name: Upload single ISO and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: elvora-hyper-cachyos-caelestia-amd64
+          path: hyper-output/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
