@@ -97,3 +97,15 @@ the new guest rather than rebooting the host. Welcome identifies standard
 or encrypted installation and provides optional app installation guidance.
 The GTK installer stays non-destructive; actual physical-disk install is
 not enabled.
+
+## Part 85 — installed account acceptance gate
+
+Both disposable AMD64 VM paths now require an actual serial-console
+authentication with the randomly generated administrator password, rather
+than accepting root/identity markers alone. The authenticated shell must
+verify its username, UID, writable home, sudo group membership and first-run
+eligibility. For LUKS2, the generated recovery key is sent only to the unlock
+prompt before login. The test publishes only fixed status markers, never raw
+serial output or credentials (even on failure). The test VM uses a fresh
+image with snapshot writes, and the 500 MB ISO saving gate is retained.
+This does not validate GDM graphical login or physical disk installation.

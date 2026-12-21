@@ -38,7 +38,7 @@ else
     gate="$out/installer-engine-gate.txt"
     serial="$out/installed-boot-serial.log"
     qlog="$out/installed-boot-qemu.log"
-    serial_arg="file:$serial"
+    serial_arg="unix:$tmp/serial.sock,server=on,wait=on"
 fi
 grep -Fx ELVORA_INSTALL_IMAGE_OK "$gate"
 grep -Fx ELVORA_INSTALL_ACCOUNT_OK "$gate"
@@ -54,18 +54,16 @@ qemu-system-x86_64 -machine q35 -m 4096 -smp 2 -display none -serial "$serial_ar
     -drive "if=pflash,format=raw,file=$tmp/vars.fd" \
     -drive "if=virtio,format=raw,file=$tmp/installed.img,snapshot=on" -boot c > "$qlog" 2>&1 &
 pid=$!
+login_args=("$tmp/serial.sock" "$tmp/account.json" "$serial")
 if [[ $mode == encrypted ]]; then
-    python3 "$repo/tests/encrypted-boot-serial.py" "$tmp/serial.sock" "$tmp/recovery" "$serial"
-    echo ELVORA_INSTALLED_ENCRYPTED_VM_BOOT_OK | tee -a "$gate"
-    exit 0
+    login_args+=(--recovery "$tmp/recovery")
 fi
-for ((i=0;i<120;i++)); do
-    if grep -Fq ELVORA_INSTALLED_ROOT_OK "$out/installed-boot-serial.log" 2>/dev/null && grep -Fq ELVORA_INSTALLED_ACCOUNT_BOOT_OK "$out/installed-boot-serial.log" && grep -Fq ELVORA_INSTALLED_OOBE_READY "$out/installed-boot-serial.log"; then
-        echo ELVORA_INSTALLED_VM_BOOT_OK | tee -a "$out/installer-engine-gate.txt"
-        exit 0
-    fi
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 5
-done
-cat "$out/installed-boot-serial.log" "$out/installed-boot-qemu.log" 2>/dev/null || true
-exit 1
+python3 "$repo/tests/installed-login-serial.py" "${login_args[@]}"
+grep -Fx ELVORA_VM_LOGIN_OK "$serial"
+grep -Fx ELVORA_INSTALLED_ACCOUNT_BOOT_OK "$serial"
+grep -Fx ELVORA_INSTALLED_OOBE_READY "$serial"
+if [[ $mode == encrypted ]]; then
+    echo ELVORA_INSTALLED_ENCRYPTED_VM_BOOT_OK | tee -a "$gate"
+else
+    echo ELVORA_INSTALLED_VM_BOOT_OK | tee -a "$gate"
+fi
