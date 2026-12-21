@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expressive/frame.mjs';
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
+import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {parseColor} from '../image/ubuntu/material-expressive/motion.mjs';
 import {tokens} from '../image/ubuntu/material-expressive/foundation.mjs';
 
@@ -52,6 +53,11 @@ class Actor extends Signals {
 const root=new Actor(), windows=new Actor(), panel=new Actor();
 root.add_child(windows);root.add_child(panel);
 const layout=Object.assign(new Signals(),{uiGroup:root,primaryMonitor:{x:0,y:0,width:1920,height:1080,inFullscreen:false}});
+const tracked=new Map();
+layout.addChrome=(actor,params)=>{root.add_child(actor);tracked.set(actor,params);};
+layout.removeChrome=actor=>{
+    assert(tracked.delete(actor));root.children.splice(root.children.indexOf(actor),1);actor.parent=null;
+};
 const mode=Object.assign(new Signals(),{hasWindows:true,isLocked:false,isGreeter:false});
 const overview=Object.assign(new Signals(),{visible:false});
 const display=new Signals(),settings=new Signals(),watch=new Signals();
@@ -67,16 +73,20 @@ class ActorMotion {
 }
 const attachmentSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const AttachedPanel=vm.runInNewContext(attachmentSource+'\nAttachedPanel',{St:{DrawingArea:Actor},ActorMotion,parseColor,attachmentLayout,traceAttachment});
+const reservationSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
+const WorkAreaReservation=vm.runInNewContext(reservationSource+'\nWorkAreaReservation',{Clutter:{Actor},Main:{layoutManager:layout},workAreaPlan,console});
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,frameGeometry,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,frameGeometry,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
-assert.equal(root.children.length,3);
+assert.equal(root.children.length,7);
 assert.equal(root.children[1],frame._root);
 assert.equal(frame._root.visible,true);
 assert.equal(frame._root.reactive,false);
+assert.equal(tracked.size,4);
+assert([...tracked.values()].every(p=>p.affectsStruts===true&&p.trackFullscreen===false));
 assert.equal(frame._areas.length,4);
 assert(frame._areas.every(a=>a.reactive===false&&a.can_focus===false));
 const original=frame._root;
@@ -92,18 +102,34 @@ assert.equal(frame._attached._progress,0);
 frame._preview.emit('clicked');
 const previewArea=frame._attached._area;
 mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
+assert.equal(tracked.size,0);
 assert(previewArea.destroyed);assert.equal(frame._preview.checked,false);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
+assert.equal(tracked.size,4);
+const stableStruts=[...tracked.keys()];
 overview.visible=true;overview.emit('showing');assert.equal(original.visible,false);
 overview.visible=false;overview.emit('hidden');assert.equal(original.visible,true);
 layout.primaryMonitor.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(original.visible,false);
+assert.deepEqual([...tracked.keys()],stableStruts);
 layout.primaryMonitor.inFullscreen=false;display.emit('in-fullscreen-changed');assert.equal(original.visible,true);
 choice='default';settings.emit('changed::color-scheme');assert.equal(frame._color,tokens.palette.light.frame);
 assert(frame._areas.every(a=>a.repainted));
 layout.primaryMonitor={x:-1440,y:0,width:1440,height:900,inFullscreen:false};layout.emit('monitors-changed');
-assert(original.destroyed);assert.equal(frame._root.x,-1440);assert.equal(root.children.length,3);
+assert(original.destroyed);assert.equal(frame._root.x,-1440);assert.equal(root.children.length,7);
+assert(stableStruts.every(a=>a.destroyed));
 layout.primaryMonitor=null;layout.emit('monitors-changed');assert.equal(root.children.length,2);
-frame.stop();assert.equal(root.children.length,2);
+assert.equal(tracked.size,0);
+// Failure in the third native registration must remove the two registered
+// actors and the incomplete actor, then hide the frame (legacy fallback).
+layout.primaryMonitor={x:0,y:0,width:1920,height:1080,inFullscreen:false};
+const realAdd=layout.addChrome;
+let attempts=0;
+layout.addChrome=(actor,params)=>{if(++attempts===3)throw new Error('injected registration failure');realAdd(actor,params);};
+layout.emit('monitors-changed');
+assert.equal(frame._root,null);assert.equal(tracked.size,0);assert.equal(root.children.length,2);
+layout.addChrome=realAdd;layout.emit('monitors-changed');
+assert.equal(tracked.size,4);
+frame.stop();assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
 assert(watch.cancelled);
 console.log('ELVORA_FRAME_RENDERER_GATE_OK');

@@ -3,13 +3,14 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {WorkAreaReservation} from './work-area-reservation.js';
 import {AttachedPanel} from './attached-panel.js';
 import {ActorMotion} from './motion-driver.js';
 import {parseColor} from './motion.mjs';
 import {frameGeometry,traceFrame,frameColor} from './frame.mjs';
 
-// Primary-monitor visual preview. Work-area reservations and all-monitor
-// ownership are explicitly deferred to Parts 95 and 96.
+// Primary-monitor frame with native work-area reservations. Full
+// all-monitor ownership remains Part 96.
 export class FrameRenderer {
     constructor() {
         this._signals=[];
@@ -17,6 +18,7 @@ export class FrameRenderer {
         this._root=null;
         this._motion=null;
         this._attached=null;
+        this._reservation=null;
         this._preview=null;
         this._monitor=null;
         this._color=null;
@@ -83,7 +85,7 @@ export class FrameRenderer {
             this._root.set_position(monitor.x,monitor.y);
             this._root.set_size(geometry.width,geometry.height);
             // Directly above windows, below existing Shell chrome and dialogs.
-            // No strut registration: the legacy controls still own their input.
+            // Separate transparent actors register the native struts.
             group.insert_child_above(this._root,global.window_group);
             this._motion=new ActorMotion(this._root);
             this._color=this._target=this._readColor();
@@ -104,6 +106,7 @@ export class FrameRenderer {
                 this._areas.push(area);
             }
             this._attached=new AttachedPanel(this._root,geometry,this._color);
+            this._reservation=new WorkAreaReservation(monitor,geometry);
             // A real native toggle demonstrates the contour before any system
             // control is migrated. Only this small button receives input.
             if(geometry.inner.x>=32){
@@ -142,14 +145,27 @@ export class FrameRenderer {
     _syncVisibility() {
         if(!this._root)return;
         const mode=Main.sessionMode;
-        this._root.visible=Boolean(mode.hasWindows&&!mode.isLocked&&!mode.isGreeter&&
-            !this._overview&&!Main.overview.visible&&!this._monitor?.inFullscreen);
+        const sessionActive=Boolean(mode.hasWindows&&!mode.isLocked&&!mode.isGreeter);
+        try{
+            // Preserve work area through fullscreen and overview; Mutter's
+            // fullscreen windows ignore it. Avoid resizing background windows
+            // each time the visible frame disappears.
+            this._reservation.sync(sessionActive);
+        }catch(error){
+            this._releaseRoot();
+            console.warn('[Elvora Frame] Reservation fallback: '+error.message);
+            return;
+        }
+        this._root.visible=Boolean(sessionActive&&!this._overview&&
+            !Main.overview.visible&&!this._monitor?.inFullscreen);
         if(!this._root.visible){
             this._attached?.reset();
             if(this._preview)this._preview.checked=false;
         }
     }
     _releaseRoot() {
+        this._reservation?.destroy();
+        this._reservation=null;
         this._attached?.destroy();
         this._attached=null;
         this._preview=null;
