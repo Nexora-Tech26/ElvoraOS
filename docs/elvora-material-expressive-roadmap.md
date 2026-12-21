@@ -24,7 +24,7 @@ that any future part is already implemented.
 | 103 | Notifications, history, Do Not Disturb, quick actions |
 | 104 | Mid-right compact Media & Display button and volume/brightness panel |
 | 105 | Mid-right Power button, battery/profile controls and session actions |
-| 106 | Bottom-center Elvora Start launcher, attached reveal, single Super-key toggle, preserve Super combinations and outside-click close |
+| 106 | Bottom-center Elvora Start launcher, attached reveal, single Super-key toggle, preserve Super combinations and outside-click close; integrated app, Settings panel and local file/folder search |
 | 107 | Top-left Elvora System Menu replacing Kiwi, system shortcuts |
 | 108 | Global Menu integration with compatible applications and graceful fallback |
 | 109 | Top-center hover Dynamic Notch: clipboard, clock, timers, media, activity slots |
@@ -82,6 +82,17 @@ that any future part is already implemented.
   GNOME app-grid launcher from the normal frame session once the vertical
   taskbar, Start, workspace navigation and other replacement controls are
   functional. Retain the native shell as a recovery path, not a duplicate UI.
+- Part 106: Elvora Start includes a focused search field when opened with Super,
+  with grouped Apps, Settings, and Files results. Settings results launch the
+  actual matching GNOME Settings panel (e.g. Wi-Fi, Bluetooth, Display,
+  Sound, Power), not a generic settings window. Search local files and folders
+  via the existing GNOME Files/SearchProvider or local search index with
+  permission-respecting results, no external search or new full-disk index.
+  Use async cancellable queries, keyboard navigation, direct activation,
+  empty/loading/error states, bounded result counts and a native fallback
+  if a provider is unavailable. Close Start upon result activation, outside
+  click, Escape, or Super. Test all three result types, provider errors,
+  stale queries, privacy, and keyboard navigation before claiming parity.
 - Part 88's foundation module is the source for geometry, regions, semantic
   palette and motion. Generated JSON and scoped Shell CSS are installed in the
   ISO. Fixed seed palettes are provisional; dynamic wallpaper extraction is
