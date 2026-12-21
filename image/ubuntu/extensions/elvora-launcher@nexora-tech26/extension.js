@@ -10,8 +10,9 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
+import {WindowPreviews} from './window-previews.js';
 import {frameLane,subscribeFrameLanes} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
-import {verticalGeometry,verticalBounds,geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {verticalGeometry,verticalBounds,geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, favoriteStep, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -20,6 +21,8 @@ export default class ElvoraTaskbar extends Extension {
         this._lane=null;
         this._laneUnsubscribe=subscribeFrameLanes(()=>{this._pendingRebuild=true;this._queueRefresh();});
         this._menus = [];
+        this._previews = new WindowPreviews(this);
+        this._focusAfterRefresh=null;
         this._blurLayers = [];
         this._holdUntil = 0;
         this._overviewShowing = Main.overview.visible;
@@ -78,7 +81,7 @@ export default class ElvoraTaskbar extends Extension {
             console.warn('[Elvora Taskbar] Keyboard shortcut unavailable: ' + error.message);
         }
         this._connect(Main.layoutManager, 'monitors-changed', () => this._rebuild());
-        this._connect(Main.overview, 'showing', () => { this._overviewShowing = true; this._syncVisibility(); });
+        this._connect(Main.overview, 'showing', () => { this._previews.close(); this._overviewShowing = true; this._syncVisibility(); });
         this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
         this._connect(this._appSystem, 'app-state-changed', () => this._queueRefresh());
         this._connect(this._favorites, 'changed', () => this._queueRefresh());
@@ -172,6 +175,15 @@ export default class ElvoraTaskbar extends Extension {
         const buttons = this._focusButtons();
         if (!buttons.length) return Clutter.EVENT_PROPAGATE;
         const current = buttons.indexOf(global.stage.get_key_focus());
+        const modifiers=event.get_state();
+        const previous=this._vertical?Clutter.KEY_Up:Clutter.KEY_Left;
+        const following=this._vertical?Clutter.KEY_Down:Clutter.KEY_Right;
+        if(modifiers&Clutter.ModifierType.CONTROL_MASK){
+            if(key!==previous&&key!==following)return Clutter.EVENT_PROPAGATE;
+            const id=buttons[current]?._elvoraAppId;
+            if(id)this._stepFavorite(id,key===previous?-1:1,true);
+            return Clutter.EVENT_STOP;
+        }
         if (key === Clutter.KEY_Escape) {
             global.stage.set_key_focus(null);
             this._holdUntil = 0;
@@ -189,6 +201,19 @@ export default class ElvoraTaskbar extends Extension {
         } else return Clutter.EVENT_PROPAGATE;
         buttons[next].grab_key_focus();
         return Clutter.EVENT_STOP;
+    }
+
+    _stepFavorite(id,direction,restoreFocus=false){
+        if(this._dragging||!global.settings.is_writable('favorite-apps'))return false;
+        const before=global.settings.get_strv('favorite-apps');
+        const shown=[...(this._appButtons?.keys()??[])];
+        const next=favoriteStep(before,shown,id,direction);
+        if(next.every((item,i)=>item===before[i]))return false;
+        this._previews?.close();
+        if(restoreFocus)this._focusAfterRefresh=id;
+        const ok=global.settings.set_strv('favorite-apps',next);
+        if(!ok)this._focusAfterRefresh=null;
+        return ok;
     }
 
     _connect(object, signal, callback) {
@@ -323,6 +348,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _rebuild() {
         if (this._dragging) { this._pendingRebuild = true; return; }
+        this._previews?.close();
         try {
             this._rebuildLayout();
             this._layoutHealthy = Boolean(this._bounds);
@@ -446,6 +472,7 @@ export default class ElvoraTaskbar extends Extension {
         menu.addMenuItem(new PopupMenu.PopupMenuItem('Loading…', {reactive: false, can_focus: false}));
         menu.connect('open-state-changed', (_menu, open) => {
             if (open) {
+                this._previews?.close();
                 populate(menu);
                 // Animate only our menu content, leaving native popup positioning intact.
                 const content = menu.box;
@@ -510,6 +537,7 @@ export default class ElvoraTaskbar extends Extension {
         for (const island of [this._left, this._apps, this._right])
             for (const button of island.get_children()) this._updateIconMotion(button);
         if (!this._motionEnabled()) {
+            this._previews?.close();
             for (const {menu} of this._menus ?? []) {
                 menu.box.remove_all_transitions();
                 menu.box.set_scale(1, 1);
@@ -521,6 +549,7 @@ export default class ElvoraTaskbar extends Extension {
 
     _setVisible(show, immediate = false) {
         if (!this._root) return;
+        if(!show)this._previews?.close();
         const root = this._root;
         if (this._targetVisible === show && (!immediate ||
             (root.visible === show && root.opacity === 255 && root.translation_y === 0))) return;
@@ -604,6 +633,7 @@ export default class ElvoraTaskbar extends Extension {
         const draggable = DND.makeDraggable(button);
         draggable.connect('drag-begin', () => {
             if (this._disabling) return;
+            this._previews?.close();
             this._dragging = true;
             button.fake_release();
             this._updateIconMotion(button);
@@ -615,6 +645,7 @@ export default class ElvoraTaskbar extends Extension {
             }};
             DND.addDragMonitor(this._dragMonitor);
         });
+        draggable.connect('drag-cancelled', () => this._clearDropMarker());
         draggable.connect('drag-end', () => {
             button._elvoraSuppressClickUntil = GLib.get_monotonic_time() / 1000 + 100;
             this._endDrag();
@@ -658,14 +689,23 @@ export default class ElvoraTaskbar extends Extension {
         const button = this._button(app.get_name(), content, (_button, mouseButton) => {
             if (this._dragging || (button._elvoraSuppressClickUntil ?? 0) > GLib.get_monotonic_time() / 1000) return;
             if (mouseButton === 3) openMenu();
-            else if (mouseButton === 2) this._newWindow(app);
-            else this._activate(app);
+            else if (mouseButton === 2) {this._previews.close();this._newWindow(app);}
+            else {
+                const grouped=app.get_windows().filter(w=>!w.is_skip_taskbar()).length>1;
+                if(!grouped||!this._previews.open(button,app,true)){this._previews.close();this._activate(app);}
+            }
         }, zoomActor);
+        button._elvoraAppId=app.get_id();
+        button.connect('notify::hover',()=>this._previews?.hover(button,app));
+        button.connect('destroy',()=>{
+            if(this._previews?.anchor===button||this._previews?._pending===button)this._previews.close();
+        });
         button.set_button_mask(St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE);
         const record = this._createMenu(button, 'app', menu => this._populateAppMenu(menu, app));
         const openMenu = () => record.menu.toggle();
         button.connect('key-press-event', (_button, event) => {
             const key = event.get_key_symbol();
+            if(key===Clutter.KEY_F6&&this._previews.open(button,app,true))return Clutter.EVENT_STOP;
             if (key === Clutter.KEY_Menu ||
                 (key === Clutter.KEY_F10 && (event.get_state() & Clutter.ModifierType.SHIFT_MASK))) {
                 openMenu();
@@ -753,9 +793,9 @@ export default class ElvoraTaskbar extends Extension {
                     global.settings.set_strv('favorite-apps', reorderFavorites(order, id, target, after));
                 };
                 if (index > 0)
-                    menu.addAction('Move left', () => move(shown[index - 1], false), 'go-previous-symbolic');
+                    menu.addAction(this._vertical?'Move up':'Move left', () => move(shown[index - 1], false), this._vertical?'go-up-symbolic':'go-previous-symbolic');
                 if (index >= 0 && index < shown.length - 1)
-                    menu.addAction('Move right', () => move(shown[index + 1], true), 'go-next-symbolic');
+                    menu.addAction(this._vertical?'Move down':'Move right', () => move(shown[index + 1], true), this._vertical?'go-down-symbolic':'go-next-symbolic');
             }
         }
         if (!this._shown.launcher)
@@ -838,6 +878,7 @@ export default class ElvoraTaskbar extends Extension {
         const blocked = !valid || Main.sessionMode.isLocked ||
             Main.sessionMode.isGreeter || (!overview && global.display.get_monitor_in_fullscreen(monitor.index));
         if (blocked) {
+            this._previews?.close();
             for (const {menu} of this._menus) if (menu.isOpen) menu.close(false);
             this._setVisible(false, true);
             this._holdUntil = 0;
@@ -852,7 +893,7 @@ export default class ElvoraTaskbar extends Extension {
         const rect = this._bounds;
         const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
         const edge = inside && y >= rect.y + rect.height - 4;
-        const menuOpen = this._menus.some(({menu}) => menu.isOpen);
+        const menuOpen = Boolean(this._previews?.actor)||this._menus.some(({menu}) => menu.isOpen);
         const focus = global.stage.get_key_focus();
         const keyboardFocus = focus !== null && this._root.contains(focus);
         const now = GLib.get_monotonic_time() / 1000;
@@ -896,6 +937,10 @@ export default class ElvoraTaskbar extends Extension {
         const key = JSON.stringify([selection, favorites.map(app => app.get_id()), global.settings.is_writable('favorite-apps')]);
         if (this._appKey !== key) {
             this._appKey = key;
+            this._previews?.close();
+            const oldFocus=global.stage.get_key_focus();
+            const restore=this._focusAfterRefresh??oldFocus?._elvoraAppId;
+            this._focusAfterRefresh=null;
             this._destroyMenus('app');
             this._apps.destroy_all_children();
             this._appButtons = new Map();
@@ -917,6 +962,7 @@ export default class ElvoraTaskbar extends Extension {
             if (this._shown.apps && (selection.overflow || selection.ids.length === 0))
                 this._apps.add_child(this._symbolic('Window overview', 'view-more-symbolic',
                     () => Main.overview.show()));
+            if(restore)this._appButtons.get(restore)?.grab_key_focus();
         }
         for (const [id, button] of this._appButtons) {
             for (const [cls, enabled] of [['running', runningIds.has(id)], ['focused', id === focused]]) {
@@ -943,6 +989,7 @@ export default class ElvoraTaskbar extends Extension {
 
     disable() {
         this._disabling = true;
+        this._previews?.close();
         this._laneUnsubscribe?.();this._laneUnsubscribe=null;
         if (this._focusBinding) { Main.wm.removeKeybinding('focus-taskbar'); this._focusBinding = false; }
         this._endDrag();
@@ -964,7 +1011,7 @@ export default class ElvoraTaskbar extends Extension {
         this._root = this._left = this._apps = this._right = null;
         this._appSystem = this._favorites = this._tracker = this._interface = null;
         this._geometry = this._appKey = this._appButtons = this._bounds = this._monitor = this._shown = null;
-        this._preferences = this._menuManager = null;
+        this._preferences = this._menuManager = this._previews = null;
         this._blurLayers = [];
         this._chromeAdded = false;
     }

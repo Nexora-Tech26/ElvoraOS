@@ -23,6 +23,7 @@ for item in manifest["extensions"]:
     assert (item["uuid"] in enabled) == item["enabled_by_default"]
 taskbar_dir = Path("/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26")
 assert (taskbar_dir / "taskbar-model.js").is_file()
+assert (taskbar_dir / "window-previews.js").is_file()
 assert (taskbar_dir / "prefs.js").is_file()
 taskbar_source = Gio.SettingsSchemaSource.new_from_directory(str(taskbar_dir / "schemas"), Gio.SettingsSchemaSource.get_default(), True)
 taskbar_schema = taskbar_source.lookup("org.gnome.shell.extensions.elvora-taskbar", False)

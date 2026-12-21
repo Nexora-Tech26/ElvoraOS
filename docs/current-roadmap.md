@@ -53,6 +53,7 @@ Preserve existing functionality during migration.
 | 98 | Vertical frame taskbar reusing native favorites, running apps, grouped windows and actions; legacy fallback |
 | 99 | Primary-monitor workspace rail, native workspace activation, animated indicator and reserved lane |
 | 100 | Bottom-left frame clock and attached calendar with GNOME calendar-server events; native clock fallback |
+| 101 | Hover and grouped-window previews, keyboard focus navigation, favorite reordering and drag isolation |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -82,7 +83,7 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 100: **Part 101 — Taskbar previews, keyboard navigation and drag/reorder integration.**
+Next after Part 101: **Part 102 — Lower-left Control Center trigger and attached bottom-right panel.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

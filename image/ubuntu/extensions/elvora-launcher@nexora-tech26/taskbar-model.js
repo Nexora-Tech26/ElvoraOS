@@ -216,3 +216,26 @@ export function verticalBounds(lane,layout,height){
     return {x:Math.round(lane.x+(lane.left-layout.width)/2),
         y:Math.round(lane.y+lane.top+Math.max(layout.topMargin,Math.min(lane.innerHeight-layout.bottomMargin-h,(lane.innerHeight-h)/2))),width:layout.width,height:h};
 }
+
+// Part 101: fit window previews in logical monitor coordinates, including
+// negative monitor origins. A too-small desktop keeps the native app menu.
+export function previewGeometry(monitor, anchor, vertical, count) {
+    if (!monitor || !anchor || count < 1) return null;
+    const margin=12, gap=8, width=Math.min(340, monitor.width-2*margin);
+    const limit=Math.min(4, count, Math.floor((monitor.height-2*margin-78)/82));
+    if(width<220 || limit<1)return null;
+    const height=78+limit*82;
+    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+    const x=vertical?anchor.x+anchor.width+gap:anchor.x+(anchor.width-width)/2;
+    const y=vertical?anchor.y+(anchor.height-height)/2:anchor.y-height-gap;
+    return {x:Math.round(clamp(x,monitor.x+margin,monitor.x+monitor.width-margin-width)),
+        y:Math.round(clamp(y,monitor.y+margin,monitor.y+monitor.height-margin-height)),
+        width,height,limit};
+}
+export function favoriteStep(ids, shown, id, direction) {
+    if(!ids.includes(id)||![-1,1].includes(direction))return [...ids];
+    const visible=shown.filter(item=>ids.includes(item));
+    const index=visible.indexOf(id);
+    const target=index<0?null:visible[index+direction];
+    return target?reorderFavorites(ids,id,target,direction>0):[...ids];
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=100
+part=101
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -109,6 +109,7 @@ grep -Fx ELVORA_DYNAMIC_PALETTE_RUNTIME_OK "$out/dynamic-palette-gate.txt"
 sudo install -Dm755 image/ubuntu/material-expressive/installed-user-check "$root/usr/local/libexec/elvora/installed-user-check"
 printf '%s\n' "$part" | sudo tee "$root/usr/share/elvora/part" >/dev/null
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/taskbar-model.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/window-previews.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/window-previews.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/prefs.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
