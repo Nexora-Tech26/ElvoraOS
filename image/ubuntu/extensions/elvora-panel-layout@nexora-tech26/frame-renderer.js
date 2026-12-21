@@ -14,8 +14,12 @@ import {monitorLayout} from './monitor-layout.mjs';
 // state. St.DrawingArea handles the actual resource scale (including fractional
 // density); all coordinates below remain Mutter logical stage pixels.
 class MonitorFrame {
-    constructor(entry,color) {
+    constructor(entry,color,onFailure) {
         this._root=null;
+        this._onFailure=onFailure;
+        this._paintIdle=0;
+        this._dirty=false;
+        this._previewInk=null;
         this._areas=[];
         this._motion=null;
         this._attached=null;
@@ -39,18 +43,21 @@ class MonitorFrame {
                 area.set_position(slice.x,slice.y);
                 area.set_size(slice.width,slice.height);
                 area.connect('repaint',()=>{
-                    const cr=area.get_context();
                     try{
-                        cr.translate(-slice.x,-slice.y);
-                        traceFrame(cr,g);
-                        cr.setSourceRGBA(...parseColor(this._color),1);
-                        cr.fill();
-                    }finally{cr.$dispose();}
+                        const cr=area.get_context();
+                        try{
+                            cr.translate(-slice.x,-slice.y);
+                            traceFrame(cr,g);
+                            cr.setSourceRGBA(...parseColor(this._color),1);
+                            cr.fill();
+                        }finally{cr.$dispose();}
+                    }catch(error){this._paintFailure(error);}
                 });
-                this._root.add_child(area);
+                try{this._root.add_child(area);}
+                catch(error){area.destroy();throw error;}
                 this._areas.push(area);
             }
-            this._attached=new AttachedPanel(this._root,g,color);
+            this._attached=new AttachedPanel(this._root,g,color,error=>this._paintFailure(error));
             this._reservation=new WorkAreaReservation(m,g);
             this.updateMonitor(entry);
         }catch(error){this.destroy();throw error;}
@@ -64,6 +71,7 @@ class MonitorFrame {
             this._attached.reset();
             this._preview.destroy();
             this._preview=null;
+            this._previewInk=null;
         }else if(wantPreview&&!this._preview){
             const g=this._geometry,size=Math.min(36,g.inner.x-8);
             this._preview=new St.Button({label:'⋯',accessible_name:'Preview attached panel',
@@ -88,34 +96,58 @@ class MonitorFrame {
     setColor(to){
         if(to===this._target)return;
         this._target=to;
-        this._motion.color(this._color,to,value=>{
-            this._color=value;
+        if(!this._root.visible){
+            this._motion.cancel();
+            this._applyColor(to);
+        }else this._motion.color(this._color,to,value=>this._applyColor(value));
+    }
+    _applyColor(value){
+        if(value===this._color)return;
+        this._color=value;
+        this._attached.setColor(value);
+        if(this._root.visible){
             for(const area of this._areas)area.queue_repaint();
-            this._attached.setColor(value);
             this._stylePreview();
+        }else this._dirty=true;
+    }
+    _paintFailure(error){
+        // Never destroy a Cairo/Clutter actor from its own repaint callback.
+        if(this._paintIdle||!this._root)return;
+        this._paintIdle=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{
+            this._paintIdle=0;
+            this._onFailure(this,error);
+            return GLib.SOURCE_REMOVE;
         });
     }
     _stylePreview(){
         if(!this._preview)return;
         const rgb=parseColor(this._color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
-        this._preview.set_style('color: '+(luminance>.179?'#101010':'#FFFFFF')+';');
+        const ink=luminance>.179?'#101010':'#FFFFFF';
+        if(ink!==this._previewInk){this._previewInk=ink;this._preview.set_style('color: '+ink+';');}
     }
     sync(sessionActive,overview){
         this._reservation.sync(sessionActive);
         this._root.visible=Boolean(sessionActive&&!overview&&!this._monitor.inFullscreen);
         if(!this._root.visible){
+            this._motion.finish();
             this._attached.reset();
             if(this._preview)this._preview.checked=false;
+        }else if(this._dirty){
+            this._dirty=false;
+            for(const area of this._areas)area.queue_repaint();
+            this._stylePreview();
         }
     }
     destroy(){
-        this._reservation?.destroy();this._reservation=null;
-        this._attached?.destroy();this._attached=null;
-        this._motion?.dispose();this._motion=null;
-        // Preview might have been constructed but not parented on failure.
-        this._preview?.destroy();this._preview=null;
-        this._root?.destroy();this._root=null;
+        if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
+        // One cleanup fault must not strand the other chrome/strut actors.
+        for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],
+            ['_motion','dispose'],['_preview','destroy'],['_root','destroy']]){
+            const value=this[field];this[field]=null;
+            try{value?.[method]();}
+            catch(error){console.warn('[Elvora Frame] Cleanup '+field+': '+error.message);}
+        }
         this._areas=[];
     }
 }
@@ -125,11 +157,14 @@ export class FrameRenderer {
         this._signals=[];
         this._frames=new Map();
         this._overview=false;
+        this._started=false;
         this._settings=Gio.Settings.new('org.gnome.desktop.interface');
         this._dir=GLib.build_filenamev([GLib.get_user_state_dir(),'elvora','material-expressive']);
     }
     _connect(obj,signal,callback){this._signals.push([obj,obj.connect(signal,callback)]);}
     start(){
+        if(this._started)return;
+        this._started=true;
         this._connect(Main.layoutManager,'monitors-changed',()=>this._rebuild());
         this._connect(global.display,'in-fullscreen-changed',()=>this._syncVisibility());
         this._connect(Main.sessionMode,'updated',()=>this._syncVisibility());
@@ -182,7 +217,9 @@ export class FrameRenderer {
             try{
                 const existing=this._frames.get(entry.key);
                 if(existing)existing.updateMonitor(entry);
-                else this._frames.set(entry.key,new MonitorFrame(entry,color));
+                else this._frames.set(entry.key,new MonitorFrame(entry,color,(failed,error)=>{
+                    if(this._frames.get(entry.key)===failed)this._drop(entry.key,error);
+                }));
             }catch(error){this._drop(entry.key,error);}
         }
         this._syncVisibility();
@@ -197,7 +234,10 @@ export class FrameRenderer {
         }
     }
     stop(){
-        for(const [object,id] of this._signals.splice(0))object.disconnect(id);
+        this._started=false;
+        for(const [object,id] of this._signals.splice(0)){
+            try{object.disconnect(id);}catch(error){console.warn('[Elvora Frame] Signal cleanup: '+error.message);}
+        }
         this._watch?.cancel();this._watch=null;
         for(const key of this._frames.keys())this._drop(key);
     }

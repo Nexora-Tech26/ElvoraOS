@@ -57,13 +57,14 @@ class Area{
     set_size(width,height){this.width=width;this.height=height;}
     connect(_signal,callback){this.repaint=callback;}
     show(){this.visible=true;}
+    hide(){this.visible=false;}
     queue_repaint(){this.redraw=true;}
     destroy(){this.destroyed=true;}
 }
 class Motion{
     constructor(actor){this.actor=actor;this.active=false;}
-    animate(from,to,apply){this.from=from;this.to=to;this.apply=apply;this.active=true;}
-    retarget(to,apply){if(!this.active)return false;this.to=to;this.apply=apply;this.reversed=true;return true;}
+    animate(from,to,apply,_role,complete){this.from=from;this.to=to;this.apply=apply;this.complete=complete;this.active=true;}
+    retarget(to,apply,_role,complete){if(!this.active)return false;this.to=to;this.apply=apply;this.complete=complete;this.reversed=true;return true;}
     dispose(){this.disposed=true;this.active=false;}
 }
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
@@ -76,7 +77,7 @@ const a=panel._area,m=panel._motion;
 m.apply(.53);assert.equal(panel._progress,.53);
 panel.close();assert(m.reversed);assert.equal(m.to,0);
 m.apply(.31);panel.show({edge:'left'});assert.equal(panel._area,a);assert.equal(m.to,1);
-m.apply(1);panel.setColor('#E8DFF0');assert(a.redraw);
+m.apply(1);panel.close();m.apply(0);m.complete();assert.equal(a.visible,false);panel.show({edge:'left'});assert.equal(a.visible,true);m.apply(1);panel.setColor('#E8DFF0');assert(a.redraw);
 panel.show({edge:'right'});assert(a.destroyed&&m.disposed);
 const second=panel._area,secondMotion=panel._motion;panel.destroy();
 assert(second.destroyed&&secondMotion.disposed);assert.equal(panel._root,null);

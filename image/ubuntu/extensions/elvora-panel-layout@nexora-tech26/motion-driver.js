@@ -13,6 +13,7 @@ export class ActorMotion {
         this._generation=0;
         this._track=null;
         this._apply=null;
+        this._complete=null;
         this._lastStamp=0;
         this._settings=Gio.Settings.new('org.gnome.desktop.interface');
         this._signal=this._settings.connect('changed::enable-animations',()=>{
@@ -33,10 +34,11 @@ export class ActorMotion {
     }
     // A caller provides the current rendered value; old callbacks cannot apply
     // after a replacement, destruction, cancellation or reduced-motion change.
-    animate(from,to,apply,role='panel') {
+    animate(from,to,apply,role='panel',complete=null) {
         if (!this._actor) return;
         this._stop();
         this._apply=apply;
+        this._complete=complete;
         const reduced=!this._settings.get_boolean('enable-animations');
         this._track=new MotionTrack(from,{role,bounded:true,reduced});
         this._lastStamp=this._now();
@@ -44,11 +46,12 @@ export class ActorMotion {
         this._begin();
     }
     // Same-property reversal keeps the last displayed position and velocity.
-    retarget(to,apply,role=this._track?.role??'panel') {
+    retarget(to,apply,role=this._track?.role??'panel',complete=null) {
         if (!this._track||!this._actor) return false;
         this._stop();
         const track=this._track;
         this._apply=apply;
+        this._complete=complete;
         track.reduced=!this._settings.get_boolean('enable-animations');
         track.retarget(to,this._lastStamp,role);
         this._begin();
@@ -83,14 +86,14 @@ export class ActorMotion {
     cancel() {
         this._stop();
         if (this._track) this._track.cancel(this._lastStamp);
-        this._track=this._apply=null;
+        this._track=this._apply=this._complete=null;
     }
     finish() {
         this._stop();
-        const track=this._track, apply=this._apply;
-        this._track=this._apply=null;
+        const track=this._track, apply=this._apply, complete=this._complete;
+        this._track=this._apply=this._complete=null;
         if (track&&apply) {
-            try { apply(track.finish()); } catch (_) { /* destroyed actor */ }
+            try { apply(track.finish()); complete?.(); } catch (_) { /* destroyed actor */ }
         }
     }
     dispose() {

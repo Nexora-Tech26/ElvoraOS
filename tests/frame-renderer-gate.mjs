@@ -66,11 +66,14 @@ const display=new Signals(),settings=new Signals(),watch=new Signals();
 let choice='prefer-dark';settings.get_string=()=>choice;
 watch.cancel=()=>watch.cancelled=true;
 const Gio={Settings:{new:()=>settings},File:{new_for_path:()=>({monitor_directory:()=>watch})},FileMonitorFlags:{WATCH_MOVES:1}};
-const GLib={get_user_state_dir:()=>'/state',build_filenamev:p=>p.join('/'),mkdir_with_parents:()=>0,file_get_contents:()=>[false,[]]};
+const idle=new Map();let idleId=1;
+const GLib={PRIORITY_DEFAULT_IDLE:0,SOURCE_REMOVE:false,idle_add(_p,fn){const id=idleId++;idle.set(id,fn);return id;},source_remove(id){idle.delete(id);},get_user_state_dir:()=>'/state',build_filenamev:p=>p.join('/'),mkdir_with_parents:()=>0,file_get_contents:()=>[false,[]]};
 class ActorMotion {
     color(_from,to,apply){apply(to);}
     animate(_from,to,apply){apply(to);}
     retarget(){return false;}
+    finish(){}
+    cancel(){}
     dispose(){this.disposed=true;}
 }
 const attachmentSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
@@ -164,7 +167,13 @@ layout.monitors=[];layout.primaryMonitor=null;layout.emit('monitors-changed');
 assert.equal(frame._frames.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 layout.monitors=[firstMonitor];layout.primaryMonitor=firstMonitor;layout.emit('monitors-changed');
 assert.equal(tracked.size,4);
-frame.stop();assert.equal(root.children.length,2);assert.equal(tracked.size,0);
+// Repaint failure is deferred until outside the render callback.
+const bad=primary();bad._areas[0].emit('repaint');
+assert.equal(frame._frames.size,1);assert.equal(idle.size,1);
+for(const [id,fn] of [...idle]){idle.delete(id);fn();}
+assert.equal(frame._frames.size,0);assert.equal(tracked.size,0);
+layout.emit('monitors-changed');assert.equal(tracked.size,4);
+frame.stop();assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
 assert(watch.cancelled);
 console.log('ELVORA_FRAME_RENDERER_GATE_OK');

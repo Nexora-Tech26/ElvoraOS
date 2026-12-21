@@ -6,8 +6,9 @@ import {attachmentLayout,traceAttachment} from './attachment.mjs';
 // One reusable panel surface; no input is captured by the painted contour.
 // Future Start/calendar/control-center providers own their content and actions.
 export class AttachedPanel {
-    constructor(root,frame,color) {
+    constructor(root,frame,color,onFailure=()=>{}) {
         this._root=root;
+        this._onFailure=onFailure;
         this._frame=frame;
         this._color=color;
         this._area=null;
@@ -19,7 +20,7 @@ export class AttachedPanel {
     get open(){return this._target===1;}
     setColor(color){
         this._color=color;
-        this._area?.queue_repaint();
+        if(this._area&&(this._target!==0||this._progress>0))this._area?.queue_repaint();
     }
     show(spec) {
         const layout=attachmentLayout(this._frame,spec);
@@ -33,14 +34,16 @@ export class AttachedPanel {
             this._area.set_position(b.x,b.y);
             this._area.set_size(b.width,b.height);
             this._area.connect('repaint',()=>{
-                const cr=this._area.get_context();
                 try{
-                    cr.translate(-b.x,-b.y);
-                    if(traceAttachment(cr,layout,this._progress)){
-                        cr.setSourceRGBA(...parseColor(this._color),1);
-                        cr.fill();
-                    }
-                }finally{cr.$dispose();}
+                    const cr=this._area.get_context();
+                    try{
+                        cr.translate(-b.x,-b.y);
+                        if(traceAttachment(cr,layout,this._progress)){
+                            cr.setSourceRGBA(...parseColor(this._color),1);
+                            cr.fill();
+                        }
+                    }finally{cr.$dispose();}
+                }catch(error){this._onFailure(error);}
             });
             this._root.add_child(this._area);
             this._motion=new ActorMotion(this._area);
@@ -55,12 +58,13 @@ export class AttachedPanel {
         const apply=value=>{
             this._progress=value;
             this._area?.queue_repaint();
-            // Keep the transparent surface mapped after closing so reversal
-            // can reuse it without allocating or flashing a new texture.
+        };
+        const complete=()=>{
+            if(this._target===0&&this._progress===0)this._area?.hide();
         };
         if(target===1)this._area.show();
-        if(!this._motion.retarget(target,apply,'panel'))
-            this._motion.animate(this._progress,target,apply,'panel');
+        if(!this._motion.retarget(target,apply,'panel',complete))
+            this._motion.animate(this._progress,target,apply,'panel',complete);
     }
     reset(){
         this._motion?.dispose();

@@ -38,7 +38,13 @@ settings.enabled=true;actor.mapped=false;d.animate(0,1,v=>result=v);assert.equal
 actor.mapped=true;let rgb;d.color('#000000','#FFFFFF',v=>rgb=v);
 const color=timelines.at(-1);color.emit('new-frame',150);assert.match(rgb,/^#[0-9A-F]{6}$/);
 color.emit('completed');assert.equal(rgb,'#FFFFFF');
-d.animate(0,1,v=>result=v);actor.emit('destroy');
+let completed=0;
+d.animate(0,1,v=>result=v,'panel',()=>completed++);
+d.retarget(0,v=>result=v,'panel',()=>completed+=10);
+assert.equal(completed,10);
+d.animate(0,1,v=>result=v,'panel',()=>completed++);
+actor.emit('destroy');
+assert.equal(completed,10);
 assert.equal(timelines.at(-1).handlers.size,0);assert.equal(settings.handlers.size,0);assert.equal(actor.handlers.size,0);
 assert.equal(d.retarget(0,()=>{}),false);
 console.log('ELVORA_MOTION_DRIVER_GATE_OK');
