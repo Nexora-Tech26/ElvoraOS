@@ -100,3 +100,16 @@
 .elvora-control-tile:insensitive { opacity: 0.6; }
 .elvora-control-action { border-radius: 15px; padding: 8px; background-color: rgba(145,145,145,0.14); font-size: 12px; }
 .elvora-control-action:hover { background-color: rgba(145,145,145,0.25); }
+
+.elvora-notification-trigger { border-radius: 20px; }
+.elvora-notification-trigger:hover, .elvora-notification-trigger:checked { background-color: rgba(128,128,128,0.24); }
+.elvora-notification-content { spacing: 12px; }
+.elvora-notification-heading { font-size: 19px; font-weight: bold; }
+.elvora-notification-list { spacing: 8px; }
+.elvora-notification-group { font-weight: bold; padding: 5px 8px; }
+.elvora-notification-card { border-radius: 22px; background-color: rgba(128,128,128,0.14); padding: 12px; spacing: 6px; }
+.elvora-notification-title { font-weight: bold; }
+.elvora-notification-body { font-size: 12px; }
+.elvora-notification-row { spacing: 6px; }
+.elvora-notification-action { border-radius: 18px; padding: 8px 12px; background-color: rgba(128,128,128,0.16); }
+.elvora-notification-action:hover, .elvora-notification-action:checked { background-color: rgba(128,128,128,0.34); }

@@ -1,3 +1,8 @@
+import Gio from 'gi://Gio';
+import {AttachedPanel} from '../elvora-panel-layout@nexora-tech26/attached-panel.js';
+import {attachmentLayout} from '../elvora-panel-layout@nexora-tech26/attachment.mjs';
+import {parseColor} from '../elvora-panel-layout@nexora-tech26/motion.mjs';
+import {frameGeometry,frameColor} from '../elvora-panel-layout@nexora-tech26/frame.mjs';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -87,10 +92,33 @@ export class WindowPreviews {
                 more.connect('clicked',()=>{this.close();Main.overview.show();});
                 actor.add_child(more);this._rows.push(more);
             }
-            actor.set_position(g.x,g.y);actor.set_size(g.width,g.height);
+            let attached=false;
+            const m=this.owner._monitor;
+            if(this.owner._vertical&&this.owner._lane){
+                const frame=frameGeometry(m.width,m.height);
+                const spec={edge:'left',offset:g.y-m.y-frame.inner.y,length:g.height+24,depth:g.width+24};
+                const layout=attachmentLayout(frame,spec);
+                if(layout&&layout.length>=g.height+12&&layout.depth>=g.width+12){
+                    this._frameRoot=new Clutter.Actor({reactive:false,layout_manager:new Clutter.FixedLayout()});
+                    this._frameRoot.set_position(m.x,m.y);this._frameRoot.set_size(m.width,m.height);Main.uiGroup.add_child(this._frameRoot);
+                    let palette;
+                    try{const [ok,bytes]=GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_state_dir(),'elvora','material-expressive','palette.json']));if(ok&&bytes.length<=32768)palette=JSON.parse(new TextDecoder().decode(bytes));}catch(_){}
+                    const color=frameColor(palette,Gio.Settings.new('org.gnome.desktop.interface').get_string('color-scheme')==='prefer-dark'?'dark':'light');
+                    this._surface=new AttachedPanel(this._frameRoot,frame,color,()=>{if(!this._paintIdle)this._paintIdle=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{this._paintIdle=0;this.close();return GLib.SOURCE_REMOVE;});},p=>{actor.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.8)/.2)));});
+                    actor.opacity=0;
+                    attached=this._surface.show(spec);
+                    if(attached){
+                        const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+                        actor.set_style('color: '+(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#FFFFFF')+';');
+                        actor.remove_style_class_name('popup-menu-content');actor.add_style_class_name('elvora-attached-preview');
+                        actor.set_position(layout.origin.x+12,layout.origin.y+12);actor.set_size(layout.depth-24,layout.length-24);
+                        this._frameRoot.add_child(actor);
+                    }
+                }
+            }
+            if(!attached){actor.set_position(g.x,g.y);actor.set_size(g.width,g.height);Main.uiGroup.add_child(actor);}
             actor.connect('notify::hover',()=>{if(actor.hover)this._cancel('_hideId');else this.leave();});
             actor.connect('key-press-event',(_a,event)=>this._key(event));
-            Main.uiGroup.add_child(actor);
             this._capture=global.stage.connect('captured-event',(_stage,event)=>{
                 if(event.type()===Clutter.EventType.KEY_PRESS&&event.get_key_symbol()===Clutter.KEY_Escape){
                     const wasKeyboard=this._keyboard;this.close(wasKeyboard);
@@ -106,7 +134,7 @@ export class WindowPreviews {
                 this._signals.push([window,window.connect('unmanaged',()=>this.close(this._keyboard))]);
             }
             this._signals.push([app,app.connect('windows-changed',()=>this.close(this._keyboard))]);
-            if(this.owner._motionEnabled()){
+            if(!attached&&this.owner._motionEnabled()){
                 actor.opacity=0;actor.set_pivot_point(this.owner._vertical?0:.5,this.owner._vertical ? .5 : 1);
                 actor.set_scale(.96,.96);
                 actor.ease({opacity:255,scale_x:1,scale_y:1,duration:190,mode:Clutter.AnimationMode.EASE_OUT_CUBIC});
@@ -128,12 +156,12 @@ export class WindowPreviews {
         return Clutter.EVENT_PROPAGATE;
     }
     close(restoreFocus=false){
-        this._cancel('_showId');this._cancel('_hideId');this._pending=null;
+        this._cancel('_showId');this._cancel('_hideId');this._cancel('_paintIdle');this._pending=null;
         const anchor=this.anchor,actor=this.actor;
         this.anchor=this.actor=null;this._keyboard=false;this._rows=[];
         if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
         for(const [object,id] of this._signals.splice(0)){try{object.disconnect(id);}catch(_){}}
-        actor?.destroy();
+        actor?.destroy();this._surface?.destroy();this._surface=null;this._frameRoot?.destroy();this._frameRoot=null;
         if(restoreFocus&&anchor?.mapped)anchor.grab_key_focus();
     }
 }

@@ -1,5 +1,5 @@
 import {attachmentLayout} from './attachment.mjs';
-export const calendarSpec=Object.freeze({edge:'left',anchor:'end',length:490,depth:360});
+export const calendarSpec=Object.freeze({edge:'left',anchor:'end',corner:'bottom-left',length:490,depth:360});
 export function calendarLayout(frame){
     if(!frame||frame.inner.x<44)return null;
     const panel=attachmentLayout(frame,calendarSpec);

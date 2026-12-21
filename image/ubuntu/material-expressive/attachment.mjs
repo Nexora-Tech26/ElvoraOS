@@ -5,27 +5,28 @@ const EDGES=['left','top','right','bottom'];
 const ANCHORS=['start','center','end'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-export function attachmentLayout(frame,{edge,anchor='center',length=260,depth=200}={}) {
+export function attachmentLayout(frame,{edge,anchor='center',length=260,depth=200,corner=null,offset=null}={}) {
     if(!frame||!EDGES.includes(edge)||!ANCHORS.includes(anchor)||
         !Number.isFinite(length)||!Number.isFinite(depth)||length<=0||depth<=0)
         return null;
     const i=frame.inner, vertical=edge==='left'||edge==='right';
     const span=vertical?i.height:i.width, cross=vertical?i.width:i.height;
     const join=Math.min(tokens.geometry.panel.join, Math.floor((span-2*frame.radius)/8));
-    const maxLength=span-2*(frame.radius+join+2);
+    const cornerJoin=corner==='bottom-left'&&edge==='left'&&anchor==='end';
+    const maxLength=span-(cornerJoin?1:2)*(frame.radius+join+2);
     const l=Math.min(Math.round(length),maxLength), d=Math.min(Math.round(depth),Math.floor(cross*.68));
     if(join<2||l<24||d<16)return null;
     const min=frame.radius+join+2, max=span-min-l;
-    const start=anchor==='start'?min:anchor==='end'?max:Math.round((min+max)/2);
+    const start=cornerJoin?span-l:Number.isFinite(offset)?clamp(Math.round(offset),min,max):anchor==='start'?min:anchor==='end'?max:Math.round((min+max)/2);
     const x=edge==='right'?i.x+i.width:i.x;
     const y=edge==='bottom'?i.y+i.height:i.y;
     const origin=vertical?{x,y:y+start}:{x:x+start,y};
     // A small 2px overlap into the opaque frame avoids hairline seams.
     const overlap=2;
-    const bounds=vertical
+    const bounds=cornerJoin?{x:x-overlap,y:origin.y-join,width:d+join+overlap,height:l+join+overlap}:vertical
         ? {x:edge==='left'?x-overlap:x-d,y:origin.y-join,width:d+overlap,height:l+2*join}
         : {x:origin.x-join,y:edge==='top'?y-overlap:y-d,width:l+2*join,height:d+overlap};
-    return Object.freeze({edge,anchor,length:l,depth:d,join,overlap,origin:Object.freeze(origin),
+    return Object.freeze({edge,anchor,...(cornerJoin?{corner}:{}),length:l,depth:d,join,overlap,origin:Object.freeze(origin),
         bounds:Object.freeze(bounds)});
 }
 
@@ -46,6 +47,15 @@ export function traceAttachment(cr,layout,progress=1) {
     const p=clamp(progress,0,1);
     // Both width and depth morph; centered at the fixed attachment point.
     const l=layout.length*(.64+.36*p), d=layout.depth*p;
+    if(layout.corner==='bottom-left'){
+        const {x}=layout.origin,b=layout.origin.y+layout.length,t=b-l,v=x+d;
+        const r=Math.min(tokens.geometry.panel.radius,d*.46,l*.24),j=Math.min(layout.join,d-r,l*.18),o=layout.overlap;
+        cr.moveTo(x-o,t-j);cr.lineTo(x,t-j);
+        cr.curveTo(x,t-j+j*K,x+j-j*K,t,x+j,t);
+        cr.lineTo(v-r,t);cr.curveTo(v-r+r*K,t,v,t+r-r*K,v,t+r);
+        cr.lineTo(v,b-j);cr.curveTo(v,b-j+j*K,v+j-j*K,b,v+j,b);
+        cr.lineTo(v+j,b+o);cr.lineTo(x-o,b+o);cr.closePath();return true;
+    }
     const shift=(layout.length-l)/2;
     const r=Math.min(tokens.geometry.panel.radius,d*.46,l*.24);
     const j=Math.min(layout.join,d-r,l*.18);

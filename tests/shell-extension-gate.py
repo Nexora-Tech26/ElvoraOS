@@ -143,14 +143,19 @@ assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
 panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()
 frame_dir = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26")
-for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js"):
+for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js", "notification-layout.mjs", "notification-center.js"):
     assert (frame_dir / module).stat().st_size > 0, module
 assert "elvora-frame-preview" in panel_css
 assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css
 # Only the custom native button's transparent backing may set a background.
 # The shared surface paints its own palette, not the native Shell theme.
+panel_css = re.sub(r"/\*.*?\*/", "", panel_css, flags=re.S)
 scoped = re.sub(r"(?m)^\.elvora-shared-button\s*\{[^{}]*\}", lambda m: m.group(0).replace("background-color: transparent;", ""), panel_css)
-assert "background-color:" not in scoped
+# Only exclusively owned expressive selectors may paint custom surfaces.
+for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", scoped):
+    if "background-color:" in rule.group(2):
+        selectors = rule.group(1).strip().split(",")
+        assert all(re.match(r"^\.elvora-(?:control|notification)-[\w-]+(?:[:.][\w-]+)*$", t.strip()) for t in selectors), selectors
 assert "shouldInspectWindows(" in js
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 

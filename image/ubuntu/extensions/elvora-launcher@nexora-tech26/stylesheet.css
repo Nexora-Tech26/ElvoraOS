@@ -75,3 +75,5 @@
 .elvora-preview-row:hover, .elvora-preview-row:focus { border-radius: 26px; }
 .elvora-preview-row-content { spacing: 10px; }
 .elvora-preview-more { border-radius: 18px; padding: 5px 8px; }
+
+.elvora-attached-preview { background-color: transparent; padding: 4px; spacing: 4px; }

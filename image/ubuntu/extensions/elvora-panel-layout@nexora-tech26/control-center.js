@@ -8,10 +8,10 @@ import {ControlBackend} from './control-backend.js';
 import {parseColor} from './motion.mjs';
 
 export class ControlCenter {
-    constructor(root,geometry,color,onFailure,onOpen=()=>{}){
+    constructor(root,geometry,color,onFailure,onOpen=()=>{},onNative=()=>{}){
         this.layout=controlLayout(geometry);
         if(!this.layout)throw new Error('Control Center does not fit');
-        this._root=root;this._onOpen=onOpen;this._onFailure=onFailure;
+        this._root=root;this._onOpen=onOpen;this._onNative=onNative;this._onFailure=onFailure;
         this._button=this._panel=this._content=this._backend=null;
         this._capture=0;this._open=false;this._tiles=new Map();this._focusables=[];this._focusOnReveal=false;
         try{
@@ -40,7 +40,7 @@ export class ControlCenter {
     _native(){
         const menu=Main.panel?.statusArea?.quickSettings?.menu;
         if(menu)this.close(true);
-        menu?.open();
+        this._onNative();menu?.open();
     }
     _launch(id){
         const app=Shell.AppSystem.get_default().lookup_app(id);
