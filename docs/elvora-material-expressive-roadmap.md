@@ -24,7 +24,7 @@ that any future part is already implemented.
 | 103 | Notifications, history, Do Not Disturb, quick actions |
 | 104 | Mid-right compact Media & Display button and volume/brightness panel |
 | 105 | Mid-right Power button, battery/profile controls and session actions |
-| 106 | Bottom-center Elvora Start launcher, attached reveal and outside-click close |
+| 106 | Bottom-center Elvora Start launcher, attached reveal, single Super-key toggle, preserve Super combinations and outside-click close |
 | 107 | Top-left Elvora System Menu replacing Kiwi, system shortcuts |
 | 108 | Global Menu integration with compatible applications and graceful fallback |
 | 109 | Top-center hover Dynamic Notch: clipboard, clock, timers, media, activity slots |

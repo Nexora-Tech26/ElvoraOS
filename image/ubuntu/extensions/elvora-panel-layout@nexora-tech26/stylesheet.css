@@ -73,3 +73,13 @@
 .elvora-workspace-button { border-radius: 12px; padding: 0; font-size: 13px; font-weight: bold; }
 .elvora-workspace-button:focus { border: 2px solid #D6BDF7; }
 .elvora-workspace-button:hover { border: 1px solid rgba(145,145,145,0.8); }
+
+/* Part 100: framed clock and calendar, scoped from native DateMenu. */
+.elvora-frame-clock { border-radius: 14px; padding: 2px; font-size: 11px; font-weight: bold; }
+.elvora-frame-clock:focus { border: 2px solid #D6BDF7; }
+.elvora-frame-calendar { spacing: 6px; padding: 2px; }
+.elvora-frame-calendar-title { font-size: 18px; font-weight: bold; }
+.elvora-frame-calendar .calendar { border-radius: 18px; padding: 0; }
+.elvora-frame-calendar .calendar-day { border-radius: 14px; }
+.elvora-frame-events { spacing: 3px; }
+.elvora-frame-event-heading { font-weight: bold; }

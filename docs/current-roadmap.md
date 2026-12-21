@@ -52,6 +52,7 @@ Preserve existing functionality during migration.
 | 97 | Frame rendering stability, idle-safe paint failure recovery, hidden-surface optimization and Cairo visual gate |
 | 98 | Vertical frame taskbar reusing native favorites, running apps, grouped windows and actions; legacy fallback |
 | 99 | Primary-monitor workspace rail, native workspace activation, animated indicator and reserved lane |
+| 100 | Bottom-left frame clock and attached calendar with GNOME calendar-server events; native clock fallback |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -81,11 +82,12 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 99: **Part 100 — Calendar**, bottom-left date/time and
-attached calendar with real events.
+Next after Part 100: **Part 101 — Taskbar previews, keyboard navigation and drag/reorder integration.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the
 migration until the frame’s own equivalent controls, Start, taskbar, overview
 navigation and fallback pass their gates. No duplicate legacy shell in the
-finished desktop.
+finished desktop. Part 106 replaces the single Super-key launcher action with
+Elvora Start (toggle open/closed); preserve other Super shortcuts and native
+fallback when the frame session is unavailable.

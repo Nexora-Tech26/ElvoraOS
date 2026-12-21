@@ -6,9 +6,10 @@ import {attachmentLayout,traceAttachment} from './attachment.mjs';
 // One reusable panel surface; no input is captured by the painted contour.
 // Future Start/calendar/control-center providers own their content and actions.
 export class AttachedPanel {
-    constructor(root,frame,color,onFailure=()=>{}) {
+    constructor(root,frame,color,onFailure=()=>{},onProgress=()=>{}) {
         this._root=root;
         this._onFailure=onFailure;
+        this._onProgress=onProgress;
         this._frame=frame;
         this._color=color;
         this._area=null;
@@ -57,6 +58,7 @@ export class AttachedPanel {
         this._target=target;
         const apply=value=>{
             this._progress=value;
+            this._onProgress(value);
             this._area?.queue_repaint();
         };
         const complete=()=>{
