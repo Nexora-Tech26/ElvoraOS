@@ -44,6 +44,7 @@ Preserve existing functionality during migration.
 | 89 | Dynamic Semantic Color Engine — wallpaper palettes and scoped calendar accent |
 | 90 | Elvora Motion runtime — cancellable spring and color transitions |
 | 91 | Expressive Shape Library — organic contours, state morphs and Cairo surface |
+| 92 | Shared Shell and GTK design adapters, interactive component gallery |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -73,5 +74,5 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 91: **Part 92 — Shared Shell and GTK Design Adapters**, component
-previews, shared tokens/geometry and accessibility foundation.
+Next after Part 92: **Part 93 — Frame Renderer**, continuous screen perimeter,
+thicker left/top edges and rounded inward desktop contour.

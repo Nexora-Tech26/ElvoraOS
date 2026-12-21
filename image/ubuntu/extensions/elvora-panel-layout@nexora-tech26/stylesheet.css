@@ -43,3 +43,14 @@
 .elvora-calendar .event-box {
     border-radius: 12px;
 }
+
+/* Part 92: native-button adapter, scoped to future Elvora components. */
+.elvora-shared-button {
+    background-color: transparent;
+    border: 2px solid transparent;
+    padding: 0;
+    box-shadow: none;
+}
+.elvora-shared-button:focus {
+    border-color: #D6BDF7;
+}

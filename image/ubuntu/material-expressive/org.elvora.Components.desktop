@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Components
+Comment=Explore Elvora Material Expressive components
+Exec=/usr/local/libexec/elvora/material-expressive/elvora-components
+Icon=applications-graphics-symbolic
+Terminal=false
+Categories=Development;GTK;
+StartupNotify=true

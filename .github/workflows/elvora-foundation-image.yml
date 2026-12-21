@@ -15,6 +15,7 @@ on:
       - 'build/ubuntu-live.sh'
       - 'build/generate-expressive.mjs'
       - 'build/generate-shapes.mjs'
+      - 'build/generate-components.mjs'
       - 'tests/material-expressive-gate.mjs'
       - 'tests/dynamic-palette-gate.py'
       - 'tests/palette-bridge-gate.mjs'
@@ -22,6 +23,9 @@ on:
       - 'tests/motion-driver-gate.mjs'
       - 'tests/shape-gate.mjs'
       - 'tests/shape-surface-gate.mjs'
+      - 'tests/component-contract-gate.mjs'
+      - 'tests/shared-shell-button-gate.mjs'
+      - 'tests/gtk-adapter-gate.py'
       - 'tests/installed-login-gate.py'
       - 'build/architecture.sh'
       - 'tests/architecture-gate.py'
@@ -98,6 +102,11 @@ jobs:
           node tests/motion-driver-gate.mjs
           node tests/shape-gate.mjs
           node tests/shape-surface-gate.mjs
+          node tests/component-contract-gate.mjs
+          node tests/shared-shell-button-gate.mjs
+          python3 tests/gtk-adapter-gate.py
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/expressive-button.js
+          python3 -m py_compile image/ubuntu/material-expressive/elvora-components image/ubuntu/material-expressive/gtk_model.py
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/shape-surface.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/palette-bridge.js
@@ -163,14 +172,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part91-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part92-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part91-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part92-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part91-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part92-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:
