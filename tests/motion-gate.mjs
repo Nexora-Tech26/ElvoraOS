@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {MotionTrack,springState,interpolateVector,mixColor} from '../image/ubuntu/material-expressive/motion.mjs';
+const eps=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+for (const hz of [60,120,144,240]) {
+    const track=new MotionTrack(0,{role:'panel'});
+    assert.equal(track.retarget(1,1000).value,0);
+    for(let t=0;t<=400;t+=1000/hz) assert(Number.isFinite(track.sample(1000+t).value));
+    assert.deepEqual(track.sample(1400),{value:1,velocity:0,done:true});
+    eps(track.sample(1100).value,springState(0,1,0,100,400).value);
+}
+const track=new MotionTrack(0,{role:'panel'});
+track.retarget(1,0);
+const before=track.sample(83);
+assert.notEqual(before.velocity,0);
+const after=track.retarget(0,83);
+eps(before.value,after.value);eps(before.velocity,after.velocity);
+assert.equal(track.sample(483).value,0);
+track.retarget(1,490);const held=track.cancel(550);
+assert.equal(track.sample(900).value,held);
+track.retarget(1,950);assert.equal(track.setReduced(true,955).value,1);
+assert.equal(track.retarget(0,956).value,0);
+const bounded=new MotionTrack(0,{role:'panel',bounded:true});
+bounded.retarget(1,0);
+for(let t=0;t<=400;t+=1) assert(bounded.sample(t).value>=0&&bounded.sample(t).value<=1);
+const end=springState(0,1,0,399.999,400);assert(Math.abs(end.value-1)<.00001);
+assert.deepEqual(interpolateVector([24,18,0],[12,8,1],.5),[18,13,.5]);
+assert.deepEqual(interpolateVector([24],[12],2),[12]);
+assert.equal(mixColor('#000000','#FFFFFF',.5),'#BCBCBC');
+assert.equal(mixColor('#102030','#F0F0F0',0),'#102030');
+assert.equal(mixColor('#102030','#F0F0F0',1),'#F0F0F0');
+assert.throws(()=>mixColor('invalid','#FFFFFF',.5));
+assert.throws(()=>new MotionTrack(NaN));
+assert.throws(()=>springState(0,1,0,0,-1));
+assert.throws(()=>interpolateVector([1],[1,2],.5));
+console.log('ELVORA_MOTION_CORE_GATE_OK');
