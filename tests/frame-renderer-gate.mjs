@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expressive/frame.mjs';
+import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {parseColor} from '../image/ubuntu/material-expressive/motion.mjs';
 import {tokens} from '../image/ubuntu/material-expressive/foundation.mjs';
 
@@ -44,6 +45,9 @@ class Actor extends Signals {
     get_parent(){return this.parent;}
     destroy(){this.destroyed=true;for(const child of [...this.children])child.destroy();if(this.parent)this.parent.children.splice(this.parent.children.indexOf(this),1);this.handlers.clear();}
     queue_repaint(){this.repainted=true;}
+    set_style(style){this.style=style;}
+    show(){this.visible=true;}
+    hide(){this.visible=false;}
 }
 const root=new Actor(), windows=new Actor(), panel=new Actor();
 root.add_child(windows);root.add_child(panel);
@@ -55,12 +59,19 @@ let choice='prefer-dark';settings.get_string=()=>choice;
 watch.cancel=()=>watch.cancelled=true;
 const Gio={Settings:{new:()=>settings},File:{new_for_path:()=>({monitor_directory:()=>watch})},FileMonitorFlags:{WATCH_MOVES:1}};
 const GLib={get_user_state_dir:()=>'/state',build_filenamev:p=>p.join('/'),mkdir_with_parents:()=>0,file_get_contents:()=>[false,[]]};
-class ActorMotion {color(_from,to,apply){apply(to);}dispose(){this.disposed=true;}}
+class ActorMotion {
+    color(_from,to,apply){apply(to);}
+    animate(_from,to,apply){apply(to);}
+    retarget(){return false;}
+    dispose(){this.disposed=true;}
+}
+const attachmentSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
+const AttachedPanel=vm.runInNewContext(attachmentSource+'\nAttachedPanel',{St:{DrawingArea:Actor},ActorMotion,parseColor,attachmentLayout,traceAttachment});
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
-    Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor},Gio,GLib,
+    Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,frameGeometry,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,frameGeometry,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 assert.equal(root.children.length,3);
 assert.equal(root.children[1],frame._root);
@@ -69,7 +80,19 @@ assert.equal(frame._root.reactive,false);
 assert.equal(frame._areas.length,4);
 assert(frame._areas.every(a=>a.reactive===false&&a.can_focus===false));
 const original=frame._root;
+assert.equal(frame._preview.reactive,true);
+assert.equal(frame._preview.can_focus,true);
+frame._preview.emit('clicked');
+assert.equal(frame._attached.open,true);
+assert.equal(frame._attached._progress,1);
+assert.equal(frame._attached._area.reactive,false);
+frame._preview.emit('clicked');
+assert.equal(frame._attached.open,false);
+assert.equal(frame._attached._progress,0);
+frame._preview.emit('clicked');
+const previewArea=frame._attached._area;
 mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
+assert(previewArea.destroyed);assert.equal(frame._preview.checked,false);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
 overview.visible=true;overview.emit('showing');assert.equal(original.visible,false);
 overview.visible=false;overview.emit('hidden');assert.equal(original.visible,true);

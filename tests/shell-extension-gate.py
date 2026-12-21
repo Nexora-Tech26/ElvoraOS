@@ -141,6 +141,10 @@ assert "dash.hide()" in js and "dash.show()" in js and "_releaseNativeDash()" in
 assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
 panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()
+frame_dir = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26")
+for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js"):
+    assert (frame_dir / module).stat().st_size > 0, module
+assert "elvora-frame-preview" in panel_css
 assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css
 # Only the custom native button's transparent backing may set a background.
 # The shared surface paints its own palette, not the native Shell theme.

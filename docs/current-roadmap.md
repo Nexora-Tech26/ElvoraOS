@@ -46,6 +46,7 @@ Preserve existing functionality during migration.
 | 91 | Expressive Shape Library — organic contours, state morphs and Cairo surface |
 | 92 | Shared Shell and GTK design adapters, interactive component gallery |
 | 93 | Frame renderer: continuous inward-rounded visual perimeter, dynamic palette |
+| 94 | Attached panel contours: four-edge concave joins, reversible animation and temporary live preview |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |
@@ -75,8 +76,8 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 93: **Part 94 — Attached-panel contours**, seamless concave
-joins and animated expansion.
+Next after Part 94: **Part 95 — Work-area reservations**, maximize/fullscreen
+behavior and fallback.
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

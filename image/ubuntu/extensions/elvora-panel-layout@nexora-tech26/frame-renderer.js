@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {AttachedPanel} from './attached-panel.js';
 import {ActorMotion} from './motion-driver.js';
 import {parseColor} from './motion.mjs';
 import {frameGeometry,traceFrame,frameColor} from './frame.mjs';
@@ -15,6 +16,8 @@ export class FrameRenderer {
         this._areas=[];
         this._root=null;
         this._motion=null;
+        this._attached=null;
+        this._preview=null;
         this._monitor=null;
         this._color=null;
         this._target=null;
@@ -61,6 +64,8 @@ export class FrameRenderer {
         const apply=value=>{
             this._color=value;
             for(const area of this._areas)area.queue_repaint();
+            this._attached?.setColor(value);
+            this._stylePreview();
         };
         if(!this._color)apply(to);
         else this._motion.color(this._color,to,apply);
@@ -78,7 +83,7 @@ export class FrameRenderer {
             this._root.set_position(monitor.x,monitor.y);
             this._root.set_size(geometry.width,geometry.height);
             // Directly above windows, below existing Shell chrome and dialogs.
-            // No input/strut registration: the legacy controls still own input.
+            // No strut registration: the legacy controls still own their input.
             group.insert_child_above(this._root,global.window_group);
             this._motion=new ActorMotion(this._root);
             this._color=this._target=this._readColor();
@@ -98,19 +103,56 @@ export class FrameRenderer {
                 this._root.add_child(area);
                 this._areas.push(area);
             }
+            this._attached=new AttachedPanel(this._root,geometry,this._color);
+            // A real native toggle demonstrates the contour before any system
+            // control is migrated. Only this small button receives input.
+            if(geometry.inner.x>=32){
+                const size=Math.min(36,geometry.inner.x-8);
+                this._preview=new St.Button({label:'⋯',accessible_name:'Preview attached panel',
+                    reactive:true,can_focus:true,track_hover:true,toggle_mode:true,style_class:'elvora-frame-preview'});
+                this._preview.set_position(Math.round((geometry.inner.x-size)/2),
+                    Math.round(geometry.inner.y+(geometry.inner.height-size)/2));
+                this._preview.set_size(size,size);
+                this._preview.connect('clicked',()=>{
+                    try{
+                        if(this._attached.open)this._attached.close();
+                        else if(!this._attached.show({edge:'left',anchor:'center',length:260,depth:200}))
+                            this._preview.checked=false;
+                    }catch(error){
+                        this._attached.reset();
+                        this._preview.checked=false;
+                        console.warn('[Elvora Frame] Preview unavailable: '+error.message);
+                    }
+                });
+                this._stylePreview();
+                this._root.add_child(this._preview);
+            }
             this._syncVisibility();
         }catch(error){
             this._releaseRoot();
             console.warn('[Elvora Frame] Native fallback: '+error.message);
         }
     }
+    _stylePreview(){
+        if(!this._preview||!this._color)return;
+        const rgb=parseColor(this._color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+        this._preview.set_style('color: '+(luminance>.179?'#101010':'#FFFFFF')+';');
+    }
     _syncVisibility() {
         if(!this._root)return;
         const mode=Main.sessionMode;
         this._root.visible=Boolean(mode.hasWindows&&!mode.isLocked&&!mode.isGreeter&&
             !this._overview&&!Main.overview.visible&&!this._monitor?.inFullscreen);
+        if(!this._root.visible){
+            this._attached?.reset();
+            if(this._preview)this._preview.checked=false;
+        }
     }
     _releaseRoot() {
+        this._attached?.destroy();
+        this._attached=null;
+        this._preview=null;
         this._motion?.dispose();
         this._motion=null;
         this._root?.destroy();

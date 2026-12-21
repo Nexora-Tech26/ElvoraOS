@@ -54,3 +54,15 @@
 .elvora-shared-button:focus {
     border-color: #D6BDF7;
 }
+
+/* Part 94: only the temporary contour-preview trigger, not native Shell chrome. */
+.elvora-frame-preview {
+    border-radius: 14px;
+    border: 1px solid rgba(128,128,128,0.65);
+    padding: 0;
+    font-size: 19px;
+    font-weight: bold;
+}
+.elvora-frame-preview:hover,
+.elvora-frame-preview:checked { border-width: 2px; }
+.elvora-frame-preview:focus { border: 2px solid #D6BDF7; }
