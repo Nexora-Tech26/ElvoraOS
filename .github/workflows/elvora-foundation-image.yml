@@ -25,6 +25,7 @@ on:
       - 'tests/shape-surface-gate.mjs'
       - 'tests/component-contract-gate.mjs'
       - 'tests/frame-renderer-gate.mjs'
+      - 'tests/frame-polish-gate.mjs'
       - 'tests/attachment-gate.mjs'
       - 'tests/work-area-gate.mjs'
       - 'tests/monitor-layout-gate.mjs'
@@ -131,6 +132,7 @@ jobs:
           node tests/shape-surface-gate.mjs
           node tests/component-contract-gate.mjs
           node tests/frame-renderer-gate.mjs
+          node tests/frame-polish-gate.mjs
           node tests/attachment-gate.mjs
           node tests/work-area-gate.mjs
           node tests/monitor-layout-gate.mjs

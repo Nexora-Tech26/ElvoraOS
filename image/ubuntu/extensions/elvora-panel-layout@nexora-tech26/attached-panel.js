@@ -21,9 +21,9 @@ export class AttachedPanel {
     get open(){return this._target===1;}
     setColor(color){
         this._color=color;
-        if(this._area&&(this._target!==0||this._progress>0))this._area?.queue_repaint();
+        if(this._area&&(this._target!==0||this._progress>0||this._layout?.restDepth))this._area?.queue_repaint();
     }
-    show(spec) {
+    prime(spec) {
         const layout=attachmentLayout(this._frame,spec);
         if(!layout)return false;
         // Reversal on the same attachment keeps the existing rendered surface.
@@ -49,6 +49,11 @@ export class AttachedPanel {
             this._root.add_child(this._area);
             this._motion=new ActorMotion(this._area);
         }
+        if(layout.restDepth)this._area.queue_repaint();
+        return true;
+    }
+    show(spec) {
+        if(!this.prime(spec))return false;
         this._animate(1);
         return true;
     }
@@ -62,7 +67,7 @@ export class AttachedPanel {
             this._area?.queue_repaint();
         };
         const complete=()=>{
-            if(this._target===0&&this._progress===0)this._area?.hide();
+            if(this._target===0&&this._progress===0&&!this._layout?.restDepth)this._area?.hide();
         };
         if(target===1)this._area.show();
         if(!this._motion.retarget(target,apply,'panel',complete))

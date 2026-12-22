@@ -25,6 +25,7 @@ export class MediaPanel {
                 if(this._content.visible&&this._focus){this._focus=false;(this._volume.can_focus?this._volume:this._settingsButton).grab_key_focus();}
             });
             this._build();this.setColor(color);
+            this._panel.prime(this.layout.spec);root.set_child_above_sibling(this._button,null);
         }catch(e){this.destroy();throw e;}
     }
     _action(parent,title,callback){
@@ -111,13 +112,16 @@ export class MediaPanel {
         this._backend?.destroy();this._backend=null;this._deviceKey=null;
         if(this._content)this._content.visible=false;
         if(this._button)this._button.checked=false;
-        if(immediate)this._panel?.reset();else this._panel?.close();
+        if(immediate&&this._panel){
+            this._panel.reset();this._panel.prime(this.layout.spec);
+            this._root.set_child_above_sibling(this._button,null);
+        }else this._panel?.close();
     }
     setColor(color){
         this._panel?.setColor(color);
         const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         const ink=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#FFFFFF';
-        this._button?.set_style('color: '+ink+'; background-color: '+color+';');this._content?.set_style('color: '+ink+';');
+        this._button?.set_style('color: '+ink+'; background-color: transparent;');this._content?.set_style('color: '+ink+';');
     }
     destroy(){this.close(true);this._panel?.destroy();this._content?.destroy();this._button?.destroy();}
 }

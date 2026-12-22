@@ -11,7 +11,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
 import {WindowPreviews} from './window-previews.js';
-import {frameLane,subscribeFrameLanes} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {frameLane,subscribeFrameLanes,registerPreviewCloser} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
 import {verticalGeometry,verticalBounds,geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, favoriteStep, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
@@ -22,6 +22,7 @@ export default class ElvoraTaskbar extends Extension {
         this._laneUnsubscribe=subscribeFrameLanes(()=>{this._pendingRebuild=true;this._queueRefresh();});
         this._menus = [];
         this._previews = new WindowPreviews(this);
+        this._unregisterPreview=registerPreviewCloser(()=>this._previews?.close());
         this._focusAfterRefresh=null;
         this._blurLayers = [];
         this._holdUntil = 0;
@@ -241,11 +242,11 @@ export default class ElvoraTaskbar extends Extension {
     _button(name, icon, action, zoomActor = icon) {
         const size = this._geometry.button;
         const button = new St.Button({
-            style_class: 'button elvora-taskbar-button',
+            style_class: this._vertical ? 'elvora-taskbar-button' : 'button elvora-taskbar-button',
             accessible_name: name, reactive: true, can_focus: true,
             width: size, height: size,
         });
-        button.set_style(`border-radius: ${this._geometry.buttonRadius}px;`);
+        button.set_style(this._vertical ? "padding: 0;" : `border-radius: ${this._geometry.buttonRadius}px;`);
         button.set_child(icon);
         button.connect('clicked', action);
         button.connect('key-press-event', (_button, event) => this._keyboardNavigate(event));
@@ -369,22 +370,36 @@ export default class ElvoraTaskbar extends Extension {
         if (!monitor) { this._bounds = null; this._setVisible(false, true); this._syncNativeDash(); return; }
         this._lane=frameLane(monitor);
         this._shown = this._islandVisibility();
-        if(this._lane?.startReady&&(this._shown.apps||this._shown.folders))this._shown.launcher=false;
+        if(this._lane?.startReady)this._shown.launcher=false;
         for (const [island, visible] of [[this._left, this._shown.launcher],
             [this._apps, this._shown.apps], [this._right, this._shown.folders]])
             island.get_parent().visible = visible;
-        const vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
+        let vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
+        if(this._lane&&!vertical&&this._shown.folders&&this._shown.apps){
+            // Preserve a usable icon rail on compact monitors; folders remain
+            // searchable from Start and available in Files.
+            this._shown.folders=false;this._right.get_parent().visible=false;
+            vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
+        }
+        if(this._lane&&!vertical){
+            this._bounds=null;this._layoutHealthy=false;this._setVisible(false,true);this._releaseNativeDash();return;
+        }
         const changed=this._vertical!==Boolean(vertical);
         this._vertical=Boolean(vertical);
         this._geometry=vertical??geometry(monitor.width,this._appearanceValues(),this._shown);
         const orientation=this._vertical?Clutter.Orientation.VERTICAL:Clutter.Orientation.HORIZONTAL;
         this._root.orientation=orientation;
-        for(const island of [this._left,this._apps,this._right])island.orientation=orientation;
+        for(const island of [this._left,this._apps,this._right]){
+            island.orientation=orientation;
+            if(this._vertical)island.remove_style_class_name('popup-menu-content');
+            else island.add_style_class_name('popup-menu-content');
+        }
         if(this._vertical)this._root.add_style_class_name('elvora-taskbar-vertical');
         else this._root.remove_style_class_name('elvora-taskbar-vertical');
         const {islandGap,height}=this._geometry;
         this._root.set_style(`spacing: ${islandGap}px; padding-bottom: ${this._vertical?0:10}px;`);
         this._root.set_width(this._vertical?this._geometry.width:-1);
+        this._root.clip_to_allocation=this._vertical;
         this._root.set_height(this._vertical?-1:height);
         if(changed){this._configureChrome();this._syncBlur();}
         this._applyAppearance();
@@ -978,8 +993,10 @@ export default class ElvoraTaskbar extends Extension {
         const monitor = this._monitor;
         if (!monitor || !this._geometry) { this._setVisible(false, true); return; }
         if(this._vertical){
+            this._root.set_height(-1);
             const [,height]=this._root.get_preferred_height(this._geometry.width);
             this._bounds=verticalBounds(this._lane,this._geometry,height);
+            this._root.set_height(this._bounds.height);
         }else{
             const [,width]=this._root.get_preferred_width(-1);
             this._bounds=dockBounds(monitor,width,this._geometry.height,this._preferences.get_int('alignment'));
@@ -991,7 +1008,7 @@ export default class ElvoraTaskbar extends Extension {
     disable() {
         this._disabling = true;
         this._previews?.close();
-        this._laneUnsubscribe?.();this._laneUnsubscribe=null;
+        this._laneUnsubscribe?.();this._laneUnsubscribe=null;this._unregisterPreview?.();this._unregisterPreview=null;
         if (this._focusBinding) { Main.wm.removeKeybinding('focus-taskbar'); this._focusBinding = false; }
         this._endDrag();
         if (this._timer) { GLib.source_remove(this._timer); this._timer = 0; }

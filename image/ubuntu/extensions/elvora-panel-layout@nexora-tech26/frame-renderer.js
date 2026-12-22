@@ -31,7 +31,7 @@ import {AttachedPanel} from './attached-panel.js';
 import {ActorMotion} from './motion-driver.js';
 import {parseColor} from './motion.mjs';
 import {traceFrame,frameColor} from './frame.mjs';
-import {publishFrameLanes} from './frame-state.mjs';
+import {publishFrameLanes,registerFramePanelAccess,closeTaskbarPreviews} from './frame-state.mjs';
 import {monitorLayout} from './monitor-layout.mjs';
 
 // Each logical output has independent drawing, animation, struts and fullscreen
@@ -60,9 +60,10 @@ class MonitorFrame {
             const m=entry.monitor,g=entry.geometry;
             const group=Main.layoutManager.uiGroup;
             if(global.window_group.get_parent()!==group)throw new Error('Shell window group unavailable');
-            this._root=new Clutter.Actor({name:'elvora-monitor-frame',reactive:false,visible:false,
+            this._root=new St.Widget({name:'elvora-monitor-frame',reactive:false,visible:false,
                 layout_manager:new Clutter.FixedLayout()});
             this._root.set_position(m.x,m.y);
+            this._styleRoot();
             this._root.set_size(g.width,g.height);
             group.insert_child_above(this._root,global.window_group);
             this._motion=new ActorMotion(this._root);
@@ -102,49 +103,49 @@ class MonitorFrame {
         }
         if(!entry.primary&&this._calendar){this._calendar.destroy();this._calendar=null;}
         else if(entry.primary&&!this._calendar&&calendarLayout(this._geometry)){
-            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._control?.close();this._notifications?.close();this._media?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();});}
+            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);});}
             catch(error){console.warn('[Elvora Calendar] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._control){this._control.destroy();this._control=null;}
         else if(entry.primary&&!this._control&&controlLayout(this._geometry)){
-            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._notifications?.close();this._media?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();},this._onNative);}
+            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Control] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._notifications){this._notifications.destroy();this._notifications=null;}
         else if(entry.primary&&!this._notifications&&notificationLayout(this._geometry)){
-            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._media?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();});}
+            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);});}
             catch(error){console.warn('[Elvora Notifications] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._media){this._media.destroy();this._media=null;}
         else if(entry.primary&&!this._media&&mediaLayout(this._geometry)){
-            try{this._media=new MediaPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();},this._onNative);}
+            try{this._media=new MediaPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Media] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._power){this._power.destroy();this._power=null;}
         else if(entry.primary&&!this._power&&powerLayout(this._geometry)){
-            try{this._power=new PowerPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._media?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();},this._onNative);}
+            try{this._power=new PowerPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Power] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._start){this._start.destroy();this._start=null;}
         else if(entry.primary&&!this._start&&startLayout(this._geometry)){
-            try{this._start=new StartPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._media?.close();this._power?.close();this._systemMenu?.close();this._globalMenu?.close();this._notch?.close();});}
+            try{this._start=new StartPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);this._notch?.close(true);});}
             catch(error){console.warn('[Elvora Start] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._systemMenu){this._systemMenu.destroy();this._systemMenu=null;}
         else if(entry.primary&&!this._systemMenu&&systemMenuLayout(this._geometry)){
-            try{this._systemMenu=new SystemMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._media?.close();this._power?.close();this._start?.close();this._globalMenu?.close();this._notch?.close();});}
+            try{this._systemMenu=new SystemMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._globalMenu?.close(true);this._notch?.close(true);});}
             catch(error){console.warn('[Elvora System Menu] Kiwi fallback: '+error.message);}
         }
         this._systemMenu?.updateMonitor(entry.monitor);
         if(!entry.primary&&this._globalMenu){this._globalMenu.destroy();this._globalMenu=null;}
         else if(entry.primary&&!this._globalMenu&&globalMenuLayout(this._geometry)){
-            try{this._globalMenu=new GlobalMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._media?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._notch?.close();});}
+            try{this._globalMenu=new GlobalMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._notch?.close(true);});}
             catch(error){console.warn('[Elvora Global Menu] Native fallback: '+error.message);}
         }
         this._globalMenu?.updateMonitor(entry.monitor);
         if(!entry.primary&&this._notch){this._notch.destroy();this._notch=null;}
         else if(entry.primary&&!this._notch&&notchLayout(this._geometry)){
-            try{this._notch=new DynamicNotch(this._root,this._geometry,this._color,entry.monitor,this._notchTimer,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();this._media?.close();this._power?.close();this._start?.close();this._systemMenu?.close();this._globalMenu?.close();});}
+            try{this._notch=new DynamicNotch(this._root,this._geometry,this._color,entry.monitor,this._notchTimer,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
             catch(error){console.warn('[Elvora Notch] Native fallback: '+error.message);}
         }
         this._notch?.updateMonitor(entry.monitor);
@@ -157,9 +158,14 @@ class MonitorFrame {
             this._applyColor(to);
         }else this._motion.color(this._color,to,value=>this._applyColor(value));
     }
+    _styleRoot(){
+        if(!this._root?.set_name)return;
+        const rgb=parseColor(this._color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        this._root.set_name(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'elvora-frame-light':'elvora-frame-dark');
+    }
     _applyColor(value){
         if(value===this._color)return;
-        this._color=value;
+        this._color=value;this._styleRoot();
         this._attached.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
@@ -221,7 +227,7 @@ export class FrameRenderer {
         this._frames=new Map();
         this._overview=false;
         this._started=false;
-        this._clockLease=new NativeClockLease();this._quickLease=new NativeClockLease();this._notificationLease=new NativeClockLease();this._kiwiLease=new NativeClockLease();
+        this._panelLease=new NativeClockLease();this._clockLease=new NativeClockLease();this._quickLease=new NativeClockLease();this._notificationLease=new NativeClockLease();this._kiwiLease=new NativeClockLease();
         this._superLease=new SuperLease(global.display,()=>{
             const frame=[...this._frames.values()].find(f=>f._start&&f._root.visible);
             if(frame)frame._start.toggle();else Main.overview.toggle();
@@ -234,6 +240,9 @@ export class FrameRenderer {
     start(){
         if(this._started)return;
         this._started=true;
+        const panels=()=>[...this._frames.values()].flatMap(f=>[f._calendar,f._control,f._notifications,f._media,f._power,f._start,f._systemMenu,f._globalMenu,f._notch].filter(Boolean));
+        this._unregisterPanelAccess=registerFramePanelAccess(()=>panels().some(p=>p._open),()=>panels().forEach(p=>{if(p._open)p.close(true);}));
+
         this._connect(Main.layoutManager,'monitors-changed',()=>this._rebuild());
         this._connect(global.display,'in-fullscreen-changed',()=>this._syncVisibility());
         this._connect(Main.sessionMode,'updated',()=>this._syncVisibility());
@@ -276,6 +285,8 @@ export class FrameRenderer {
             const visible=[...this._frames.values()].filter(f=>f._root.visible);
             const replacement=visible.some(f=>f._notifications);
             const quick=Main.panel?.statusArea?.quickSettings;
+            const complete=visible.some(f=>f._calendar&&f._control&&f._notifications&&f._media&&f._power&&f._start&&f._systemMenu&&f._globalMenu&&f._notch);
+            this._panelLease.sync(complete&&!quick?.menu?.isOpen?Main.layoutManager.panelBox??null:null);
             this._quickLease.sync(visible.some(f=>f._control)&&!quick?.menu?.isOpen?quick?.container??null:null);
             this._notificationLease.sync(replacement?notifications?.container??null:null);
             const candidate=ready&&(replacement||notifications?.container?.get_parent())?date?.container??null:null;
@@ -330,7 +341,7 @@ export class FrameRenderer {
                 if(existing)existing.updateMonitor(entry);
                 else this._frames.set(entry.key,new MonitorFrame(entry,color,(failed,error)=>{
                     if(this._frames.get(entry.key)===failed){this._drop(entry.key,error);this._publish();}
-                },()=>this._quickLease.release(),this._notchTimer));
+                },()=>{this._panelLease.release();this._quickLease.release();},this._notchTimer));
             }catch(error){this._drop(entry.key,error);}
         }
         this._syncVisibility();
@@ -347,9 +358,10 @@ export class FrameRenderer {
     }
     stop(){
         this._started=false;
+        this._unregisterPanelAccess?.();this._unregisterPanelAccess=null;
         this._notchTimer.destroy();
         this._superLease.release();
-        this._clockLease.release();this._quickLease.release();this._notificationLease.release();this._kiwiLease.release();
+        this._panelLease.release();this._clockLease.release();this._quickLease.release();this._notificationLease.release();this._kiwiLease.release();
         for(const [object,id] of this._signals.splice(0)){
             try{object.disconnect(id);}catch(error){console.warn('[Elvora Frame] Signal cleanup: '+error.message);}
         }

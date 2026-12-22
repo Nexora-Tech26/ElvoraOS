@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {startLayout,rankItems,SETTINGS_PANELS} from '../image/ubuntu/material-expressive/start-layout.mjs';
+import {startLayout,startButtonPosition,rankItems,SETTINGS_PANELS} from '../image/ubuntu/material-expressive/start-layout.mjs';
 import {frameGeometry} from '../image/ubuntu/material-expressive/frame.mjs';
 import {traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 for(const [w,h] of [[1920,1080],[1366,768],[1080,1920],[3840,2160]]){
  const f=frameGeometry(w,h),l=startLayout(f);assert(l);
- assert.equal(l.button.x+l.button.width/2,w/2);assert.equal(l.button.y+l.button.height,h);
+ assert.equal(l.button.x+l.button.width/2,w/2);assert(l.button.y+l.button.height<=h);assert.equal(startButtonPosition(l,0).y,l.button.y);assert(startButtonPosition(l,1).y<l.button.y);
  assert.equal(l.panel.origin.y,f.inner.y+f.inner.height);
  assert(l.content.x>=0&&l.content.y>=0);
  for(const p of [.05,.4,1])assert(traceAttachment(new Proxy({}, {get:()=> (...v)=>assert(v.every(Number.isFinite))}),l.panel,p));

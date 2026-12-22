@@ -75,7 +75,7 @@ def tonal_palette(seed, mode):
     h, _, s = colorsys.rgb_to_hls(*(v/255 for v in rgb(seed)))
     # Neutral wallpaper remains neutral with a subtle colored accent.
     s = max(.18, min(.68, s))
-    neutral = min(.15, s*.24)
+    neutral = min(.09, s*.16)
     dark = mode == "dark"
     p = {
         "background": tone(h, neutral, .095 if dark else .97),

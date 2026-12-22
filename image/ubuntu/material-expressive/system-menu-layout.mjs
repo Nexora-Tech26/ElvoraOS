@@ -10,7 +10,7 @@ export const SYSTEM_SHORTCUTS=Object.freeze([
 ]);
 export function systemMenuLayout(frame){
     if(!frame)return null;
-    const i=frame.inner,spec={edge:'top',anchor:'start',length:320,depth:480};
+    const i=frame.inner,spec={edge:'top',anchor:'start',corner:'top-left',length:320,depth:480};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<260||panel.depth<270||i.y<24)return null;
     const height=Math.min(32,i.y-4),width=68;

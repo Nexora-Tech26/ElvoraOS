@@ -1,5 +1,7 @@
 // Part 95: native rectangular work area inside Elvora's rounded aperture.
 import {frameGeometry} from './frame.mjs';
+import {startLayout} from './start-layout.mjs';
+import {mediaLayout} from './media-layout.mjs';
 
 export function workAreaPlan(monitor,geometry=monitor&&frameGeometry(monitor.width,monitor.height)) {
     if(!monitor||!geometry||!Number.isInteger(monitor.x)||!Number.isInteger(monitor.y)||
@@ -10,7 +12,9 @@ export function workAreaPlan(monitor,geometry=monitor&&frameGeometry(monitor.wid
     // needs a small symmetric inset. At 45 degrees this is r*(1-1/sqrt(2)).
     const safe=Math.ceil(geometry.radius*(1-Math.SQRT1_2));
     const left=i.x+safe,top=i.y+safe;
-    const right=width-i.x-i.width+safe,bottom=height-i.y-i.height+safe;
+    const rightSafe=Math.max(safe,mediaLayout(geometry)?.panel.restDepth??0);
+    const bottomSafe=Math.max(safe,startLayout(geometry)?.panel.restDepth??0);
+    const right=width-i.x-i.width+rightSafe,bottom=height-i.y-i.height+bottomSafe;
     const area={x:x+left,y:y+top,width:width-left-right,height:height-top-bottom};
     if(area.width<1||area.height<1)return null;
     // All actors span the full corresponding edge. GNOME Shell uses that
@@ -21,5 +25,5 @@ export function workAreaPlan(monitor,geometry=monitor&&frameGeometry(monitor.wid
         {edge:'left',x,y,width:left,height},
         {edge:'right',x:x+width-right,y,width:right,height},
     ];
-    return Object.freeze({area:Object.freeze(area),safe,struts:Object.freeze(struts.map(Object.freeze))});
+    return Object.freeze({area:Object.freeze(area),safe,rightSafe,bottomSafe,struts:Object.freeze(struts.map(Object.freeze))});
 }

@@ -167,7 +167,7 @@ export class GlobalMenu {
         this._panel?.setColor(color);
         const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         const ink=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#FFFFFF';
-        this._button?.set_style('color: '+ink+'; background-color: '+color+';');this._content?.set_style('color: '+ink+';');
+        this._button?.set_style('color: '+ink+'; background-color: transparent;');this._content?.set_style('color: '+ink+';');
     }
     destroy(){
         this._active=false;this._stopTimer();this.close(true);this._release();

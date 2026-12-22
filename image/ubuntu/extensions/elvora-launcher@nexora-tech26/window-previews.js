@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import {framePanelOpen,closeFramePanels} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
 import {AttachedPanel} from '../elvora-panel-layout@nexora-tech26/attached-panel.js';
 import {attachmentLayout} from '../elvora-panel-layout@nexora-tech26/attachment.mjs';
 import {parseColor} from '../elvora-panel-layout@nexora-tech26/motion.mjs';
@@ -30,7 +31,7 @@ export class WindowPreviews {
         this._cancel('_hideId');
         if(this.anchor===button&&this.actor)return;
         this.close();
-        if(!this._allowed(button)||!app.get_windows().some(w=>!w.is_skip_taskbar()))return;
+        if(framePanelOpen()||!this._allowed(button)||!app.get_windows().some(w=>!w.is_skip_taskbar()))return;
         this._pending=button;
         this._showId=GLib.timeout_add(GLib.PRIORITY_DEFAULT,280,()=>{
             this._showId=0;this._pending=null;
@@ -48,7 +49,8 @@ export class WindowPreviews {
         });
     }
     open(button,app,keyboard=false){
-        if(!this._allowed(button))return false;
+        if(!this._allowed(button)||(!keyboard&&framePanelOpen()))return false;
+        if(keyboard)closeFramePanels();
         this.close();
         const windows=app.get_windows().filter(w=>!w.is_skip_taskbar());
         const [x,y]=button.get_transformed_position(),[width,height]=button.get_transformed_size();

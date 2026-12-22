@@ -10,7 +10,7 @@ const freeze = value => {
 export const tokens = freeze({
     version: 1,
     geometry: {
-        frame: { left: 64, top: 40, right: 12, bottom: 12, innerRadius: 24 },
+        frame: { left: 64, top: 40, right: 16, bottom: 12, innerRadius: 24 },
         rightControls: { width: 40, size: 28, gap: 6, icon: 16 },
         panel: { radius: 28, join: 18, padding: 14 },
         button: { resting: 20, pressed: 10, selected: 14 },
@@ -21,11 +21,11 @@ export const tokens = freeze({
         damping: 7, angularFrequency: 12, reduced: 0,
     },
     palette: {
-        dark: { background: '#17151D', surface: '#27232F', frame: '#211D29',
+        dark: { background: '#17151D', surface: '#27232F', frame: '#202128',
             primary: '#D6BDF7', onPrimary: '#342247', secondary: '#B9CFEB',
             onSecondary: '#20334B', tertiary: '#F3B9C9', onTertiary: '#4C2433',
             text: '#F0E9F7', muted: '#C8BBCF', outline: '#95869F' },
-        light: { background: '#F9F4FC', surface: '#F0E9F6', frame: '#E8DFF0',
+        light: { background: '#F9F4FC', surface: '#F0E9F6', frame: '#EEEDF3',
             primary: '#65458E', onPrimary: '#FFFFFF', secondary: '#405D83',
             onSecondary: '#FFFFFF', tertiary: '#88475E', onTertiary: '#FFFFFF',
             text: '#241C2C', muted: '#51465D', outline: '#746681' },

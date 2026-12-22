@@ -2,7 +2,7 @@ import {attachmentLayout} from './attachment.mjs';
 import {calendarLayout} from './calendar-layout.mjs';
 import {workspaceRailLayout} from './workspaces.mjs';
 
-export const controlSpec=Object.freeze({edge:'bottom',anchor:'end',length:440,depth:390});
+export const controlSpec=Object.freeze({edge:'bottom',anchor:'end',corner:'bottom-right',length:440,depth:390});
 export function controlLayout(frame){
     if(!frame||frame.inner.x<44)return null;
     const panel=attachmentLayout(frame,controlSpec);

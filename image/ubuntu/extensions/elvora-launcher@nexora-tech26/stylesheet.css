@@ -77,3 +77,21 @@
 .elvora-preview-more { border-radius: 18px; padding: 5px 8px; }
 
 .elvora-attached-preview { background-color: transparent; padding: 4px; spacing: 4px; }
+
+/* Frame rail: icons only; never inherit popup or button material. */
+.elvora-taskbar-vertical, .elvora-taskbar-vertical .elvora-taskbar-island {
+    background-color: transparent; border: 0; box-shadow: none; padding: 0;
+}
+.elvora-taskbar-vertical .elvora-taskbar-button,
+.elvora-taskbar-vertical .elvora-taskbar-button:hover,
+.elvora-taskbar-vertical .elvora-taskbar-button:active,
+.elvora-taskbar-vertical .elvora-taskbar-button.focused {
+    background-color: transparent; border: 0; box-shadow: none; padding: 0;
+}
+.elvora-taskbar-vertical .elvora-taskbar-button:focus .elvora-taskbar-indicator {
+    background-color: -st-accent-color; width: 14px;
+}
+
+.elvora-taskbar-vertical .elvora-taskbar-button.elvora-drop-before { box-shadow: inset 0 3px 0 -st-accent-color; }
+.elvora-taskbar-vertical .elvora-taskbar-button.elvora-drop-after { box-shadow: inset 0 -3px 0 -st-accent-color; }
+.elvora-taskbar-vertical .elvora-taskbar-button:focus { box-shadow: inset 0 -2px 0 -st-accent-color; }

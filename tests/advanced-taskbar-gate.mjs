@@ -39,7 +39,7 @@ const GLib={PRIORITY_DEFAULT:0,SOURCE_REMOVE:false,timeout_add:(_p,_ms,fn)=>{con
 const St={BoxLayout:Actor,Button:Actor,Label:Actor};
 const Clutter={Orientation:{VERTICAL:1},ActorAlign:{CENTER:1},EventType:{KEY_PRESS:1,BUTTON_PRESS:2},KEY_Escape:9,EVENT_STOP:1,EVENT_PROPAGATE:0};
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-launcher@nexora-tech26/window-previews.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
-const Previews=vm.runInNewContext(source+'\nWindowPreviews',{St,Clutter,GLib,Pango:{EllipsizeMode:{END:1}},Main,previewGeometry,windowMenuEntries,console,global:{stage,display:{get_monitor_in_fullscreen:()=>false},workspace_manager:{get_active_workspace_index:()=>0}}});
+const Previews=vm.runInNewContext(source+'\nWindowPreviews',{St,Clutter,GLib,Pango:{EllipsizeMode:{END:1}},Main,previewGeometry,windowMenuEntries,framePanelOpen:()=>false,closeFramePanels:()=>{},console,global:{stage,display:{get_monitor_in_fullscreen:()=>false},workspace_manager:{get_active_workspace_index:()=>0}}});
 const p=new Previews(owner),button=new Actor({x:-1900,y:400,width:48,height:48});
 button.hover=true;p.hover(button,app);assert.equal(pending.size,1);
 let [id,fn]=[...pending][0];pending.delete(id);fn();

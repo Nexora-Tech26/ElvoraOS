@@ -25,12 +25,16 @@ export function startLayout(frame){
     if(!frame||frame.width<560||frame.height<480)return null;
     const i=frame.inner,center=frame.width/2;
     const length=Math.min(560,i.width-2*(frame.radius+28));
-    const spec={edge:'bottom',anchor:'center',offset:Math.round(center-i.x-length/2),length,depth:520};
+    const spec={edge:'bottom',anchor:'center',offset:Math.round(center-i.x-length/2),length,depth:520,restLength:72,restDepth:26};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<360||panel.depth<280)return null;
-    const width=72,height=34;
-    return {spec,panel,button:{x:Math.round(center-width/2),y:frame.height-height,width,height},
-        content:{x:panel.origin.x+16,y:panel.origin.y-panel.depth+12,width:panel.length-32,height:panel.depth-42}};
+    const width=72,height=30;
+    return {spec,panel,button:{x:Math.round(center-width/2),y:panel.origin.y-panel.restDepth+2,width,height},
+        content:{x:panel.origin.x+16,y:panel.origin.y-panel.depth+52,width:panel.length-32,height:panel.depth-68}};
+}
+export function startButtonPosition(layout,progress){
+    const p=Math.max(0,Math.min(1,progress));
+    return {x:layout.button.x,y:Math.round(layout.panel.origin.y-layout.panel.restDepth-(layout.panel.depth-layout.panel.restDepth)*p+2)};
 }
 export function normalizeSearch(s){return String(s??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ł/g,'l').trim();}
 export function searchTerms(s){return normalizeSearch(s).split(/\s+/).filter(Boolean).slice(0,12);}

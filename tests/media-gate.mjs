@@ -6,7 +6,7 @@ import {frameGeometry} from '../image/ubuntu/material-expressive/frame.mjs';
 import {traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 for(const [w,h] of [[1920,1080],[1366,768],[1080,1920],[3840,2160]]){
     const frame=frameGeometry(w,h),m=mediaLayout(frame);
-    assert(m);assert.equal(m.button.width,28);assert.equal(m.button.x+m.button.width,w);
+    assert(m);assert.equal(m.button.width,26);assert(m.button.x>=frame.inner.x+frame.inner.width-m.panel.restDepth&&m.button.x+m.button.width<=w);
     assert(m.button.y+m.button.height<frame.inner.y+frame.inner.height/2);
     assert.equal(m.panel.origin.x,frame.inner.x+frame.inner.width);
     for(const p of [.05,.4,1])assert(traceAttachment(new Proxy({}, {get:()=> (...v)=>assert(v.every(Number.isFinite))}),m.panel,p));

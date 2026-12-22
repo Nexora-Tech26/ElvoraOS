@@ -44,9 +44,24 @@ for f in fixtures:
             else: x+=l["length"]/2;y+=(1 if edge=="top" else -1)*l["depth"]/2
             assert pixel(result,x,y,scale)==255
 if len(sys.argv)>1:
-    f=fixtures[0];g=f["g"]
-    output=surface(g["width"],g["height"],1);ctx=cairo.Context(output)
-    ctx.set_source_rgb(.55,.48,.67);ctx.paint();draw(ctx,f["path"])
-    for p in f["panels"]:draw(ctx,p["paths"][-1])
+    # Production contours, one panel per tile. The old diagnostic overlaid
+    # every panel at once, giving a misleading impression of the desktop.
+    f=fixtures[-1];g=f["g"];w,h=g["width"],g["height"]
+    tile_w,tile_h=640,360
+    output=surface(tile_w*2,(tile_h+28)*math.ceil(len(f["panels"])/2),1);ctx=cairo.Context(output)
+    ctx.set_source_rgb(.075,.075,.09);ctx.paint()
+    for index,p in enumerate(f["panels"]):
+        x=(index%2)*tile_w;y=(index//2)*(tile_h+28)
+        ctx.save();ctx.translate(x,y+24);ctx.scale(.5,.5)
+        ctx.set_source_rgb(.30,.34,.43);ctx.rectangle(0,0,w,h);ctx.fill()
+        draw(ctx,f["path"],(.125,.13,.16))
+        draw(ctx,p["paths"][-1],(.125,.13,.16))
+        for other in f["panels"]:
+            if other is not p and other["layout"]["restDepth"]:
+                # Resting tabs remain joined; no stacked open panels.
+                draw(ctx,other["paths"][0],(.125,.13,.16))
+        ctx.restore()
+        ctx.set_source_rgb(.93,.92,.97);ctx.set_font_size(15)
+        ctx.move_to(x+12,y+17);ctx.show_text(p["name"]+" — contour preview")
     path=Path(sys.argv[1]);path.parent.mkdir(parents=True,exist_ok=True);output.write_to_png(str(path))
 print("ELVORA_FRAME_VISUAL_GATE_OK")

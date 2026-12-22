@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expressive/frame.mjs';
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
-import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {frameLane,publishFrameLanes,registerFramePanelAccess,closeTaskbarPreviews} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
 import {notchLayout} from '../image/ubuntu/material-expressive/notch-layout.mjs';
 import {globalMenuLayout} from '../image/ubuntu/material-expressive/global-menu-layout.mjs';
 import {systemMenuLayout} from '../image/ubuntu/material-expressive/system-menu-layout.mjs';
@@ -62,10 +62,10 @@ class Actor extends Signals {
     show(){this.visible=true;}
     hide(){this.visible=false;}
 }
-const root=new Actor(), windows=new Actor(), panel=new Actor();
+const root=new Actor(), windows=new Actor(), panel=new Actor({visible:true});
 root.add_child(windows);root.add_child(panel);
 const firstMonitor={index:0,x:0,y:0,width:1920,height:1080,geometry_scale:1,inFullscreen:false};
-const layout=Object.assign(new Signals(),{uiGroup:root,primaryMonitor:firstMonitor,monitors:[firstMonitor]});
+const layout=Object.assign(new Signals(),{uiGroup:root,panelBox:panel,primaryMonitor:firstMonitor,monitors:[firstMonitor]});
 const tracked=new Map();
 layout.addChrome=(actor,params)=>{root.add_child(actor);tracked.set(actor,params);};
 layout.removeChrome=actor=>{
@@ -116,9 +116,9 @@ class NativeClockLease{sync(actor){this.release();this.actor=actor;if(actor)acto
 const kiwi=new Actor({visible:true});
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
-    Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
+    Clutter:{Actor,FixedLayout:class{}},St:{Widget:Actor,DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview,panel:{statusArea:{KiwiMenuButton:{container:kiwi}}}},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SystemMenu,systemMenuLayout,GlobalMenu,globalMenuLayout,DynamicNotch,notchLayout,NotchTimer,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SystemMenu,systemMenuLayout,GlobalMenu,globalMenuLayout,DynamicNotch,notchLayout,NotchTimer,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,registerFramePanelAccess,closeTaskbarPreviews,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -137,14 +137,14 @@ assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
 const firstNotch=screen._notch;assert(firstNotch?.visible);
 const firstGlobalMenu=screen._globalMenu;assert(firstGlobalMenu?.visible);
-const firstSystemMenu=screen._systemMenu;assert(firstSystemMenu?.visible);assert(!kiwi.visible);
+const firstSystemMenu=screen._systemMenu;assert(firstSystemMenu?.visible);assert(!kiwi.visible);assert(!panel.visible);
 assert(frameLane(firstMonitor).calendarReserved>0);
 const firstCalendar=screen._calendar;
 const firstMedia=screen._media;assert(firstMedia);const firstPower=screen._power;assert(firstPower);const firstStart=screen._start;assert(firstStart);assert(frame._superLease.active);assert(frameLane(firstMonitor).startReady);
 const firstControl=screen._control;assert(frameLane(firstMonitor).controlReserved>frameLane(firstMonitor).calendarReserved);
 screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
-mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);assert(kiwi.visible);assert(!firstSystemMenu.visible);
+mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);assert(kiwi.visible);assert(panel.visible);assert(!firstSystemMenu.visible);
 assert.equal(tracked.size,0);
 assert(previewArea.destroyed);assert.equal(frameLane(firstMonitor),null);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);

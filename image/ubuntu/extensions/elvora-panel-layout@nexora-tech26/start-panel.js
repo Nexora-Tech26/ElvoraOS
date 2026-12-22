@@ -7,7 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import {AttachedPanel} from './attached-panel.js';
 import {StartBackend} from './start-backend.js';
-import {startLayout} from './start-layout.mjs';
+import {startLayout,startButtonPosition} from './start-layout.mjs';
 import {parseColor} from './motion.mjs';
 
 export class StartPanel {
@@ -21,9 +21,18 @@ export class StartPanel {
             this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
             this._button.connect('clicked',()=>this.toggle());
             this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
-                if(this._content)this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.75)/.25)));
+                const pos=startButtonPosition(this.layout,p);
+                this._button.set_position(pos.x,pos.y);
+                this._root.set_child_above_sibling(this._button,null);
+                if(this._content){
+                    this._content.visible=Boolean(this._open&&p>=.88);
+                    this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+                    if(this._content.visible&&this._focusOnReveal){this._focusOnReveal=false;this._entry.clutter_text.grab_key_focus();}
+                }
             });
             this._build();this.setColor(color);
+            this._panel.prime(this.layout.spec);
+            root.set_child_above_sibling(this._button,null);
         }catch(e){this.destroy();throw e;}
     }
     toggle(){
@@ -39,16 +48,13 @@ export class StartPanel {
         this._entry.clutter_text.connect('text-changed',()=>{if(this._open)this._queueSearch();});
         this._entry.clutter_text.connect('activate',()=>this._rows[0]?._elvoraActivate());
         const top=new St.BoxLayout({style_class:'elvora-start-row'});
-        this._closeButton=new St.Button({style_class:'elvora-start-close',can_focus:true,accessible_name:'Close Elvora Start'});
-        this._closeButton.set_child(new St.Icon({icon_name:'elvora-menu-symbolic',icon_size:22}));
-        this._closeButton.connect('clicked',()=>this.close());
-        top.add_child(this._closeButton);top.add_child(this._entry);this._content.add_child(top);
+        top.add_child(this._entry);this._content.add_child(top);
         this._scroll=new St.ScrollView({x_expand:true,y_expand:true});this._content.add_child(this._scroll);
         this._list=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-start-list'});this._scroll.set_child(this._list);
         this._content.connect('key-press-event',(_actor,event)=>{
             const key=event.get_key_symbol();
             if(![Clutter.KEY_Up,Clutter.KEY_Down,Clutter.KEY_Tab,Clutter.KEY_ISO_Left_Tab].includes(key))return Clutter.EVENT_PROPAGATE;
-            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,this._closeButton];
+            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,this._button];
             const index=rows.indexOf(focus);
             const back=key===Clutter.KEY_Up||key===Clutter.KEY_ISO_Left_Tab||(key===Clutter.KEY_Tab&&Boolean(event.get_state()&Clutter.ModifierType.SHIFT_MASK));
             const chosen=rows[(index<0?0:(index+(back?-1:1)+rows.length)%rows.length)];
@@ -110,12 +116,11 @@ export class StartPanel {
     }
     open(){
         if(this._open)return;
-        this._onOpen();this._backend=new StartBackend();this._open=true;
+        this._onOpen();this._backend=new StartBackend();this._open=true;this._focusOnReveal=true;
         this._entry.set_text('');
         if(!this._panel.show(this.layout.spec))throw new Error('Start surface unavailable');
         this._root.set_child_above_sibling(this._content,null);this._root.set_child_above_sibling(this._button,null);
-        this._content.visible=true;this._button.checked=true;
-        this._entry.clutter_text.grab_key_focus();
+        this._button.checked=true;
         this._queueSearch();
         this._capture=global.stage.connect('captured-event',(_stage,event)=>{
             const type=event.type();
@@ -130,20 +135,24 @@ export class StartPanel {
         });
     }
     close(immediate=false){
-        this._open=false;this._cancelSearch();this._backend=null;
+        this._open=false;this._focusOnReveal=false;this._cancelSearch();this._backend=null;
         if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
         const focus=global.stage.get_key_focus();
         if(focus&&this._content?.contains(focus))global.stage.set_key_focus(null);
         if(this._content)this._content.visible=false;
         if(this._button)this._button.checked=false;
         this._list?.destroy_all_children();this._rows=[];
-        if(immediate)this._panel?.reset();else this._panel?.close();
+        if(immediate&&this._panel){
+            this._panel.reset();this._panel.prime(this.layout.spec);
+            const pos=startButtonPosition(this.layout,0);
+            this._button.set_position(pos.x,pos.y);this._root.set_child_above_sibling(this._button,null);
+        }else this._panel?.close();
     }
     setColor(color){
         this._panel?.setColor(color);
         const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         const ink=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#FFFFFF';
-        this._button?.set_style('color: '+ink+'; background-color: '+color+';');this._content?.set_style('color: '+ink+';');
+        this._button?.set_style('color: '+ink+'; background-color: transparent;');this._content?.set_style('color: '+ink+';');
     }
     destroy(){this.close(true);this._panel?.destroy();this._content?.destroy();this._button?.destroy();}
 }
