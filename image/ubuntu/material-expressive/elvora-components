@@ -7,11 +7,13 @@ gi.require_version("Gtk","4.0")
 gi.require_version("Adw","1")
 gi.require_foreign("cairo")
 import cairo
-from gi.repository import Adw, Gtk, Gio, GLib
+from gi.repository import Adw, Gtk, Gio, GLib, GObject
 from elvora_material.widgets import (MaterialTheme, set_accessible_label, switch,
                                      entry, password_entry, dropdown, menu_button)
 from elvora_material.containers import card
 from elvora_material.feedback import slider, confirmation
+from elvora_material.style import contrast_report
+from elvora_material.palette import contrast
 
 class Gallery(Adw.Application):
     def __init__(self):
@@ -102,6 +104,7 @@ class Gallery(Adw.Application):
             label.set_size_request(112,60);swatches.insert(label,-1);self.swatches[role]=label
         self.build_layouts()
         self.build_feedback()
+        self.build_appearance()
         self.window.connect("close-request",self.closed)
         self.theme.on_changed=self.update_palette_labels
         self.update_palette_labels()
@@ -152,6 +155,33 @@ class Gallery(Adw.Application):
             button=Gtk.Button(label=label);button.add_css_class("elvora-material-feedback-button")
             button.connect("clicked",callback);actions.insert(button,-1)
         body.append(actions);body.append(self.feedback.widget)
+    def build_appearance(self):
+        scroll=Gtk.ScrolledWindow(vexpand=True)
+        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin_top=20,margin_bottom=24,margin_start=20,margin_end=20)
+        scroll.set_child(body);self.navigation.add_page("appearance","Appearance",scroll)
+        self.settings=Gtk.Settings.get_default()
+        self.original_motion=self.settings.get_property("gtk-enable-animations")
+        self.preview_mode=dropdown("Preview palette",["Wallpaper / system","Light","Dark"])
+        # One palette selection shared by both pages.
+        self.mode_choice.bind_property("selected",self.preview_mode,"selected",GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
+        self.reduce_motion=switch("Reduce animation in this app",False)
+        self.reduce_motion.connect("notify::active",self.motion_preview_changed)
+        panel=card("Preview preferences","Changes apply only to this gallery.")
+        panel.append(self.labeled("Palette",self.preview_mode))
+        panel.append(self.labeled("Reduce motion",self.reduce_motion))
+        body.append(panel)
+        body.append(self.heading("Contrast checks"))
+        self.audit_summary=Gtk.Label(xalign=0,wrap=True);body.append(self.audit_summary)
+        self.audit_labels=[]
+        grid=Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,homogeneous=True,column_spacing=10,row_spacing=10,max_children_per_line=2)
+        for index,_ in enumerate(contrast_report(self.theme.palette)):
+            label=Gtk.Label(xalign=0,wrap=True)
+            label.add_css_class("elvora-contrast-sample");label.add_css_class("pair-"+str(index))
+            label.set_size_request(200,68)
+            grid.insert(label,-1);self.audit_labels.append(label)
+        body.append(grid)
+    def motion_preview_changed(self,*_):
+        self.settings.set_property("gtk-enable-animations",self.original_motion and not self.reduce_motion.get_active())
     def preview_busy(self,*_):
         self.progress.set_indeterminate();self.feedback.set_state("busy")
     def preview_complete(self,*_):
@@ -197,10 +227,26 @@ class Gallery(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK if self.theme.mode=="dark" else Adw.ColorScheme.FORCE_LIGHT)
         self.info.set_text("Light palette" if self.theme.mode=="light" else "Dark palette")
         for role,label in self.swatches.items():label.set_text(role+"\n"+self.theme.palette[role])
+        rows=contrast_report(self.theme.palette)
+        passed=0
+        for label,(name,bg,fg,minimum) in zip(self.audit_labels,rows):
+            ratio=contrast(bg,fg);ok=ratio>=minimum;passed+=ok
+            label.set_text(f"{name}\n{ratio:.2f}:1 / {minimum:g}:1 — {'Pass' if ok else 'Fail'}")
+        self.audit_summary.set_text(f"{passed} of {len(rows)} semantic contrast checks passed")
     def closed(self,*_):
         if self.theme:self.theme.dispose();self.theme=None
+        if hasattr(self,"settings"):self.settings.set_property("gtk-enable-animations",self.original_motion)
         self.window=None
         return False
+
+def pump(seconds=.15):
+    deadline=time.monotonic()+seconds
+    context=GLib.MainContext.default()
+    while time.monotonic()<deadline:
+        for _ in range(32):
+            if not context.pending():break
+            context.iteration(False)
+        time.sleep(.005)
 
 def self_test():
     app=Gallery();assert app.register(None);app.activate()
@@ -219,8 +265,15 @@ def self_test():
     app.actions.activate_action("status",None);assert not app.status.get_visible()
     app.actions.activate_action("status",None);assert app.status.get_visible()
     app.actions.activate_action("reset",None);assert app.entry.get_text()=="" and app.password.get_text()==""
-    app.mode_choice.set_selected(1);assert app.theme.mode=="light"
-    app.mode_choice.set_selected(2);assert app.theme.mode=="dark"
+    assert set(app.navigation.pages)=={"controls","layouts","feedback","appearance"}
+    app.navigation.select("appearance")
+    for selected,mode in ((1,"light"),(2,"dark")):
+        app.preview_mode.set_selected(selected)
+        assert app.theme.mode==mode and app.mode_choice.get_selected()==selected
+        assert all("Pass" in label.get_text() for label in app.audit_labels)
+        assert "10 of 10" in app.audit_summary.get_text()
+    app.navigation.select("controls")
+    pump(.4)
     surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,160,80)
     for ctrl in app.theme.controls:ctrl.draw(ctrl.area,cairo.Context(surface),160,80)
     assert any(surface.get_data())
@@ -244,12 +297,23 @@ def self_test():
     assert app.secondary_metric.value.get_text()=="4"
     app.metric.draw(app.metric.area,cairo.Context(surface),160,80)
     settings=Gtk.Settings.get_default();original=settings.get_property("gtk-enable-animations")
+    settings.set_property("gtk-enable-animations",True)
+    app.navigation.select("feedback");pump(.5)
+    assert app.progress.widget.get_mapped()
+    app.level.set_value(80);assert app.progress.tick and app.progress.motion.running
+    app.preview_busy();assert app.progress.timer and not app.progress.tick
     settings.set_property("gtk-enable-animations",False)
+    assert not app.progress.timer and app.progress.indeterminate
+    app.navigation.select("appearance");pump()
+    app.reduce_motion.set_active(True)
+    assert not settings.get_property("gtk-enable-animations")
     app.metric.set_shape("wave");assert not app.metric.morph.running
     assert app.tabs.stack.get_transition_duration()==0
     assert app.navigation.revealer.get_transition_duration()==0
     app.navigation.select("feedback");assert app.navigation.selected=="feedback"
-    assert app.level.get_accessible_role()==Gtk.AccessibleRole.SLIDER
+    pump()
+    assert app.level.get_accessible_role()==Gtk.AccessibleRole.SLIDER, app.level.get_accessible_role()
+    assert app.level.grab_focus()
     assert app.progress.widget.get_accessible_role()==Gtk.AccessibleRole.PROGRESS_BAR
     app.level.set_value(70);assert app.progress.widget.get_fraction()==.7
     app.preview_busy();assert app.progress.indeterminate and not app.progress.timer
@@ -257,7 +321,10 @@ def self_test():
     app.preview_error();assert app.feedback.state=="error"
     dialog=app.preview_reset()
     assert dialog.get_default_response()=="cancel" and dialog.get_close_response()=="cancel"
-    dialog.close();assert app.level.get_value()==100
+    closed=[]
+    dialog.connect("response",lambda _d,response:closed.append(response))
+    pump();dialog.close();pump()
+    assert closed==["cancel"] and app.level.get_value()==100
     outcomes=[]
     dialog=confirmation("Test","Confirm?",outcomes.append,destructive=True)
     assert dialog.get_response_appearance("confirm")==Adw.ResponseAppearance.DESTRUCTIVE
@@ -265,6 +332,7 @@ def self_test():
     dialog.emit("response","cancel");assert outcomes==[True]
     app.reset_feedback(True);assert app.level.get_value()==0 and app.feedback.state=="idle"
     assert app.feedback.widget.get_transition_duration()==0
+    app.reduce_motion.set_active(False)
     settings.set_property("gtk-enable-animations",original)
     old_theme=app.theme;old_tile=app.metric;old_tabs=app.tabs;old_progress=app.progress;old_feedback=app.feedback
     app.window.close();assert old_theme.disposed and old_tile.disposed and old_tabs.disposed and old_progress.disposed and old_feedback.disposed

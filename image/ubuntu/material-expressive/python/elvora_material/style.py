@@ -1,6 +1,6 @@
 """Validated, scoped GTK CSS generated from Elvora's shared semantic palette."""
 import re
-from .palette import PAIRS, ROLES, contrast
+from .palette import PAIRS, ROLES, contrast, readable
 from .feedback_model import feedback_color
 
 _HEX = re.compile(r"#[a-fA-F0-9]{6}\Z")
@@ -12,11 +12,23 @@ def validate_palette(palette):
         raise ValueError("Insufficient Material contrast")
     return dict(palette)
 
+def contrast_report(palette):
+    """Report the exact semantic colors used by the scoped CSS."""
+    p=validate_palette(palette)
+    surface=p["surface"]
+    focus=feedback_color(p)
+    border=p["outline"] if contrast(p["outline"],surface)>=3 else p["muted"]
+    return [(f"{bg} / {fg}",p[bg],p[fg],4.5) for bg,fg in PAIRS]+[
+        ("Keyboard focus",surface,focus,3.0),
+        ("Progress fill",surface,feedback_color(p),3.0),
+        ("Control outline",surface,border,3.0),
+    ]
+
 def widget_css(palette, motion=True):
     p=validate_palette(palette)
     surface,text,muted,primary,on_primary=(p[n] for n in ("surface","text","muted","primary","onPrimary"))
     border=p["outline"] if contrast(p["outline"],surface)>=3 else muted
-    focus=primary if contrast(primary,surface)>=3 else text
+    focus=feedback_color(p)
     transition="transition: background-color 180ms ease, color 180ms ease, border-radius 180ms ease;" if motion else "transition: none;"
     css=f"""
 .elvora-material .elvora-shape-button {{
@@ -152,4 +164,6 @@ def widget_css(palette, motion=True):
 .elvora-material .elvora-material-feedback-button:active,
 .elvora-material .elvora-material-dialog button:active {{ border-radius: 12px; }}
 """
+    for index,(_,bg,fg,_) in enumerate(contrast_report(p)):
+        css+=f".elvora-material .elvora-contrast-sample.pair-{index} {{ background-color: {bg}; color: {readable(bg,fg)}; border-left: 6px solid {fg}; border-radius: 16px 8px 16px 16px; padding: 10px; }}\n"
     return css

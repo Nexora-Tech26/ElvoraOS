@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=112
+part=113
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -10,7 +10,25 @@ mkdir -p "$out"
 # Refuse to mix artifacts from different runs.
 if compgen -G "$out/ElvoraOS-Part*-*.iso" >/dev/null; then echo "Use a clean output directory" >&2; exit 2; fi
 work="$(mktemp -d)"
-trap 'sudo umount -R "$work/root/dev" 2>/dev/null || true; sudo umount "$work/root/proc" 2>/dev/null || true; sudo umount "$work/root/sys" 2>/dev/null || true; sudo rm -rf "$work"' EXIT
+cleanup() {
+  local result=$?
+  trap - EXIT
+  sudo umount -R "$work/root/dev" 2>/dev/null || true
+  sudo umount "$work/root/proc" 2>/dev/null || true
+  sudo umount "$work/root/sys" 2>/dev/null || true
+  local mounts
+  if ! mounts="$(findmnt -rn -o TARGET)"; then
+    echo "Cleanup: cannot inspect mounts; preserving $work" >&2
+    return 1
+  fi
+  if printf '%s\n' "$mounts" | awk -v p="$work" '$0 == p || index($0,p "/") == 1 { found=1 } END { exit !found }'; then
+    echo "Cleanup: mounts remain under $work; refusing recursive removal" >&2
+    return 1
+  fi
+  sudo rm -rf --one-file-system -- "$work"
+  return "$result"
+}
+trap cleanup EXIT
 root="$work/root"
 sudo debootstrap --arch="$arch" resolute "$root" "$mirror/"
 sudo chroot "$root" dpkg --print-architecture | grep -Fx "$arch"
@@ -181,7 +199,7 @@ sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory d
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-installer --self-test | tee "$out/installer-gui-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-welcome --self-test | tee "$out/oobe-gui-gate.txt"
 grep -Fx ELVORA_OOBE_GUI_OK "$out/oobe-gui-gate.txt"
-sudo chroot "$root" env GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/libexec/elvora/material-expressive/elvora-components --self-test 2>&1 | tee "$out/component-gallery-gate.txt"
+sudo chroot "$root" timeout 60 env GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=test GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/libexec/elvora/material-expressive/elvora-components --self-test 2>&1 | tee "$out/component-gallery-gate.txt"
 grep -Fx ELVORA_COMPONENT_GALLERY_GUI_OK "$out/component-gallery-gate.txt"
 sudo chroot "$root" apt-get purge -y xvfb xauth
 bash build/install-encryption.sh "$root" "$out"
