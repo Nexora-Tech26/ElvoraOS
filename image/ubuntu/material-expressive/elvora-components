@@ -11,6 +11,7 @@ from gi.repository import Adw, Gtk, Gio, GLib
 from elvora_material.widgets import (MaterialTheme, set_accessible_label, switch,
                                      entry, password_entry, dropdown, menu_button)
 from elvora_material.containers import card
+from elvora_material.feedback import slider, confirmation
 
 class Gallery(Adw.Application):
     def __init__(self):
@@ -100,6 +101,7 @@ class Gallery(Adw.Application):
             label=Gtk.Label(label=role);label.add_css_class("elvora-preview-swatch");label.add_css_class("swatch-"+role)
             label.set_size_request(112,60);swatches.insert(label,-1);self.swatches[role]=label
         self.build_layouts()
+        self.build_feedback()
         self.window.connect("close-request",self.closed)
         self.theme.on_changed=self.update_palette_labels
         self.update_palette_labels()
@@ -132,6 +134,38 @@ class Gallery(Adw.Application):
             button=self.theme.button("Next tab");button.connect("clicked",lambda _b,k=next_key:self.tabs.select(k));inner.append(button)
             self.tabs.add_page(key,title,card(title,child=inner))
         self.tabs.select("overview");body.append(self.tabs.widget)
+    def build_feedback(self):
+        scroll=Gtk.ScrolledWindow(vexpand=True)
+        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin_top=20,margin_bottom=24,margin_start=20,margin_end=20)
+        scroll.set_child(body);self.navigation.add_page("feedback","Feedback",scroll)
+        self.level=slider("Sample completion",value=35,digits=0)
+        self.progress=self.theme.progress("Sample progress")
+        self.feedback=self.theme.status_view()
+        self.progress.set_fraction(.35)
+        self.level.connect("value-changed",lambda w:self.progress.set_fraction(w.get_value()/100))
+        panel=card("Progress","Set a value or preview an activity.")
+        panel.append(self.level);panel.append(self.progress.widget)
+        body.append(panel)
+        actions=Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,column_spacing=8,row_spacing=8)
+        for label,callback in (("Working",self.preview_busy),("Complete",self.preview_complete),
+                               ("Error example",self.preview_error),("Reset preview",self.preview_reset)):
+            button=Gtk.Button(label=label);button.add_css_class("elvora-material-feedback-button")
+            button.connect("clicked",callback);actions.insert(button,-1)
+        body.append(actions);body.append(self.feedback.widget)
+    def preview_busy(self,*_):
+        self.progress.set_indeterminate();self.feedback.set_state("busy")
+    def preview_complete(self,*_):
+        self.level.set_value(100);self.progress.set_fraction(1);self.feedback.set_state("success")
+    def preview_error(self,*_):
+        self.progress.set_fraction(self.level.get_value()/100)
+        self.feedback.set_state("error","Sample task could not finish")
+    def reset_feedback(self,confirmed):
+        if confirmed:
+            self.level.set_value(0);self.progress.set_fraction(0);self.feedback.set_state("idle")
+    def preview_reset(self,*_):
+        dialog=confirmation("Reset preview?","The sample value and activity will be reset.",self.reset_feedback,"Reset")
+        dialog.present(self.window)
+        return dialog
     def change_shape(self,*_):
         self.shape_index=(self.shape_index+1)%len(self.shape_names)
         self.metric.set_shape(self.shape_names[self.shape_index])
@@ -171,7 +205,7 @@ class Gallery(Adw.Application):
 def self_test():
     app=Gallery();assert app.register(None);app.activate()
     assert len(app.theme.controls)==8
-    assert len(app.theme.layouts)==4
+    assert len(app.theme.layouts)==6
     app.primary.emit("clicked");assert app.clicks==1
     app.toggle.set_active(True);assert app.theme.controls[2].transition.state=="selected"
     assert not app.disabled.get_sensitive() and not app.disabled_switch.get_sensitive()
@@ -214,9 +248,26 @@ def self_test():
     app.metric.set_shape("wave");assert not app.metric.morph.running
     assert app.tabs.stack.get_transition_duration()==0
     assert app.navigation.revealer.get_transition_duration()==0
+    app.navigation.select("feedback");assert app.navigation.selected=="feedback"
+    assert app.level.get_accessible_role()==Gtk.AccessibleRole.SLIDER
+    assert app.progress.widget.get_accessible_role()==Gtk.AccessibleRole.PROGRESS_BAR
+    app.level.set_value(70);assert app.progress.widget.get_fraction()==.7
+    app.preview_busy();assert app.progress.indeterminate and not app.progress.timer
+    app.preview_complete();assert app.feedback.state=="success" and app.progress.widget.get_fraction()==1
+    app.preview_error();assert app.feedback.state=="error"
+    dialog=app.preview_reset()
+    assert dialog.get_default_response()=="cancel" and dialog.get_close_response()=="cancel"
+    dialog.close();assert app.level.get_value()==100
+    outcomes=[]
+    dialog=confirmation("Test","Confirm?",outcomes.append,destructive=True)
+    assert dialog.get_response_appearance("confirm")==Adw.ResponseAppearance.DESTRUCTIVE
+    dialog.emit("response","confirm");assert outcomes==[True]
+    dialog.emit("response","cancel");assert outcomes==[True]
+    app.reset_feedback(True);assert app.level.get_value()==0 and app.feedback.state=="idle"
+    assert app.feedback.widget.get_transition_duration()==0
     settings.set_property("gtk-enable-animations",original)
-    old_theme=app.theme;old_tile=app.metric;old_tabs=app.tabs
-    app.window.close();assert old_theme.disposed and old_tile.disposed and old_tabs.disposed
+    old_theme=app.theme;old_tile=app.metric;old_tabs=app.tabs;old_progress=app.progress;old_feedback=app.feedback
+    app.window.close();assert old_theme.disposed and old_tile.disposed and old_tabs.disposed and old_progress.disposed and old_feedback.disposed
     app.quit();print("ELVORA_COMPONENT_GALLERY_GUI_OK")
 
 if __name__=="__main__":

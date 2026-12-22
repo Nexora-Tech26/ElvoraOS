@@ -158,6 +158,12 @@ class MaterialTheme:
     def sidebar(self):
         from .containers import SidebarView
         return self._track_layout(SidebarView(self.contract))
+    def progress(self,label):
+        from .feedback import MaterialProgress
+        return self._track_layout(MaterialProgress(self.contract,label))
+    def status_view(self):
+        from .feedback import StatusView
+        return self._track_layout(StatusView(self.contract))
     def dispose(self):
         if self.disposed:return
         self.disposed=True

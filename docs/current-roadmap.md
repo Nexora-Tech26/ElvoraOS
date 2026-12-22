@@ -84,7 +84,7 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 111: **Part 112 — Sliders, progress, dialogs, state transitions and focus accessibility.**
+Next after Part 112: **Part 113 — Component gallery and reduced-motion/contrast regression tests.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

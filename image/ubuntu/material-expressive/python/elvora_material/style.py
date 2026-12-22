@@ -1,6 +1,7 @@
 """Validated, scoped GTK CSS generated from Elvora's shared semantic palette."""
 import re
 from .palette import PAIRS, ROLES, contrast
+from .feedback_model import feedback_color
 
 _HEX = re.compile(r"#[a-fA-F0-9]{6}\Z")
 
@@ -110,4 +111,45 @@ def widget_css(palette, motion=True):
     for role,fg in {"primary":"onPrimary","secondary":"onSecondary","tertiary":"onTertiary","surface":"text","frame":"text"}.items():
         css+=f".elvora-material .elvora-material-card.tone-{role} {{ background-color: {p[role]}; color: {p[fg]}; }}\n"
         css+=f".elvora-material .elvora-material-tile.tone-{role} label {{ color: {p[fg]}; }}\n"
+    fill=feedback_color(p)
+    thumb_border=on_primary if fill==primary else surface
+    css+=f"""
+.elvora-material .elvora-material-slider {{
+    color: {text}; padding: 8px; min-height: 36px;
+}}
+.elvora-material .elvora-material-slider trough,
+.elvora-material .elvora-material-progress trough {{
+    background-color: {surface}; border: 1px solid {border}; border-radius: 999px;
+    min-height: 10px; box-shadow: none;
+}}
+.elvora-material .elvora-material-slider highlight,
+.elvora-material .elvora-material-progress progress {{
+    background-color: {fill}; border: 0; border-radius: 999px;
+    min-height: 10px; box-shadow: none;
+}}
+.elvora-material .elvora-material-slider slider {{
+    background-color: {fill}; border: 2px solid {thumb_border}; border-radius: 999px;
+    min-width: 24px; min-height: 24px; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-slider:active slider {{ border-radius: 8px; }}
+.elvora-material .elvora-material-slider:disabled slider,
+.elvora-material .elvora-material-slider:disabled highlight {{ background-color: {muted}; }}
+.elvora-material .elvora-material-slider:focus-visible,
+.elvora-material .elvora-material-feedback-button:focus-visible,
+.elvora-material .elvora-material-dialog button:focus-visible {{
+    outline: 2px solid {focus}; outline-offset: 2px;
+}}
+.elvora-material .elvora-material-progress {{ color: {text}; }}
+.elvora-material .elvora-material-status {{
+    color: {text}; background-color: {surface}; border: 1px solid {border};
+    padding: 12px; border-radius: 20px 10px 20px 20px;
+}}
+.elvora-material .elvora-material-status .status-success image,
+.elvora-material .elvora-material-status .status-busy image {{ color: {fill}; }}
+.elvora-material .elvora-material-status .status-error {{ font-weight: bold; }}
+.elvora-material .elvora-material-feedback-button,
+.elvora-material .elvora-material-dialog button {{ min-height: 36px; border-radius: 20px; {transition} }}
+.elvora-material .elvora-material-feedback-button:active,
+.elvora-material .elvora-material-dialog button:active {{ border-radius: 12px; }}
+"""
     return css
