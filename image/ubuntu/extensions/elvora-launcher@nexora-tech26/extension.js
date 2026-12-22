@@ -367,11 +367,12 @@ export default class ElvoraTaskbar extends Extension {
         const monitor = this._selectedMonitor();
         this._monitor = monitor;
         if (!monitor) { this._bounds = null; this._setVisible(false, true); this._syncNativeDash(); return; }
+        this._lane=frameLane(monitor);
         this._shown = this._islandVisibility();
+        if(this._lane?.startReady&&(this._shown.apps||this._shown.folders))this._shown.launcher=false;
         for (const [island, visible] of [[this._left, this._shown.launcher],
             [this._apps, this._shown.apps], [this._right, this._shown.folders]])
             island.get_parent().visible = visible;
-        this._lane=frameLane(monitor);
         const vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
         const changed=this._vertical!==Boolean(vertical);
         this._vertical=Boolean(vertical);

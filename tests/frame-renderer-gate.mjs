@@ -5,6 +5,7 @@ import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expr
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {startLayout} from '../image/ubuntu/material-expressive/start-layout.mjs';
 import {powerLayout} from '../image/ubuntu/material-expressive/power-layout.mjs';
 import {mediaLayout} from '../image/ubuntu/material-expressive/media-layout.mjs';
 import {notificationLayout} from '../image/ubuntu/material-expressive/notification-layout.mjs';
@@ -70,7 +71,7 @@ layout.removeChrome=actor=>{
 const mode=Object.assign(new Signals(),{hasWindows:true,isLocked:false,isGreeter:false});
 const overview=Object.assign(new Signals(),{visible:false});
 const display=new Signals(),settings=new Signals(),watch=new Signals();
-let choice='prefer-dark';settings.get_string=()=>choice;
+let choice='prefer-dark';settings.get_string=()=>choice;settings.get_boolean=()=>false;
 watch.cancel=()=>watch.cancelled=true;
 const Gio={Settings:{new:()=>settings},File:{new_for_path:()=>({monitor_directory:()=>watch})},FileMonitorFlags:{WATCH_MOVES:1}};
 const idle=new Map();let idleId=1;
@@ -102,12 +103,14 @@ class ControlCenter extends CalendarRail{constructor(parent,geometry,color){supe
 class NotificationCenter extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=notificationLayout(geometry);}}
 class MediaPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=mediaLayout(geometry);}}
 class PowerPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=powerLayout(geometry);}}
+class StartPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=startLayout(geometry);}}
+class SuperLease{acquire(){this.active=true;}release(){this.active=false;}}
 class NativeClockLease{sync(){}release(){}}
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -126,7 +129,7 @@ assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
 assert(frameLane(firstMonitor).calendarReserved>0);
 const firstCalendar=screen._calendar;
-const firstMedia=screen._media;assert(firstMedia);const firstPower=screen._power;assert(firstPower);
+const firstMedia=screen._media;assert(firstMedia);const firstPower=screen._power;assert(firstPower);const firstStart=screen._start;assert(firstStart);assert(frame._superLease.active);assert(frameLane(firstMonitor).startReady);
 const firstControl=screen._control;assert(frameLane(firstMonitor).controlReserved>frameLane(firstMonitor).calendarReserved);
 screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
@@ -162,7 +165,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
-assert(firstPower.destroyed);assert.equal(screen._power,null);assert(secondary._power);assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
+assert(firstStart.destroyed);assert.equal(screen._start,null);assert(secondary._start);assert(firstPower.destroyed);assert.equal(screen._power,null);assert(secondary._power);assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
 assert(firstRail.destroyed);assert(firstCalendar.destroyed);assert(firstControl.destroyed);assert(secondary._control);assert.equal(screen._workspaces,null);assert(secondary._workspaces);
 refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
 refreshed.inFullscreen=false;display.emit('in-fullscreen-changed');

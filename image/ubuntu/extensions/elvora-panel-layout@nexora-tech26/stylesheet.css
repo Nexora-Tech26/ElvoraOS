@@ -141,3 +141,20 @@
 .elvora-power-action { border-radius: 18px; padding: 8px; background-color: rgba(128,128,128,0.16); }
 .elvora-power-action:hover, .elvora-power-action:checked { background-color: rgba(128,128,128,0.34); }
 .elvora-power-status { font-size: 12px; }
+
+/* Part 106: independently owned Start surfaces, not native app-grid styling. */
+.elvora-start-trigger { border-radius: 22px 22px 0 0; padding: 3px; }
+.elvora-start-trigger:hover, .elvora-start-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
+.elvora-start-trigger:focus, .elvora-start-result:focus { border: 2px solid -st-accent-color; }
+.elvora-start-content { spacing: 10px; }
+.elvora-start-search { border-radius: 25px; padding: 10px 14px; background-color: rgba(128,128,128,0.18); }
+.elvora-start-list { spacing: 5px; }
+.elvora-start-group { font-weight: bold; padding: 5px 8px; }
+.elvora-start-result { border-radius: 18px; padding: 7px 10px; background-color: rgba(128,128,128,0.10); }
+.elvora-start-result:hover, .elvora-start-result:focus { background-color: rgba(128,128,128,0.27); }
+.elvora-start-row { spacing: 11px; }
+.elvora-start-title { font-weight: bold; }
+.elvora-start-description, .elvora-start-status { font-size: 12px; }
+
+.elvora-start-close { border-radius: 20px; padding: 8px; background-color: rgba(128,128,128,0.16); }
+.elvora-start-close:hover, .elvora-start-close:focus { background-color: rgba(128,128,128,0.30); }
