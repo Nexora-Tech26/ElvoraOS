@@ -1,0 +1,79 @@
+"""Validated, scoped GTK CSS generated from Elvora's shared semantic palette."""
+import re
+from .palette import PAIRS, ROLES, contrast
+
+_HEX = re.compile(r"#[a-fA-F0-9]{6}\Z")
+
+def validate_palette(palette):
+    if set(palette) != set(ROLES) or not all(isinstance(v,str) and _HEX.fullmatch(v) for v in palette.values()):
+        raise ValueError("Invalid Material palette")
+    if any(contrast(palette[a],palette[b]) < 4.5 for a,b in PAIRS):
+        raise ValueError("Insufficient Material contrast")
+    return dict(palette)
+
+def widget_css(palette, motion=True):
+    p=validate_palette(palette)
+    surface,text,muted,primary,on_primary=(p[n] for n in ("surface","text","muted","primary","onPrimary"))
+    border=p["outline"] if contrast(p["outline"],surface)>=3 else muted
+    focus=primary if contrast(primary,surface)>=3 else text
+    transition="transition: background-color 180ms ease, color 180ms ease, border-radius 180ms ease;" if motion else "transition: none;"
+    css=f"""
+.elvora-material .elvora-shape-button {{
+    background: transparent; border: 0; padding: 4px; box-shadow: none;
+}}
+.elvora-material .elvora-shape-button:focus-visible,
+.elvora-material .elvora-material-switch:focus-visible,
+.elvora-material .elvora-material-input:focus-visible,
+.elvora-material .elvora-material-dropdown:focus-visible,
+.elvora-material .elvora-material-menu > button:focus-visible {{
+    outline: 2px solid {focus}; outline-offset: 2px;
+}}
+.elvora-material .elvora-material-switch {{
+    min-width: 56px; min-height: 32px;
+    background-color: {surface}; color: {text};
+    border: 2px solid {border}; border-radius: 999px; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-switch slider {{
+    min-width: 24px; min-height: 24px;
+    background-color: {text}; border: 0; border-radius: 999px; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-switch:checked {{
+    background-color: {primary}; color: {on_primary}; border-color: {primary};
+}}
+.elvora-material .elvora-material-switch:checked slider {{ background-color: {on_primary}; }}
+.elvora-material .elvora-material-switch:disabled {{ background-color: {surface}; border-color: {border}; color: {muted}; }}
+.elvora-material .elvora-material-switch:disabled slider {{ background-color: {muted}; }}
+.elvora-material .elvora-material-input {{
+    min-height: 40px; padding: 6px 12px; border-radius: 20px;
+    background-color: {surface}; color: {text}; border: 1px solid {border}; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-input:focus-within {{ border-color: {focus}; border-radius: 12px; }}
+.elvora-material .elvora-material-input:disabled {{ color: {muted}; }}
+.elvora-material .elvora-material-input selection {{ background-color: {primary}; color: {on_primary}; }}
+.elvora-material .elvora-material-dropdown > button,
+.elvora-material .elvora-material-menu > button {{
+    min-height: 40px; padding: 6px 14px; border-radius: 20px;
+    background-color: {surface}; color: {text}; border: 1px solid {border}; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-dropdown > button:hover,
+.elvora-material .elvora-material-menu > button:hover {{ border-color: {focus}; }}
+.elvora-material .elvora-material-dropdown > button:active,
+.elvora-material .elvora-material-menu > button:active,
+.elvora-material .elvora-material-menu > button:checked {{ border-radius: 12px; background-color: {primary}; color: {on_primary}; }}
+.elvora-material .elvora-material-dropdown > button:disabled,
+.elvora-material .elvora-material-menu > button:disabled {{ color: {muted}; }}
+.elvora-material .elvora-material-popup > contents {{
+    border-radius: 24px; padding: 8px; background-color: {surface}; color: {text}; border: 1px solid {border};
+}}
+.elvora-material .elvora-material-popup modelbutton,
+.elvora-material .elvora-material-dropdown row {{ border-radius: 12px; padding: 6px; }}
+.elvora-material .elvora-material-popup modelbutton:hover,
+.elvora-material .elvora-material-dropdown row:selected {{ background-color: {primary}; color: {on_primary}; }}
+.elvora-material .elvora-material-popup modelbutton:disabled {{ color: {muted}; }}
+"""
+    for role,fg in {"primary":"onPrimary","secondary":"onSecondary","tertiary":"onTertiary","surface":"text"}.items():
+        css+=f".elvora-material .elvora-shape-button.{role} label {{ color: {p[fg]}; }}\n"
+    css+=f".elvora-material .elvora-shape-button:disabled label {{ color: {text}; }}\n"
+    for role,fg in {"primary":"onPrimary","secondary":"onSecondary","tertiary":"onTertiary","surface":"text","frame":"text"}.items():
+        css+=f".elvora-material .elvora-preview-swatch.swatch-{role} {{ background-color: {p[role]}; color: {p[fg]}; border-radius: 16px; padding: 6px; }}\n"
+    return css

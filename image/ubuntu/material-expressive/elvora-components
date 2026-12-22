@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive Elvora shared component gallery. No system settings are modified."""
+"""Interactive gallery exercising the installed Elvora Material widget library."""
 import sys
 import time
 import gi
@@ -7,92 +7,20 @@ gi.require_version("Gtk","4.0")
 gi.require_version("Adw","1")
 gi.require_foreign("cairo")
 import cairo
-from gi.repository import Adw, Gtk, Gdk, GLib, GObject
-from gtk_model import (load_contract,active_palette,state_dir,select_state,component_colors,
-                       rgb,draw_contour,ShapeTransition)
-
-def set_accessible_label(widget,label):
-    # Accommodate GI versions that require an explicit GValue array.
-    try:
-        widget.update_property([Gtk.AccessibleProperty.LABEL],[label])
-    except TypeError:
-        value=GObject.Value()
-        value.init(GObject.TYPE_STRING)
-        value.set_string(label)
-        widget.update_property([Gtk.AccessibleProperty.LABEL],[value])
-
-class ExpressiveButton:
-    def __init__(self,contract,palette,component,label,toggle=False):
-        self.contract=contract;self.palette=palette;self.component=component
-        self.transition=ShapeTransition(contract,component);self.tick=0
-        self.button=Gtk.ToggleButton() if toggle else Gtk.Button()
-        self.button.add_css_class("elvora-preview-button")
-        self.button.add_css_class(contract["components"][component]["role"])
-        self.button.set_focusable(True)
-        self.button.set_tooltip_text(label)
-        self.area=Gtk.DrawingArea()
-        self.area.set_can_target(False)
-        self.area.set_content_width(contract["components"][component]["minimum"][0])
-        self.area.set_content_height(contract["components"][component]["minimum"][1])
-        self.area.set_draw_func(self.draw)
-        self.label=Gtk.Label(label=label)
-        self.label.set_can_target(False)
-        overlay=Gtk.Overlay();overlay.set_child(self.area)
-        overlay.add_overlay(self.label)
-        self.button.set_child(overlay)
-        # Native button role/actions remain intact; explicitly name custom child.
-        set_accessible_label(self.button,label)
-        self.settings=Gtk.Settings.get_default()
-        self.motion_signal=self.settings.connect("notify::gtk-enable-animations",self.preference_changed)
-        self.button.connect("state-flags-changed",self.state_changed)
-        self.button.connect("unmap",lambda *_:self.stop())
-        if toggle:self.button.connect("toggled",self.state_changed)
-
-    def now(self):return GLib.get_monotonic_time()/1000
-    def stopped(self):return not self.settings.get_property("gtk-enable-animations") or not self.button.get_mapped()
-    def state_changed(self,*_):
-        flags=self.button.get_state_flags()
-        state=select_state(disabled=not self.button.get_sensitive(),pressed=bool(flags&Gtk.StateFlags.ACTIVE),
-            selected=(isinstance(self.button,Gtk.ToggleButton) and self.button.get_active()),
-            hover=bool(flags&Gtk.StateFlags.PRELIGHT))
-        self.transition.retarget(state,self.now(),self.stopped())
-        if self.transition.running and not self.tick:
-            self.tick=self.button.add_tick_callback(self.on_frame)
-        elif not self.transition.running and self.tick:
-            self.stop()
-        self.area.queue_draw()
-    def on_frame(self,widget,clock,*_):
-        if self.stopped() or self.now()-self.transition.start>=self.contract["tokens"]["motion"]["shape"]:
-            self.transition.finish();self.tick=0;self.area.queue_draw();return GLib.SOURCE_REMOVE
-        self.area.queue_draw()
-        return GLib.SOURCE_CONTINUE
-    def stop(self):
-        if self.tick:self.button.remove_tick_callback(self.tick);self.tick=0
-        self.transition.finish();self.area.queue_draw()
-    def preference_changed(self,*_):
-        if self.stopped():self.stop()
-    def set_palette(self,palette):
-        self.palette=palette;self.area.queue_draw()
-    def draw(self,_area,context,width,height,*_):
-        if width<=0 or height<=0:return
-        bg,_fg=component_colors(self.contract,self.palette,self.component,self.transition.state)
-        draw_contour(context,self.transition.sample(width,height,self.now()))
-        context.set_source_rgb(*rgb(bg));context.fill()
-    def dispose(self):
-        self.stop()
-        if self.motion_signal:self.settings.disconnect(self.motion_signal);self.motion_signal=0
+from gi.repository import Adw, Gtk, Gio, GLib
+from elvora_material.widgets import (MaterialTheme, set_accessible_label, switch,
+                                     entry, password_entry, dropdown, menu_button)
 
 class Gallery(Adw.Application):
     def __init__(self):
         super().__init__(application_id="org.elvora.Components")
-        self.contract=load_contract()
-        self.mode,self.palette=active_palette(self.contract)
-        self.controls=[];self.clicks=0;self.window=None;self.monitor=None;self.provider=None
+        self.clicks=0;self.window=None;self.theme=None;self.menu_hits=0
+
     def do_activate(self):
         if self.window:
             self.window.present();return
         self.window=Adw.ApplicationWindow(application=self)
-        self.window.set_default_size(700,530)
+        self.window.set_default_size(760,700)
         self.window.set_title("Elvora Components")
         outer=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         header=Adw.HeaderBar()
@@ -100,104 +28,130 @@ class Gallery(Adw.Application):
         outer.append(header)
         scroll=Gtk.ScrolledWindow(vexpand=True)
         outer.append(scroll)
-        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=18,margin_top=20,margin_bottom=24,margin_start=24,margin_end=24)
+        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin_top=20,margin_bottom=24,margin_start=24,margin_end=24)
         scroll.set_child(body)
+        self.window.set_content(outer)
+        self.theme=MaterialTheme(self.window)
         controls=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,spacing=12)
         controls.append(Gtk.Label(label="Palette"))
-        self.mode_choice=Gtk.DropDown.new_from_strings(["Wallpaper / system","Light","Dark"])
-        self.mode_choice.set_selected(0)
+        self.mode_choice=dropdown("Palette",["Wallpaper / system","Light","Dark"])
         self.mode_choice.connect("notify::selected",self.mode_changed)
-        controls.append(self.mode_choice)
-        body.append(controls)
-        self.info=Gtk.Label(label="");self.info.set_xalign(0)
-        body.append(self.info)
+        controls.append(self.mode_choice);body.append(controls)
+        self.info=Gtk.Label(label="",xalign=0);body.append(self.info)
+
+        body.append(self.heading("Buttons"))
         row=Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,homogeneous=False,column_spacing=12,row_spacing=12)
         body.append(row)
-        self.primary=self.add(row,"textButton","Activate")
-        self.primary.button.connect("clicked",self.activated)
-        self.icon=self.add(row,"iconButton","★")
-        set_accessible_label(self.icon.button,"Star sample")
-        self.icon.button.connect("clicked",self.activated)
-        self.toggle=self.add(row,"widget","Toggle preview",True)
-        self.toggle.button.connect("toggled",self.toggled)
-        self.disabled=self.add(row,"textButton","Disabled")
-        self.disabled.button.set_sensitive(False)
-        self.status=Gtk.Label(label="Ready");self.status.set_xalign(0);body.append(self.status)
-        body.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+        self.primary=self.theme.button("Activate");row.insert(self.primary,-1)
+        self.primary.connect("clicked",self.activated)
+        self.icon=self.theme.button("★","iconButton");set_accessible_label(self.icon,"Star sample")
+        row.insert(self.icon,-1);self.icon.connect("clicked",self.activated)
+        self.toggle=self.theme.button("Toggle","widget",True);row.insert(self.toggle,-1)
+        self.toggle.connect("toggled",lambda b:self.status.set_text("Toggle on" if b.get_active() else "Toggle off"))
+        self.disabled=self.theme.button("Disabled");self.disabled.set_sensitive(False);row.insert(self.disabled,-1)
+
+        body.append(self.heading("Switches"))
+        self.switch=switch("Notifications preview",True)
+        self.switch.connect("notify::active",lambda w,*_:self.status.set_text("Switch on" if w.get_active() else "Switch off"))
+        body.append(self.labeled("Notifications preview",self.switch))
+        self.disabled_switch=switch("Unavailable setting",False);self.disabled_switch.set_sensitive(False)
+        body.append(self.labeled("Unavailable setting",self.disabled_switch))
+
+        body.append(self.heading("Input"))
+        self.entry=entry("Display name","Enter a display name")
+        self.entry.connect("activate",lambda w:self.status.set_text("Name entered" if w.get_text().strip() else "Enter a name"))
+        body.append(self.labeled("Name",self.entry))
+        self.search=entry("Search sample","Search components",search=True)
+        self.search.connect("activate",lambda w:self.status.set_text("Search: "+w.get_text()))
+        body.append(self.labeled("Search",self.search))
+        self.password=password_entry("Password sample","Password (sample only)")
+        body.append(self.labeled("Password",self.password))
+
+        body.append(self.heading("Menus"))
+        self.choice=dropdown("Example selection",["Compact","Comfortable","Spacious"],1)
+        self.choice.connect("notify::selected",lambda w,*_:self.status.set_text("Selected: "+w.get_selected_item().get_string()))
+        body.append(self.labeled("Layout density",self.choice))
+
+        model=Gio.Menu();model.append("Activate","material.activate")
+        submenu=Gio.Menu();submenu.append("Reset samples","material.reset");submenu.append("Unavailable","material.unavailable")
+        model.append_submenu("More actions",submenu);model.append("Show sample status","material.status")
+        self.actions=Gio.SimpleActionGroup()
+        for name,callback in (("activate",self.menu_activate),("reset",self.menu_reset),("unavailable",lambda *_:None)):
+            a=Gio.SimpleAction.new(name,None);a.connect("activate",callback)
+            if name=="unavailable":a.set_enabled(False)
+            self.actions.add_action(a)
+        state=Gio.SimpleAction.new_stateful("status",None,GLib.Variant("b",True))
+        state.connect("activate",lambda a,_p:a.change_state(GLib.Variant("b",not a.get_state().get_boolean())))
+        state.connect("change-state",self.status_changed);self.actions.add_action(state)
+        self.menu=menu_button("Sample actions",model,self.actions)
+        body.append(self.labeled("Commands",self.menu))
+        self.status=Gtk.Label(label="Ready",xalign=0,wrap=True);body.append(self.status)
+
+        body.append(self.heading("Semantic colors"))
         swatches=Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,column_spacing=10,row_spacing=10)
-        body.append(swatches)
-        self.swatches={}
+        body.append(swatches);self.swatches={}
         for role in ("primary","secondary","tertiary","surface","frame"):
             label=Gtk.Label(label=role);label.add_css_class("elvora-preview-swatch");label.add_css_class("swatch-"+role)
             label.set_size_request(112,60);swatches.insert(label,-1);self.swatches[role]=label
-        self.window.set_content(outer)
         self.window.connect("close-request",self.closed)
-        self.apply_palette()
+        self.theme.on_changed=self.update_palette_labels
+        self.update_palette_labels()
         self.window.present()
-        self.watch_palette()
-    def add(self,row,component,label,toggle=False):
-        control=ExpressiveButton(self.contract,self.palette,component,label,toggle)
-        self.controls.append(control);row.insert(control.button,-1);return control
+
+    @staticmethod
+    def heading(text):
+        label=Gtk.Label(label=text,xalign=0)
+        label.add_css_class("title-3")
+        return label
+    @staticmethod
+    def labeled(text,widget):
+        row=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,spacing=12)
+        label=Gtk.Label(label=text,xalign=0,hexpand=True);row.append(label);row.append(widget)
+        return row
     def activated(self,*_):
         self.clicks+=1;self.status.set_text(f"Activated {self.clicks} time(s)")
-    def toggled(self,button):
-        self.status.set_text("Toggle on" if button.get_active() else "Toggle off")
+    def menu_activate(self,*_):
+        self.menu_hits+=1;self.activated()
+    def menu_reset(self,*_):
+        self.entry.set_text("");self.search.set_text("");self.password.set_text("")
+        self.switch.set_active(False);self.choice.set_selected(1);self.toggle.set_active(False)
+        self.status.set_text("Samples reset")
+    def status_changed(self,action,value):
+        action.set_state(value);self.status.set_visible(value.get_boolean())
     def mode_changed(self,*_):
-        mode={0:None,1:"light",2:"dark"}[self.mode_choice.get_selected()]
-        self.mode,self.palette=active_palette(self.contract,mode)
-        self.apply_palette()
-    def watch_palette(self):
-        from gi.repository import Gio
-        try:
-            path=state_dir();path.mkdir(parents=True,mode=0o700,exist_ok=True)
-            self.monitor=Gio.File.new_for_path(str(path)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES,None)
-            self.monitor.connect("changed",self.palette_changed)
-        except (GLib.Error,OSError):pass
-    def palette_changed(self,_monitor,file,other,_event):
-        if any(f and f.get_basename()=="palette.json" for f in (file,other)):
-            self.mode_changed()
-    def apply_palette(self):
-        p=self.palette
-        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK if self.mode=="dark" else Adw.ColorScheme.FORCE_LIGHT)
-        if self.provider:
-            Gtk.StyleContext.remove_provider_for_display(Gdk.Display.get_default(),self.provider)
-        self.provider=Gtk.CssProvider()
-        css="""
-.elvora-preview-button { background: transparent; border: 0; padding: 4px; box-shadow: none; }
-.elvora-preview-button:focus-visible { outline: 2px solid """+p["primary"]+"""; outline-offset: 2px; }
-.elvora-preview-swatch { border-radius: 16px; padding: 6px; }
-"""
-        for role,fg in self.contract["foreground"].items():
-            css+=f".elvora-preview-button.{role} label {{ color: {p[fg]}; }}\n"
-            css+=f".elvora-preview-swatch.swatch-{role} {{ background-color: {p[role]}; color: {p[fg]}; }}\n"
-        css+=f".elvora-preview-swatch.swatch-frame {{ background-color: {p['frame']}; color: {p['text']}; }}\n"
-        css+=f".elvora-preview-button:disabled label {{ color: {p['text']}; }}\n"
-        self.provider.load_from_data(css.encode())
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(),self.provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        for ctrl in self.controls:ctrl.set_palette(p)
-        for role,label in self.swatches.items():label.set_text(role+"\n"+p[role])
-        self.info.set_text("Light palette" if self.mode=="light" else "Dark palette")
+        self.theme.set_mode({0:None,1:"light",2:"dark"}[self.mode_choice.get_selected()])
+    def update_palette_labels(self):
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK if self.theme.mode=="dark" else Adw.ColorScheme.FORCE_LIGHT)
+        self.info.set_text("Light palette" if self.theme.mode=="light" else "Dark palette")
+        for role,label in self.swatches.items():label.set_text(role+"\n"+self.theme.palette[role])
     def closed(self,*_):
-        for ctrl in self.controls:ctrl.dispose()
-        if self.monitor:self.monitor.cancel();self.monitor=None
-        if self.provider:
-            Gtk.StyleContext.remove_provider_for_display(Gdk.Display.get_default(),self.provider);self.provider=None
-        self.controls=[];self.window=None
+        if self.theme:self.theme.dispose();self.theme=None
+        self.window=None
         return False
 
 def self_test():
     app=Gallery();assert app.register(None);app.activate()
-    assert len(app.controls)==4
-    app.primary.button.emit("clicked");assert app.clicks==1
-    app.toggle.button.set_active(True);assert app.toggle.transition.state=="selected"
-    assert not app.disabled.button.get_sensitive()
-    app.mode_choice.set_selected(1);assert app.mode=="light"
-    app.mode_choice.set_selected(2);assert app.mode=="dark"
-    # Real Cairo draw: confirm all native widget surfaces render with no error.
+    assert len(app.theme.controls)==4
+    app.primary.emit("clicked");assert app.clicks==1
+    app.toggle.set_active(True);assert app.theme.controls[2].transition.state=="selected"
+    assert not app.disabled.get_sensitive() and not app.disabled_switch.get_sensitive()
+    app.switch.set_active(False);assert not app.switch.get_active()
+    app.entry.set_text("Sample");app.entry.emit("activate");assert app.status.get_text()=="Name entered"
+    app.search.set_text("widget");app.search.emit("activate");assert app.status.get_text()=="Search: widget"
+    app.password.set_text("demo");assert app.password.get_text()=="demo"
+    app.choice.set_selected(2);assert app.choice.get_selected_item().get_string()=="Spacious"
+    app.actions.activate_action("activate",None);assert app.menu_hits==1
+    assert not app.actions.get_action_enabled("unavailable")
+    app.actions.activate_action("status",None);assert not app.status.get_visible()
+    app.actions.activate_action("status",None);assert app.status.get_visible()
+    app.actions.activate_action("reset",None);assert app.entry.get_text()=="" and app.password.get_text()==""
+    app.mode_choice.set_selected(1);assert app.theme.mode=="light"
+    app.mode_choice.set_selected(2);assert app.theme.mode=="dark"
     surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,160,80)
-    for ctrl in app.controls:ctrl.draw(ctrl.area,cairo.Context(surface),160,80)
+    for ctrl in app.theme.controls:ctrl.draw(ctrl.area,cairo.Context(surface),160,80)
     assert any(surface.get_data())
-    app.primary.button.grab_focus()
+    app.primary.grab_focus()
+    app.menu.popup()
     deadline=time.monotonic()+.4
     context=GLib.MainContext.default()
     while time.monotonic()<deadline:
@@ -205,8 +159,9 @@ def self_test():
             if not context.pending():break
             context.iteration(False)
         time.sleep(.005)
-    app.window.close();app.quit()
-    print("ELVORA_COMPONENT_GALLERY_GUI_OK")
+    app.menu.popdown()
+    old_theme=app.theme;app.window.close();assert old_theme.disposed
+    app.quit();print("ELVORA_COMPONENT_GALLERY_GUI_OK")
 
 if __name__=="__main__":
     if sys.argv[1:]==["--self-test"]: self_test()

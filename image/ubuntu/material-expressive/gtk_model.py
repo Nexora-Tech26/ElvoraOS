@@ -4,7 +4,10 @@ import math
 from pathlib import Path
 import re
 import os
-from palette import contrast, PAIRS
+if __package__:
+    from .palette import contrast, PAIRS
+else:
+    from palette import contrast, PAIRS
 
 RGB=re.compile(r"#[0-9a-fA-F]{6}\Z")
 CONTRACT=Path("/usr/share/elvora/material-expressive/components.json")

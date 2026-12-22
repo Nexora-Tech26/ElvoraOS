@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=109
+part=110
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -84,6 +84,13 @@ sudo install -Dm644 image/ubuntu/material-expressive/components.mjs "$root/usr/s
 sudo install -Dm644 "$work/components/components.json" "$root/usr/share/elvora/material-expressive/components.json"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/expressive-button.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/expressive-button.js"
 sudo install -Dm644 image/ubuntu/material-expressive/gtk_model.py "$root/usr/local/libexec/elvora/material-expressive/gtk_model.py"
+# Part 110: importable Python GTK4 widget library; share canonical model/palette.
+for file in __init__.py widgets.py style.py; do
+  sudo install -Dm644 "image/ubuntu/material-expressive/python/elvora_material/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
+done
+for file in gtk_model.py palette.py; do
+  sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
+done
 sudo install -Dm755 image/ubuntu/material-expressive/elvora-components "$root/usr/local/libexec/elvora/material-expressive/elvora-components"
 sudo install -Dm644 image/ubuntu/material-expressive/org.elvora.Components.desktop "$root/usr/share/applications/org.elvora.Components.desktop"
 
