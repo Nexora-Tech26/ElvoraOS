@@ -1,3 +1,4 @@
+import {WorkspaceTransition} from './workspace-transition.js';
 import {GlobalMenu} from './global-menu.js';
 import {globalMenuLayout} from './global-menu-layout.mjs';
 import {SystemMenu} from './system-menu.js';
@@ -82,6 +83,7 @@ class MonitorFrame {
                 catch(error){area.destroy();throw error;}
                 this._areas.push(area);
             }
+            if(global.workspace_manager){try{this._workspaceTransition=new WorkspaceTransition(this._root,g,color);}catch(e){console.warn('[Elvora Workspace Motion] '+e.message);}}
             this._attached=new AttachedPanel(this._root,g,color,error=>this._paintFailure(error));
             this._reservation=new WorkAreaReservation(m,g);
             this.updateMonitor(entry);
@@ -157,7 +159,7 @@ class MonitorFrame {
     _applyColor(value){
         if(value===this._color)return;
         this._color=value;this._styleRoot();
-        this._attached.setColor(value);
+        this._attached.setColor(value);this._workspaceTransition?.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
         this._control?.setColor(value);this._notifications?.setColor(value);this._media?.setColor(value);this._power?.setColor(value);this._start?.setColor(value);this._systemMenu?.setColor(value);this._globalMenu?.setColor(value);
@@ -187,7 +189,7 @@ class MonitorFrame {
         this._root.visible=Boolean(sessionActive&&!overview&&!this._monitor.inFullscreen);
         this._systemMenu?.sync(this._root.visible);this._globalMenu?.sync(this._root.visible);
         if(!this._root.visible){
-            this._motion.finish();
+            this._motion.finish();this._workspaceTransition?.cancel();
             this._attached.reset();
             this._calendar?.close(true);
             this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);
@@ -201,7 +203,7 @@ class MonitorFrame {
     destroy(){
         if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
         // One cleanup fault must not strand the other chrome/strut actors.
-        for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],
+        for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],['_workspaceTransition','destroy'],
             ['_motion','dispose'],['_globalMenu','destroy'],['_systemMenu','destroy'],['_start','destroy'],['_power','destroy'],['_media','destroy'],['_notifications','destroy'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
             const value=this[field];this[field]=null;
             try{value?.[method]();}

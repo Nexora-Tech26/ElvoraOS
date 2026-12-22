@@ -12,7 +12,7 @@ export function attachmentLayout(frame,{edge,anchor='center',length=260,depth=20
     const i=frame.inner, vertical=edge==='left'||edge==='right';
     const span=vertical?i.height:i.width, cross=vertical?i.width:i.height;
     const join=Math.min(tokens.geometry.panel.join, Math.floor((span-2*frame.radius)/8));
-    const cornerJoin=(corner==='bottom-left'&&edge==='left'&&anchor==='end')||(corner==='top-left'&&edge==='top'&&anchor==='start')||(corner==='bottom-right'&&edge==='bottom'&&anchor==='end');
+    const cornerJoin=(corner==='bottom-left'&&edge==='left'&&anchor==='end')||(corner==='top-left'&&edge==='top'&&anchor==='start')||(corner==='top-right'&&edge==='top'&&anchor==='end')||(corner==='bottom-right'&&edge==='bottom'&&anchor==='end');
     const maxLength=span-(cornerJoin?1:2)*(frame.radius+join+2);
     const l=Math.min(Math.round(length),maxLength), d=Math.min(Math.round(depth),Math.floor(cross*.68));
     if(join<2||l<24||d<16)return null;
@@ -25,6 +25,7 @@ export function attachmentLayout(frame,{edge,anchor='center',length=260,depth=20
     const overlap=2;
     const bounds=corner==='bottom-left'&&cornerJoin?{x:x-overlap,y:origin.y-join,width:d+join+overlap,height:l+join+overlap}
         :corner==='top-left'&&cornerJoin?{x:i.x-overlap,y:i.y-overlap,width:l+join+overlap,height:d+join+overlap}
+        :corner==='top-right'&&cornerJoin?{x:origin.x-join,y:i.y-overlap,width:l+join+overlap,height:d+join+overlap}
         :corner==='bottom-right'&&cornerJoin?{x:origin.x-join,y:y-d-join,width:l+join+overlap,height:d+join+overlap}:vertical
         ? {x:edge==='left'?x-overlap:x-d,y:origin.y-join,width:d+overlap,height:l+2*join}
         : {x:origin.x-join,y:edge==='top'?y-overlap:y-d,width:l+2*join,height:d+overlap};
@@ -55,7 +56,7 @@ export function traceAttachment(cr,layout,progress=1) {
     if(layout.corner){
         // A single mirrored contour for all corner panels. Both joins are
         // tangent to their respective inner screen edges, including at p=0+.
-        const left=layout.corner!=='bottom-right',top=layout.corner==='top-left';
+        const left=layout.corner.endsWith('left'),top=layout.corner.startsWith('top');
         const vertical=layout.edge==='left';
         const w=vertical?d:l,h=vertical?l:d;
         const x=left?layout.origin.x:layout.origin.x+layout.length;

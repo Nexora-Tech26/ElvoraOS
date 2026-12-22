@@ -58,8 +58,9 @@ assert.equal(nm.handlers.size,0);assert.equal(bt.handlers.size,0);assert.equal(r
 class Panel{constructor(_r,_g,_c,_f,progress){this.progress=progress;}show(spec){assert.equal(spec.edge,'bottom');this.progress(1);return true;}close(){this.progress(0);}reset(){}destroy(){}setColor(){}}
 class FakeBackend{state(){return {active:true,interactive:true,subtitle:'On'};}toggle(key){this.toggled=key;}destroy(){this.destroyed=true;}}
 const stage=new Actor();stage.get_key_focus=()=>focus;
-const Clutter={Orientation:{VERTICAL:1},ActorAlign:{CENTER:1},EventType:{KEY_PRESS:1,BUTTON_PRESS:2,TOUCH_BEGIN:3},KEY_Escape:9,EVENT_STOP:1,EVENT_PROPAGATE:0};
-const Center=load('control-center.js','ControlCenter',{Clutter,St:{Button:Actor,Icon:Actor,BoxLayout:Actor,Label:Actor},Shell:{},Main:{},AttachedPanel:Panel,controlLayout,controlSpec,ControlBackend:FakeBackend,parseColor,global:{stage}});
+class FakeShape{constructor(){this.actor=new Actor();this.actor.set=p=>Object.assign(this.actor,p);}setState(state){this.state=state;}}
+const Clutter={BinLayout:class{},Orientation:{VERTICAL:1},ActorAlign:{CENTER:1},EventType:{KEY_PRESS:1,BUTTON_PRESS:2,TOUCH_BEGIN:3},KEY_Escape:9,EVENT_STOP:1,EVENT_PROPAGATE:0};
+const Center=load('control-center.js','ControlCenter',{Clutter,St:{Button:Actor,Icon:Actor,BoxLayout:Actor,Label:Actor,Widget:Actor},ShapeSurface:FakeShape,Shell:{},Main:{},AttachedPanel:Panel,controlLayout,controlSpec,ControlBackend:FakeBackend,parseColor,global:{stage}});
 let opened=0;const root=new Actor();const center=new Center(root,frameGeometry(1920,1080),'#252535',()=>assert.fail('failure'),()=>opened++);
 center.open();assert(center._content.visible);assert.equal(opened,1);assert.equal(stage.handlers.size,1);
 center._tiles.get('wifi').button.emit('clicked');assert.equal(center._backend.toggled,'wifi');

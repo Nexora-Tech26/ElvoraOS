@@ -69,7 +69,7 @@ that any future part is already implemented.
   not a copied Caelestia interface; the experimental Hyper branch is independent.
 - Shell frame is a single visual perimeter with thicker left/top edges, concave
   joins at attached panels, a centered vertical taskbar, bottom-centered Start,
-  top-center hover notch, top-left system/global menu and compact 28 px controls
+  top-center global menu, top-left system menu and right-aligned active app name (hover notch retired) and compact 28 px controls
   centered vertically on the right, Media & Display above Power.
 - Do not reserve screen space or intercept clicks outside the actual regions
   until the frame renderer is ready. Respect fullscreen, lock, suspend, multiple

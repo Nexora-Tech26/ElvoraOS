@@ -278,3 +278,14 @@
 .elvora-global-menu-empty { font-size: 12px; }
 .elvora-global-menu-popup { border-radius: 24px; padding: 8px; }
 .elvora-global-menu-popup .popup-menu-item { border-radius: 18px; }
+
+/* Part 114: connected action groups and asymmetric Material surfaces. */
+.elvora-media-row.elvora-media-connected { spacing: 2px; }
+.elvora-media-connected .elvora-media-action:first-child { border-radius: 26px 8px 8px 26px; }
+.elvora-media-connected .elvora-media-action:last-child { border-radius: 8px 26px 26px 8px; }
+.elvora-media-connected .elvora-media-action:active { border-radius: 16px; }
+.elvora-notification-card { border-radius: 28px 12px 30px 18px; }
+.elvora-control-tile.elvora-control-alternate { border-radius: 12px 28px 18px 26px; }
+.elvora-media-card { border-radius: 28px 14px 28px 20px; }
+.elvora-power-card { border-radius: 16px 30px 22px 30px; }
+.elvora-control-tile:active { border-radius: 16px 22px 12px 24px; }

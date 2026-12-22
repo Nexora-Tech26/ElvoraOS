@@ -3,7 +3,7 @@ import St from 'gi://St';
 import Shell from 'gi://Shell';
 import Pango from 'gi://Pango';
 import Gio from 'gi://Gio';
-import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
+import {WaveSlider as Slider} from './wave-slider.js';
 import {AttachedPanel} from './attached-panel.js';
 import {MediaBackend} from './media-backend.js';
 import {mediaLayout} from './media-layout.mjs';
@@ -56,7 +56,7 @@ export class MediaPanel {
         this._devices=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-devices'});
         scroll.set_child(this._devices);this._content.add_child(scroll);
         this._status=new St.Label({style_class:'elvora-media-status',text:'',visible:false});this._content.add_child(this._status);
-        const row=new St.BoxLayout({style_class:'elvora-media-row'});this._content.add_child(row);
+        const row=new St.BoxLayout({style_class:'elvora-media-row elvora-media-connected'});this._content.add_child(row);
         this._settingsButton=this._action(row,'Sound',()=>this._launch('gnome-sound-panel.desktop'));
         this._action(row,'Display',()=>this._launch('gnome-display-panel.desktop'));
     }

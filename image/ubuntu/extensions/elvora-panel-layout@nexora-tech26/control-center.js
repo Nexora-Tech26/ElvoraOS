@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {AttachedPanel} from './attached-panel.js';
 import {controlSpec,controlLayout} from './control-layout.mjs';
 import {ControlBackend} from './control-backend.js';
+import {ShapeSurface} from './shape-surface.js';
 import {parseColor} from './motion.mjs';
 
 export class ControlCenter {
@@ -53,10 +54,18 @@ export class ControlCenter {
         this._content.add_child(box);return box;
     }
     _tile(row,key,title,icon){
-        const button=new St.Button({style_class:'elvora-control-tile',can_focus:false,reactive:false,
+        const button=new St.Button({style_class:'elvora-control-tile'+(key==='bluetooth'?' elvora-control-alternate':''),can_focus:false,reactive:false,
             x_expand:true,height:68,accessible_name:title});
         const layout=new St.BoxLayout({style_class:'elvora-control-tile-inner',x_expand:true});
-        layout.add_child(new St.Icon({icon_name:icon,icon_size:22,y_align:Clutter.ActorAlign.CENTER}));
+        const holder=new St.Widget({layout_manager:new Clutter.BinLayout(),y_align:Clutter.ActorAlign.CENTER,reactive:false});
+        holder.set_size(36,36);
+        const initial=key==='wifi'?'rest':key==='bluetooth'?'hover':'pressed';
+        const shape=new ShapeSurface({component:'iconButton',state:initial,color:key==='wifi'?'#DCC2FF':key==='bluetooth'?'#B9CFEB':'#F3B9C9'});
+        shape.actor.set({x_expand:true,y_expand:true});holder.add_child(shape.actor);
+        const glyph=new St.Icon({icon_name:icon,icon_size:19,x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
+        glyph.set_style('color: #30223C;');holder.add_child(glyph);layout.add_child(holder);
+        const syncShape=()=>shape.setState(button.pressed?'pressed':button.checked?'selected':button.hover?'hover':initial);
+        for(const signal of ['notify::pressed','notify::checked','notify::hover'])button.connect(signal,syncShape);
         const labels=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,y_align:Clutter.ActorAlign.CENTER,x_expand:true});
         labels.add_child(new St.Label({text:title,style_class:'elvora-control-label'}));
         const subtitle=new St.Label({text:'Unavailable',style_class:'elvora-control-subtitle'});

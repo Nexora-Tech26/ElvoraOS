@@ -10,6 +10,9 @@ assert.deepEqual(notificationGroups([empty]),[]);
 for(const [w,h] of [[1920,1080],[1366,768],[1080,1920]]){
  const frame=frameGeometry(w,h),layout=notificationLayout(frame),calendar=calendarLayout(frame),control=controlLayout(frame);
  assert(layout&&calendar&&control);
+ assert.equal(layout.panel.corner,'top-right');
+ assert.equal(layout.panel.origin.x+layout.panel.length,frame.inner.x+frame.inner.width);
+ assert.equal(layout.panel.origin.y,frame.inner.y);
  assert(layout.button.y+layout.button.height<control.button.y);
  const panel=calendar.panel;
  assert.equal(panel.origin.y+panel.length,frame.inner.y+frame.inner.height);

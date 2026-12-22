@@ -7,6 +7,9 @@ uuid=elvora-greeter@nexora-tech26
 for file in metadata.json extension.js stylesheet.css; do
     sudo install -Dm644 "image/ubuntu/extensions/$uuid/$file" "$root/usr/share/gnome-shell/extensions/$uuid/$file"
 done
+for file in foundation.mjs motion.mjs shapes.mjs part114-motion.mjs; do
+    sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/$uuid/$file"
+done
 sudo install -Dm644 image/ubuntu/gdm/90-elvora "$root/etc/dconf/db/gdm.d/90-elvora"
 sudo mkdir -p "$root/etc/dconf/profile"
 profile="$root/etc/dconf/profile/gdm"

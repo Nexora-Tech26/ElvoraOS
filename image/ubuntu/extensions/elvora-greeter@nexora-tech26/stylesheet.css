@@ -1,39 +1,26 @@
 /* GDM session only. Native authentication, accessibility and system menu remain. */
 #lockDialogGroup {
-    background-gradient-start: #10141c;
-    background-gradient-end: #202b42;
+    background-gradient-start: #191322;
+    background-gradient-end: #362845;
     background-gradient-direction: vertical;
 }
 #panel {
-    background-color: rgba(16, 20, 28, 0.86);
-    border-radius: 0 0 24px 24px;
+    background-color: #21192d;
+    border-radius: 0 0 26px 26px;
 }
-.elvora-greeter-widget {
-    padding: 14px 20px;
-    spacing: 5px;
-    border-radius: 32px;
-    background-color: rgba(32, 43, 66, 0.86);
-    border: 1px solid rgba(128, 185, 255, 0.25);
-    color: #e5ebf5;
-}
-.elvora-greeter-clock {
-    font-family: Inter, Sans;
-    font-size: 38pt;
-    font-weight: 600;
-    color: #b7d8ff;
-}
-.elvora-greeter-date {
-    font-family: Inter, Sans;
-    font-size: 13pt;
-    color: #e5ebf5;
-}
-.elvora-greeter-status {
-    font-size: 10pt;
-    color: #a9bad0;
-}
+.elvora-greeter-widget { spacing: 10px; color: #f8f0ff; }
+.elvora-greeter-column { spacing: 6px; }
+.elvora-greeter-connected { spacing: 4px; }
+.elvora-greeter-clock { font-family: Inter, Sans; font-size: 30pt; font-weight: 600; color: #f1deff; }
+.elvora-greeter-date { font-family: Inter, Sans; font-size: 11pt; font-weight: 600; color: #e4ecff; }
+.elvora-greeter-status { font-size: 10pt; font-weight: 600; color: #fff0ff; }
 .login-dialog-prompt-entry {
-    border-radius: 18px;
+    border-radius: 28px 14px 28px 28px;
+    background-color: #392e48;
+    color: #fff3ff;
+    border: 2px solid #9a7db9;
+    padding: 12px 18px;
 }
-.login-dialog .modal-dialog-button {
-    border-radius: 22px;
-}
+.login-dialog-prompt-entry:focus { border-color: #dcc2ff; }
+.login-dialog .modal-dialog-button { border-radius: 28px 12px 28px 28px; background-color: #4b375f; color: #f9ecff; }
+.login-dialog .modal-dialog-button:hover, .login-dialog .modal-dialog-button:focus { background-color: #d9bfff; color: #392250; border-radius: 14px 28px 28px 28px; }
