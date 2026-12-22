@@ -115,6 +115,7 @@ for key in ("process-primary-selection", "notify-on-copy", "paste-on-selection",
 assert clip.get_strv("toggle-menu") == ["<Super><Shift>V"]
 assert clip.get_strv("toggle-private-mode") == ["<Super><Shift>P"]
 js = (clip_dir / "extension.js").read_text()
+assert "elvoraNotchSnapshot()" in js and "elvoraNotchSelect(token)" in js
 assert "_shouldAbortClipboardQuery(St.ClipboardType.CLIPBOARD)" in js
 assert "_shouldAbortClipboardQuery(St.ClipboardType.PRIMARY)" in js
 assert js.count("!this.settings || PRIVATE_MODE") >= 2
@@ -145,7 +146,7 @@ assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
 panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()
 frame_dir = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26")
-for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js", "notification-layout.mjs", "notification-center.js", "media-layout.mjs", "media-backend.js", "media-panel.js", "power-layout.mjs", "power-backend.js", "power-panel.js", "start-layout.mjs", "start-panel.js", "start-backend.js", "super-lease.js", "system-menu-layout.mjs", "system-menu.js", "global-menu-layout.mjs", "global-menu.js"):
+for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js", "notification-layout.mjs", "notification-center.js", "media-layout.mjs", "media-backend.js", "media-panel.js", "power-layout.mjs", "power-backend.js", "power-panel.js", "start-layout.mjs", "start-panel.js", "start-backend.js", "super-lease.js", "system-menu-layout.mjs", "system-menu.js", "global-menu-layout.mjs", "global-menu.js", "notch-layout.mjs", "dynamic-notch.js", "notch-timer.js"):
     assert (frame_dir / module).stat().st_size > 0, module
 assert "elvora-frame-preview" in panel_css
 assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css
@@ -157,7 +158,7 @@ scoped = re.sub(r"(?m)^\.elvora-shared-button\s*\{[^{}]*\}", lambda m: m.group(0
 for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", scoped):
     if "background-color:" in rule.group(2):
         selectors = rule.group(1).strip().split(",")
-        assert all(re.match(r"^\.elvora-(?:control|notification|media|power|start|system-menu|global-menu)-[\w-]+(?:[:.][\w-]+)*$", t.strip()) for t in selectors), selectors
+        assert all(re.match(r"^\.elvora-(?:control|notification|media|power|start|system-menu|global-menu|notch)-[\w-]+(?:[:.][\w-]+)*$", t.strip()) for t in selectors), selectors
 assert "shouldInspectWindows(" in js
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 

@@ -19,6 +19,8 @@ assert m["version"] == 55 and "50" in m["shell-version"]
 PY
 test -s "$stage/LICENSE"
 python3 build/configure-clipboard.py "$stage"
+python3 build/configure-clipboard-notch.py "$stage"
+node tests/clipboard-notch-bridge-gate.mjs "$stage/extension.js"
 node tests/clipboard-policy-gate.mjs "$stage/extension.js"
 cp image/ubuntu/99_elvora_clipboard.gschema.override "$stage/schemas/"
 glib-compile-schemas --strict "$stage/schemas"
@@ -30,5 +32,5 @@ printf '%s\n' 'https://github.com/SUPERCILEX/gnome-clipboard-history' \
   "https://extensions.gnome.org/download-extension/$uuid.shell-extension.zip?version_tag=78822" \
   'Reviewed v55; Elvora adds default preferences, explicit left placement and small privacy fixes.' | sudo tee "$root/usr/share/doc/elvora-clipboard-history/SOURCE" >/dev/null
 sudo install -Dm644 image/ubuntu/clipboard-privacy.txt "$root/usr/share/doc/elvora-clipboard-history/PRIVACY"
-cp "$archive" build/configure-clipboard.py image/ubuntu/99_elvora_clipboard.gschema.override "$out/"
+cp "$archive" build/configure-clipboard.py build/configure-clipboard-notch.py image/ubuntu/99_elvora_clipboard.gschema.override "$out/"
 echo ELVORA_CLIPBOARD_INSTALLED
