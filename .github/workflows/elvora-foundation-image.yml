@@ -34,6 +34,7 @@ on:
       - 'tests/control-center-gate.mjs'
       - 'tests/notification-gate.mjs'
       - 'tests/media-gate.mjs'
+      - 'tests/power-gate.mjs'
       - 'tests/advanced-taskbar-gate.mjs'
       - 'tests/frame-visual-gate.py'
       - 'tests/frame-visual-fixtures.mjs'
@@ -126,6 +127,9 @@ jobs:
           node tests/control-center-gate.mjs
           node tests/notification-gate.mjs
           node tests/media-gate.mjs
+          node tests/power-gate.mjs
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/power-panel.js
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/power-backend.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/media-panel.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/media-backend.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/control-center.js
@@ -209,14 +213,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part104-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part105-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part104-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part105-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part104-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part105-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:
