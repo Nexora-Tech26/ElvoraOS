@@ -3,6 +3,54 @@
 import json
 import re
 from pathlib import Path
+import sys
+
+
+def check_panel_css(css):
+    # Only the custom native button's transparent backing may set a background.
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    # Allow exactly the two Elvora-owned frame roots as optional theme scopes.
+    # Do not allow arbitrary ancestor selectors or native Shell actors.
+    owned = re.compile(
+        r"(?:#elvora-frame-(?:dark|light)[ \t]+)?"
+        r"\.elvora-(?:control|notification|media|power|start|system-menu|global-menu|notch)"
+        r"-[\w-]+(?:[:.][\w-]+)*"
+    )
+    for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+        selectors = [t.strip() for t in rule.group(1).strip().split(",")]
+        declarations = rule.group(2)
+        if selectors == [".elvora-shared-button"]:
+            declarations = re.sub(r"(?<![\w-])background-color\s*:\s*transparent\s*(?:;|$)", "", declarations)
+        if re.search(r"background-color\s*:", declarations):
+            assert all(owned.fullmatch(t) for t in selectors), selectors
+
+
+
+def check_panel_css_contract():
+    check_panel_css("""
+        .elvora-shared-button { background-color: transparent; }
+        .elvora-start-search,
+        #elvora-frame-dark .elvora-control-tile:checked,
+        #elvora-frame-light .elvora-notification-card { background-color: #fff; }
+    """)
+    for selector in ("#panel", "#panel .elvora-control-tile",
+                     "#elvora-frame-dark .panel-button",
+                     "#elvora-frame-other .elvora-control-tile",
+                     "#elvora-frame-light .elvora-start-search, #dash",
+                     ".elvora-shared-button"):
+        try:
+            check_panel_css(f"{selector} {{ background-color: #fff; }}")
+        except AssertionError:
+            continue
+        raise AssertionError(f"Unexpected background selector accepted: {selector}")
+
+
+if len(sys.argv) == 3 and sys.argv[1] == "--check-panel-css":
+    check_panel_css_contract()
+    check_panel_css(Path(sys.argv[2]).read_text())
+    print("ELVORA_PANEL_CSS_CONTRACT_OK")
+    sys.exit(0)
+
 from gi.repository import Gio
 
 manifest = json.loads(Path("/usr/share/elvora/shell-extensions.json").read_text())
@@ -150,15 +198,7 @@ for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-pan
     assert (frame_dir / module).stat().st_size > 0, module
 assert "elvora-frame-preview" in panel_css
 assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css
-# Only the custom native button's transparent backing may set a background.
-# The shared surface paints its own palette, not the native Shell theme.
-panel_css = re.sub(r"/\*.*?\*/", "", panel_css, flags=re.S)
-scoped = re.sub(r"(?m)^\.elvora-shared-button\s*\{[^{}]*\}", lambda m: m.group(0).replace("background-color: transparent;", ""), panel_css)
-# Only exclusively owned expressive selectors may paint custom surfaces.
-for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", scoped):
-    if "background-color:" in rule.group(2):
-        selectors = rule.group(1).strip().split(",")
-        assert all(re.match(r"^\.elvora-(?:control|notification|media|power|start|system-menu|global-menu|notch)-[\w-]+(?:[:.][\w-]+)*$", t.strip()) for t in selectors), selectors
+check_panel_css(panel_css)
 assert "shouldInspectWindows(" in js
 print("ELVORA_SHELL_EXTENSION_GATE_OK")
 
