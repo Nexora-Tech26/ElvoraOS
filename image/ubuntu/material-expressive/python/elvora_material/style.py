@@ -76,4 +76,38 @@ def widget_css(palette, motion=True):
     css+=f".elvora-material .elvora-shape-button:disabled label {{ color: {text}; }}\n"
     for role,fg in {"primary":"onPrimary","secondary":"onSecondary","tertiary":"onTertiary","surface":"text","frame":"text"}.items():
         css+=f".elvora-material .elvora-preview-swatch.swatch-{role} {{ background-color: {p[role]}; color: {p[fg]}; border-radius: 16px; padding: 6px; }}\n"
+    css+=f"""
+.elvora-material .elvora-material-card {{
+    padding: 18px; border-radius: 24px 12px 24px 24px;
+    background-color: {surface}; color: {text};
+}}
+.elvora-material .elvora-material-card .elvora-card-title {{ font-size: 17px; font-weight: bold; }}
+.elvora-material .elvora-material-card .elvora-card-subtitle {{ font-size: 13px; }}
+.elvora-material .elvora-material-tile .elvora-tile-caption {{ font-size: 12px; font-weight: bold; }}
+.elvora-material .elvora-material-tile .elvora-tile-value {{ font-size: 24px; font-weight: bold; }}
+.elvora-material .elvora-material-sidebar {{
+    background-color: {p["frame"]}; color: {text};
+    border-radius: 24px; padding: 8px; border: 0;
+}}
+.elvora-material .elvora-material-sidebar list {{ background-color: transparent; color: {text}; }}
+.elvora-material .elvora-material-sidebar row {{
+    border-radius: 18px; margin: 3px 4px; padding: 9px 10px; {transition}
+}}
+.elvora-material .elvora-material-sidebar row:hover {{ background-color: {surface}; color: {text}; }}
+.elvora-material .elvora-material-sidebar row:selected {{ border-radius: 12px 20px 20px 12px; background-color: {primary}; color: {on_primary}; }}
+.elvora-material .elvora-material-sidebar row:focus-visible {{ outline: 2px solid {focus}; outline-offset: 1px; }}
+.elvora-material .elvora-material-tabs {{
+    background-color: {surface}; border-radius: 24px; padding: 4px;
+}}
+.elvora-material .elvora-material-tabs button {{
+    min-height: 36px; border-radius: 18px; padding: 5px 12px;
+    background-color: transparent; color: {text}; border: 0; box-shadow: none; {transition}
+}}
+.elvora-material .elvora-material-tabs button:hover {{ background-color: {p["frame"]}; color: {text}; }}
+.elvora-material .elvora-material-tabs button:checked {{ border-radius: 12px; background-color: {primary}; color: {on_primary}; }}
+.elvora-material .elvora-material-tabs button:focus-visible {{ outline: 2px solid {focus}; outline-offset: 1px; }}
+"""
+    for role,fg in {"primary":"onPrimary","secondary":"onSecondary","tertiary":"onTertiary","surface":"text","frame":"text"}.items():
+        css+=f".elvora-material .elvora-material-card.tone-{role} {{ background-color: {p[role]}; color: {p[fg]}; }}\n"
+        css+=f".elvora-material .elvora-material-tile.tone-{role} label {{ color: {p[fg]}; }}\n"
     return css

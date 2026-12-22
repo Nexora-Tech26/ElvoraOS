@@ -101,6 +101,7 @@ class MaterialTheme:
         self.display=root.get_display()
         self.settings=Gtk.Settings.get_for_display(self.display)
         self.controls=[]
+        self.layouts=[]
         self.on_changed=None
         self.provider=None
         self.monitor=None
@@ -127,7 +128,7 @@ class MaterialTheme:
         if self.provider:Gtk.StyleContext.remove_provider_for_display(self.display,self.provider)
         Gtk.StyleContext.add_provider_for_display(self.display,provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.provider=provider;self.mode=mode;self.palette=palette
-        for control in self.controls:control.set_palette(palette)
+        for control in [*self.controls,*self.layouts]:control.set_palette(palette)
         if self.on_changed:self.on_changed()
     def _watch(self):
         try:
@@ -144,12 +145,25 @@ class MaterialTheme:
         control=ExpressiveButton(self.contract,self.palette,component,label,toggle)
         self.controls.append(control)
         return control.button
+    def _track_layout(self,layout):
+        if self.disposed:
+            layout.dispose();raise RuntimeError("Theme is disposed")
+        self.layouts.append(layout);return layout
+    def shape_tile(self,title,value,shape="blossom",role="tertiary"):
+        from .containers import ShapeTile
+        return self._track_layout(ShapeTile(self.contract,self.palette,title,value,shape,role))
+    def tabs(self):
+        from .containers import AnimatedTabs
+        return self._track_layout(AnimatedTabs(self.contract))
+    def sidebar(self):
+        from .containers import SidebarView
+        return self._track_layout(SidebarView(self.contract))
     def dispose(self):
         if self.disposed:return
         self.disposed=True
         self.on_changed=None
-        for control in self.controls:control.dispose()
-        self.controls.clear()
+        for control in [*self.controls,*self.layouts]:control.dispose()
+        self.controls.clear();self.layouts.clear()
         if self.monitor:self.monitor.cancel();self.monitor=None
         if self.signal:self.settings.disconnect(self.signal);self.signal=0
         if self.provider:Gtk.StyleContext.remove_provider_for_display(self.display,self.provider);self.provider=None
