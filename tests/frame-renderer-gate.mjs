@@ -5,6 +5,7 @@ import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expr
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {systemMenuLayout} from '../image/ubuntu/material-expressive/system-menu-layout.mjs';
 import {startLayout} from '../image/ubuntu/material-expressive/start-layout.mjs';
 import {powerLayout} from '../image/ubuntu/material-expressive/power-layout.mjs';
 import {mediaLayout} from '../image/ubuntu/material-expressive/media-layout.mjs';
@@ -104,13 +105,15 @@ class NotificationCenter extends CalendarRail{constructor(parent,geometry,color)
 class MediaPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=mediaLayout(geometry);}}
 class PowerPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=powerLayout(geometry);}}
 class StartPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=startLayout(geometry);}}
+class SystemMenu extends CalendarRail{constructor(parent,geometry,color,monitor){super(parent,geometry,color);this.layout=systemMenuLayout(geometry);this.monitor=monitor;}sync(v){this.visible=v;}updateMonitor(m){this.monitor=m;}}
 class SuperLease{acquire(){this.active=true;}release(){this.active=false;}}
-class NativeClockLease{sync(){}release(){}}
+class NativeClockLease{sync(actor){this.release();this.actor=actor;if(actor)actor.hide();}release(){this.actor?.show();this.actor=null;}}
+const kiwi=new Actor({visible:true});
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
-    Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    Main:{layoutManager:layout,sessionMode:mode,overview,panel:{statusArea:{KiwiMenuButton:{container:kiwi}}}},global:{window_group:windows,display},
+    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SystemMenu,systemMenuLayout,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -127,13 +130,14 @@ const original=screen._root;
 assert.equal(screen._preview,null);
 assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
+const firstSystemMenu=screen._systemMenu;assert(firstSystemMenu?.visible);assert(!kiwi.visible);
 assert(frameLane(firstMonitor).calendarReserved>0);
 const firstCalendar=screen._calendar;
 const firstMedia=screen._media;assert(firstMedia);const firstPower=screen._power;assert(firstPower);const firstStart=screen._start;assert(firstStart);assert(frame._superLease.active);assert(frameLane(firstMonitor).startReady);
 const firstControl=screen._control;assert(frameLane(firstMonitor).controlReserved>frameLane(firstMonitor).calendarReserved);
 screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
-mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);
+mode.isLocked=true;mode.emit('updated');assert.equal(original.visible,false);assert(kiwi.visible);assert(!firstSystemMenu.visible);
 assert.equal(tracked.size,0);
 assert(previewArea.destroyed);assert.equal(frameLane(firstMonitor),null);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
@@ -165,6 +169,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
+assert(firstSystemMenu.destroyed);assert.equal(screen._systemMenu,null);assert(secondary._systemMenu?.visible);assert(!kiwi.visible);
 assert(firstStart.destroyed);assert.equal(screen._start,null);assert(secondary._start);assert(firstPower.destroyed);assert.equal(screen._power,null);assert(secondary._power);assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
 assert(firstRail.destroyed);assert(firstCalendar.destroyed);assert(firstControl.destroyed);assert(secondary._control);assert.equal(screen._workspaces,null);assert(secondary._workspaces);
 refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
@@ -199,7 +204,7 @@ assert.equal(frame._frames.size,1);assert.equal(idle.size,1);
 for(const [id,fn] of [...idle]){idle.delete(id);fn();}
 assert.equal(frame._frames.size,0);assert.equal(tracked.size,0);
 layout.emit('monitors-changed');assert.equal(tracked.size,4);
-frame.stop();assert.equal(frameLane(firstMonitor),null);assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
+frame.stop();assert(kiwi.visible);assert.equal(frameLane(firstMonitor),null);assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
 assert(watch.cancelled);
 console.log('ELVORA_FRAME_RENDERER_GATE_OK');

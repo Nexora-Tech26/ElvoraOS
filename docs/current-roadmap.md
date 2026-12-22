@@ -84,7 +84,7 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 102: **Part 103 — Notifications, history, Do Not Disturb, quick actions.**
+Next after Part 107: **Part 108 — Global Menu for compatible applications.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the
