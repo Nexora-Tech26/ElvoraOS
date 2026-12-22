@@ -168,3 +168,14 @@
 .elvora-system-menu-item { border-radius: 18px; padding: 8px 12px; background-color: rgba(128,128,128,0.13); }
 .elvora-system-menu-item:hover, .elvora-system-menu-item:focus { background-color: rgba(128,128,128,0.30); }
 .elvora-system-menu-row { spacing: 9px; }
+
+.elvora-global-menu-trigger { border-radius: 0 0 18px 18px; padding: 3px 12px; }
+.elvora-global-menu-trigger:hover, .elvora-global-menu-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
+.elvora-global-menu-trigger:focus, .elvora-global-menu-item:focus { border: 2px solid -st-accent-color; }
+.elvora-global-menu-content { spacing: 6px; }
+.elvora-global-menu-heading { font-size: 19px; font-weight: bold; padding: 6px 10px; }
+.elvora-global-menu-item { border-radius: 18px; padding: 8px 12px; background-color: rgba(128,128,128,0.13); }
+.elvora-global-menu-item:hover, .elvora-global-menu-item:focus { background-color: rgba(128,128,128,0.30); }
+.elvora-global-menu-row { spacing: 9px; }
+.elvora-global-menu-detail { font-size: 11px; }
+.elvora-global-menu-divider { height: 1px; margin: 3px 10px; background-color: rgba(128,128,128,0.35); }

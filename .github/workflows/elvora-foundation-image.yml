@@ -37,6 +37,9 @@ on:
       - 'tests/power-gate.mjs'
       - 'tests/start-gate.mjs'
       - 'tests/system-menu-gate.mjs'
+      - 'tests/global-menu-frame-gate.mjs'
+      - 'build/configure-global-menu-frame.py'
+      - 'build/install-global-menu.sh'
       - 'tests/advanced-taskbar-gate.mjs'
       - 'tests/frame-visual-gate.py'
       - 'tests/frame-visual-fixtures.mjs'
@@ -132,6 +135,8 @@ jobs:
           node tests/power-gate.mjs
           node tests/start-gate.mjs
           node tests/system-menu-gate.mjs
+          node tests/global-menu-frame-gate.mjs
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/global-menu.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/system-menu.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/start-panel.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/start-backend.js
@@ -220,14 +225,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part107-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part108-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part107-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part108-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part107-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part108-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:

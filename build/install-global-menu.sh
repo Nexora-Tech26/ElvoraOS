@@ -27,8 +27,10 @@ assert release["shell-version"] == source["shell-version"] and "50" in release["
 PY
 cmp "$stage/extension.js" "$source/$uuid/extension.js"
 cmp "$stage/panelBar.js" "$source/$uuid/panelBar.js"
+cmp "$stage/menuBarButton.js" "$source/$uuid/menuBarButton.js"
 cmp "$stage/schemas/org.gnome.shell.extensions.global-menu.gschema.xml" "$source/$uuid/schemas/org.gnome.shell.extensions.global-menu.gschema.xml"
 python3 build/configure-global-menu.py "$stage"
+python3 build/configure-global-menu-frame.py "$stage"
 cp image/ubuntu/99_elvora_global_menu.gschema.override "$stage/schemas/"
 glib-compile-schemas --strict "$stage/schemas"
 sudo install -d "$root/usr/share/gnome-shell/extensions/$uuid" "$root/usr/lib/python3/dist-packages"
@@ -39,7 +41,7 @@ sudo install -Dm755 image/ubuntu/global-menu-launcher "$root/usr/bin/global-menu
 sudo install -Dm644 "$source/LICENSE.txt" "$root/usr/share/doc/elvora-global-menu/COPYING"
 printf '%s\n' "https://github.com/Unmade760/orbit-global-menu/tree/$revision" \
   "https://extensions.gnome.org/extension/11414/global-menu/" \
-  'Reviewed v1.1.4; Elvora puts the app-name button on the left and centers menu actions and sets preference defaults.' | sudo tee "$root/usr/share/doc/elvora-global-menu/SOURCE" >/dev/null
+  'Reviewed v1.1.4; Elvora integrates the provider model with its frame, preserves native fallback and rejects stale window requests.' | sudo tee "$root/usr/share/doc/elvora-global-menu/SOURCE" >/dev/null
 # Do not inject appmenu-gtk3-module globally or force XWayland.
-cp "$source_archive" build/configure-global-menu.py image/ubuntu/99_elvora_global_menu.gschema.override image/ubuntu/global-menu-launcher "$out/"
+cp "$source_archive" build/configure-global-menu.py build/configure-global-menu-frame.py image/ubuntu/99_elvora_global_menu.gschema.override image/ubuntu/global-menu-launcher "$out/"
 echo ELVORA_GLOBAL_MENU_INSTALLED

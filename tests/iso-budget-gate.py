@@ -50,7 +50,7 @@ class BudgetGate(unittest.TestCase):
 
     def test_live_and_installed_initramfs(self):
         build = (ROOT / "build/ubuntu-live.sh").read_text()
-        self.assertIn('part=107', build)
+        self.assertIn('part=108', build)
         self.assertLess(build.index('sudo cp "$root/boot/initrd.img-'), build.index('sudo rm -f "$root/boot/initrd.img-'))
         self.assertIn('compress_args=(-comp xz -b 1M)', build)
         engine = (ROOT / "image/ubuntu/installer/elvora-install-image").read_text()

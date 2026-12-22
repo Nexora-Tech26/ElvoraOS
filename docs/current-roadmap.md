@@ -84,7 +84,7 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 107: **Part 108 — Global Menu for compatible applications.**
+Next after Part 108: **Part 109 — Top-center hover Dynamic Notch: clipboard, clock, timers, media, activity slots.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

@@ -5,6 +5,7 @@ import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expr
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {globalMenuLayout} from '../image/ubuntu/material-expressive/global-menu-layout.mjs';
 import {systemMenuLayout} from '../image/ubuntu/material-expressive/system-menu-layout.mjs';
 import {startLayout} from '../image/ubuntu/material-expressive/start-layout.mjs';
 import {powerLayout} from '../image/ubuntu/material-expressive/power-layout.mjs';
@@ -106,6 +107,7 @@ class MediaPanel extends CalendarRail{constructor(parent,geometry,color){super(p
 class PowerPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=powerLayout(geometry);}}
 class StartPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=startLayout(geometry);}}
 class SystemMenu extends CalendarRail{constructor(parent,geometry,color,monitor){super(parent,geometry,color);this.layout=systemMenuLayout(geometry);this.monitor=monitor;}sync(v){this.visible=v;}updateMonitor(m){this.monitor=m;}}
+class GlobalMenu extends SystemMenu{}
 class SuperLease{acquire(){this.active=true;}release(){this.active=false;}}
 class NativeClockLease{sync(actor){this.release();this.actor=actor;if(actor)actor.hide();}release(){this.actor?.show();this.actor=null;}}
 const kiwi=new Actor({visible:true});
@@ -113,7 +115,7 @@ const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview,panel:{statusArea:{KiwiMenuButton:{container:kiwi}}}},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SystemMenu,systemMenuLayout,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,PowerPanel,powerLayout,StartPanel,startLayout,SystemMenu,systemMenuLayout,GlobalMenu,globalMenuLayout,SuperLease,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -130,6 +132,7 @@ const original=screen._root;
 assert.equal(screen._preview,null);
 assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
+const firstGlobalMenu=screen._globalMenu;assert(firstGlobalMenu?.visible);
 const firstSystemMenu=screen._systemMenu;assert(firstSystemMenu?.visible);assert(!kiwi.visible);
 assert(frameLane(firstMonitor).calendarReserved>0);
 const firstCalendar=screen._calendar;
@@ -169,6 +172,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
+assert(firstGlobalMenu.destroyed);assert.equal(screen._globalMenu,null);assert(secondary._globalMenu?.visible);
 assert(firstSystemMenu.destroyed);assert.equal(screen._systemMenu,null);assert(secondary._systemMenu?.visible);assert(!kiwi.visible);
 assert(firstStart.destroyed);assert.equal(screen._start,null);assert(secondary._start);assert(firstPower.destroyed);assert.equal(screen._power,null);assert(secondary._power);assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
 assert(firstRail.destroyed);assert(firstCalendar.destroyed);assert(firstControl.destroyed);assert(secondary._control);assert.equal(screen._workspaces,null);assert(secondary._workspaces);
