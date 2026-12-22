@@ -113,3 +113,17 @@
 .elvora-notification-row { spacing: 6px; }
 .elvora-notification-action { border-radius: 18px; padding: 8px 12px; background-color: rgba(128,128,128,0.16); }
 .elvora-notification-action:hover, .elvora-notification-action:checked { background-color: rgba(128,128,128,0.34); }
+
+/* Part 104: scoped media/display surface and native accessible slider. */
+.elvora-media-trigger { border-radius: 16px 0 0 16px; padding: 2px; }
+.elvora-media-trigger:hover, .elvora-media-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
+.elvora-media-trigger:focus, .elvora-media-action:focus { border: 2px solid -st-accent-color; }
+.elvora-media-content { spacing: 7px; }
+.elvora-media-heading { font-size: 19px; font-weight: bold; }
+.elvora-media-heading-small { font-weight: bold; }
+.elvora-media-card { border-radius: 22px; background-color: rgba(128,128,128,0.15); padding: 8px; spacing: 5px; }
+.elvora-media-row { spacing: 6px; }
+.elvora-media-slider { height: 24px; -barlevel-height: 15px; -slider-handle-radius: 9px; }
+.elvora-media-action { border-radius: 16px; padding: 6px 9px; background-color: rgba(128,128,128,0.16); }
+.elvora-media-action:hover, .elvora-media-action:checked { background-color: rgba(128,128,128,0.34); }
+.elvora-media-devices { spacing: 4px; }

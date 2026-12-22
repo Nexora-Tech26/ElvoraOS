@@ -5,6 +5,7 @@ import {frameGeometry,traceFrame,frameColor} from '../image/ubuntu/material-expr
 import {attachmentLayout,traceAttachment} from '../image/ubuntu/material-expressive/attachment.mjs';
 import {workAreaPlan} from '../image/ubuntu/material-expressive/work-area.mjs';
 import {frameLane,publishFrameLanes} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
+import {mediaLayout} from '../image/ubuntu/material-expressive/media-layout.mjs';
 import {notificationLayout} from '../image/ubuntu/material-expressive/notification-layout.mjs';
 import {controlLayout} from '../image/ubuntu/material-expressive/control-layout.mjs';
 import {calendarLayout} from '../image/ubuntu/material-expressive/calendar-layout.mjs';
@@ -98,12 +99,13 @@ class CalendarRail{
 }
 class ControlCenter extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=controlLayout(geometry);}}
 class NotificationCenter extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=notificationLayout(geometry);}}
+class MediaPanel extends CalendarRail{constructor(parent,geometry,color){super(parent,geometry,color);this.layout=mediaLayout(geometry);}}
 class NativeClockLease{sync(){}release(){}}
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const FrameRenderer=vm.runInNewContext(source+'\nFrameRenderer',{
     Clutter:{Actor,FixedLayout:class{}},St:{DrawingArea:Actor,Button:Actor},Gio,GLib,
     Main:{layoutManager:layout,sessionMode:mode,overview},global:{window_group:windows,display},
-    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
+    ActorMotion,AttachedPanel,WorkAreaReservation,CalendarRail,calendarLayout,ControlCenter,controlLayout,NotificationCenter,notificationLayout,MediaPanel,mediaLayout,NativeClockLease,WorkspaceRail,workspaceRailLayout,publishFrameLanes,monitorLayout,traceFrame,frameColor,parseColor,console});
 const frame=new FrameRenderer();frame.start();
 const primary=()=>[...frame._frames.values()].find(f=>f._monitor.index===layout.primaryMonitor?.index);
 const frameFor=index=>[...frame._frames.values()].find(f=>f._monitor.index===index);
@@ -122,6 +124,7 @@ assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
 assert(frameLane(firstMonitor).calendarReserved>0);
 const firstCalendar=screen._calendar;
+const firstMedia=screen._media;assert(firstMedia);
 const firstControl=screen._control;assert(frameLane(firstMonitor).controlReserved>frameLane(firstMonitor).calendarReserved);
 screen._attached.show({edge:'left'});
 const previewArea=screen._attached._area;
@@ -146,7 +149,7 @@ assert.equal(frame._frames.size,2);assert.equal(tracked.size,8);assert.equal(roo
 assert.equal(primary(),screen);assert(!original.destroyed);
 const secondary=frameFor(1),secondaryRoot=secondary._root;
 assert.equal(secondaryRoot.x,-864);assert.equal(secondaryRoot.width,864);assert.equal(secondaryRoot.height,1536);
-assert.equal(secondary._preview,null);
+assert.equal(secondary._preview,null);assert.equal(secondary._media,null);
 second.inFullscreen=true;display.emit('in-fullscreen-changed');
 assert.equal(secondaryRoot.visible,false);assert.equal(original.visible,true);assert.equal(tracked.size,8);
 second.inFullscreen=false;display.emit('in-fullscreen-changed');assert(secondaryRoot.visible);
@@ -157,6 +160,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
+assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
 assert(firstRail.destroyed);assert(firstCalendar.destroyed);assert(firstControl.destroyed);assert(secondary._control);assert.equal(screen._workspaces,null);assert(secondary._workspaces);
 refreshed.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(secondaryRoot.visible,false);
 refreshed.inFullscreen=false;display.emit('in-fullscreen-changed');

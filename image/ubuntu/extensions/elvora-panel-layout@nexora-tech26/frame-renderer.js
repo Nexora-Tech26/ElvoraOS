@@ -1,3 +1,5 @@
+import {MediaPanel} from './media-panel.js';
+import {mediaLayout} from './media-layout.mjs';
 import {NotificationCenter} from './notification-center.js';
 import {notificationLayout} from './notification-layout.mjs';
 import Clutter from 'gi://Clutter';
@@ -36,7 +38,7 @@ class MonitorFrame {
         this._preview=null;
         this._workspaces=null;
         this._calendar=null;
-        this._control=null;this._notifications=null;
+        this._control=null;this._notifications=null;this._media=null;
         this._reservation=null;
         this._color=this._target=color;
         this._monitor=entry.monitor;
@@ -87,18 +89,23 @@ class MonitorFrame {
         }
         if(!entry.primary&&this._calendar){this._calendar.destroy();this._calendar=null;}
         else if(entry.primary&&!this._calendar&&calendarLayout(this._geometry)){
-            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._control?.close();this._notifications?.close();});}
+            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._control?.close();this._notifications?.close();this._media?.close();});}
             catch(error){console.warn('[Elvora Calendar] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._control){this._control.destroy();this._control=null;}
         else if(entry.primary&&!this._control&&controlLayout(this._geometry)){
-            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._notifications?.close();},this._onNative);}
+            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._notifications?.close();this._media?.close();},this._onNative);}
             catch(error){console.warn('[Elvora Control] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._notifications){this._notifications.destroy();this._notifications=null;}
         else if(entry.primary&&!this._notifications&&notificationLayout(this._geometry)){
-            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();});}
+            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._media?.close();});}
             catch(error){console.warn('[Elvora Notifications] Native fallback: '+error.message);}
+        }
+        if(!entry.primary&&this._media){this._media.destroy();this._media=null;}
+        else if(entry.primary&&!this._media&&mediaLayout(this._geometry)){
+            try{this._media=new MediaPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{this._calendar?.close();this._control?.close();this._notifications?.close();},this._onNative);}
+            catch(error){console.warn('[Elvora Media] Native fallback: '+error.message);}
         }
     }
     setColor(to){
@@ -115,7 +122,7 @@ class MonitorFrame {
         this._attached.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
-        this._control?.setColor(value);this._notifications?.setColor(value);
+        this._control?.setColor(value);this._notifications?.setColor(value);this._media?.setColor(value);
         if(this._root.visible){
             for(const area of this._areas)area.queue_repaint();
             this._stylePreview();
@@ -144,7 +151,7 @@ class MonitorFrame {
             this._motion.finish();
             this._attached.reset();
             this._calendar?.close(true);
-            this._control?.close(true);this._notifications?.close(true);
+            this._control?.close(true);this._notifications?.close(true);this._media?.close(true);
             if(this._preview)this._preview.checked=false;
         }else if(this._dirty){
             this._dirty=false;
@@ -156,7 +163,7 @@ class MonitorFrame {
         if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
         // One cleanup fault must not strand the other chrome/strut actors.
         for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],
-            ['_motion','dispose'],['_notifications','destroy'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
+            ['_motion','dispose'],['_media','destroy'],['_notifications','destroy'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
             const value=this[field];this[field]=null;
             try{value?.[method]();}
             catch(error){console.warn('[Elvora Frame] Cleanup '+field+': '+error.message);}

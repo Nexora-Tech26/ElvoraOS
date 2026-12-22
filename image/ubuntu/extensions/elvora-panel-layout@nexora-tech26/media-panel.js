@@ -1,0 +1,123 @@
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
+import Shell from 'gi://Shell';
+import Pango from 'gi://Pango';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
+import {AttachedPanel} from './attached-panel.js';
+import {MediaBackend} from './media-backend.js';
+import {mediaLayout} from './media-layout.mjs';
+import {parseColor} from './motion.mjs';
+
+export class MediaPanel {
+    constructor(root,geometry,color,onFailure,onOpen=()=>{},onNative=()=>{}){
+        this.layout=mediaLayout(geometry);if(!this.layout)throw new Error('Media panel does not fit');
+        this._root=root;this._onOpen=onOpen;this._onNative=onNative;this._deviceKey=null;
+        try{
+            const b=this.layout.button;
+            this._button=new St.Button({style_class:'elvora-media-trigger',can_focus:true,accessible_name:'Media and Display'});
+            this._button.set_child(new St.Icon({icon_name:'audio-volume-medium-symbolic',icon_size:17}));
+            this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
+            this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){this.close(true);console.warn('[Elvora Media] Native fallback: '+e.message);this._native();}});
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
+                this._content.visible=Boolean(this._open&&p>=.88);
+                this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+                if(this._content.visible&&this._focus){this._focus=false;(this._volume.can_focus?this._volume:this._settingsButton).grab_key_focus();}
+            });
+            this._build();this.setColor(color);
+        }catch(e){this.destroy();throw e;}
+    }
+    _action(parent,title,callback){
+        const b=new St.Button({label:title,style_class:'elvora-media-action',can_focus:true,x_expand:true});
+        b.connect('clicked',callback);parent.add_child(b);return b;
+    }
+    _row(title,icon,change){
+        const block=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-card'});
+        this._content.add_child(block);
+        const row=new St.BoxLayout({style_class:'elvora-media-row'});block.add_child(row);
+        row.add_child(new St.Icon({icon_name:icon,icon_size:18}));
+        row.add_child(new St.Label({text:title,x_expand:true}));
+        const level=new St.Label({text:'Unavailable'});row.add_child(level);
+        const slider=new Slider(0);slider.add_style_class_name('elvora-media-slider');slider.accessible_name=title;
+        slider.connect('notify::value',()=>{if(!this._syncing&&this._open&&!change(slider.value))this._sync();});
+        block.add_child(slider);return [slider,level,block];
+    }
+    _build(){
+        const c=this.layout.content;
+        this._content=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-content',reactive:true,visible:false,clip_to_allocation:true});
+        this._content.set_position(c.x,c.y);this._content.set_size(c.width,c.height);this._root.add_child(this._content);
+        this._content.add_child(new St.Label({text:'Media & Display',style_class:'elvora-media-heading'}));
+        [this._volume,this._volumeLabel]=this._row('Volume','audio-volume-high-symbolic',v=>this._backend?.setVolume(v));
+        [this._brightness,this._brightnessLabel]=this._row('Brightness','display-brightness-symbolic',v=>this._backend?.setBrightness(v));
+        this._mute=this._action(this._content,'Mute',()=>{if(!this._backend?.toggleMute())this._sync();});
+        this._content.add_child(new St.Label({text:'Sound output',style_class:'elvora-media-heading-small'}));
+        const scroll=new St.ScrollView({x_expand:true,y_expand:true});
+        this._devices=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-devices'});
+        scroll.set_child(this._devices);this._content.add_child(scroll);
+        const row=new St.BoxLayout({style_class:'elvora-media-row'});this._content.add_child(row);
+        this._settingsButton=this._action(row,'Sound',()=>this._launch('gnome-sound-panel.desktop'));
+        this._action(row,'Display',()=>this._launch('gnome-display-panel.desktop'));
+    }
+    _native(){this._onNative();Main.panel?.statusArea?.quickSettings?.menu?.open();}
+    _launch(id){this.close(true);const app=Shell.AppSystem.get_default().lookup_app(id);if(app)app.activate();else this._native();}
+    _sync(){
+        if(!this._backend)return;
+        const volume=this._backend.volume(),brightness=this._backend.brightness();
+        this._syncing=true;
+        try{
+            for(const [slider,label,s] of [[this._volume,this._volumeLabel,volume],[this._brightness,this._brightnessLabel,brightness]]){
+                slider.reactive=slider.can_focus=s.available;slider.value=s.muted?0:s.value;
+                label.text=!s.available?'Unavailable':s.muted?'Muted':Math.round(s.value*100)+'%';
+                slider.opacity=s.available?255:125;
+            }
+            this._mute.reactive=this._mute.can_focus=volume.available;this._mute.label=volume.muted?'Unmute':'Mute';this._mute.checked=volume.muted;
+            const devices=this._backend.devices();
+            const key=JSON.stringify(devices);
+            if(key!==this._deviceKey){
+                this._deviceKey=key;this._devices.destroy_all_children();
+                if(!devices.length)this._devices.add_child(new St.Label({text:'No sound output available'}));
+                for(const device of devices){
+                    const b=this._action(this._devices,device.name,()=>this._backend?.selectDevice(device.id));
+                    b.checked=device.active;b.accessible_name=device.name+(device.active?' (active)':'');
+                    b.get_child().clutter_text.ellipsize=Pango.EllipsizeMode.END;
+                }
+            }
+        }finally{this._syncing=false;}
+    }
+    open(){
+        if(this._open)return;
+        this._onOpen();this._open=true;this._focus=global.stage.get_key_focus()===this._button;
+        this._backend=new MediaBackend(()=>this._sync());this._sync();
+        if(!this._panel.show(this.layout.spec))throw new Error('Media panel surface unavailable');
+        this._root.set_child_above_sibling(this._content,null);this._root.set_child_above_sibling(this._button,null);
+        this._button.checked=true;
+        this._capture=global.stage.connect('captured-event',(_stage,event)=>{
+            const type=event.type();
+            if(type===Clutter.EventType.KEY_PRESS&&event.get_key_symbol()===Clutter.KEY_Escape){
+                const focused=global.stage.get_key_focus(),owns=focused===this._button||(focused&&this._content.contains(focused));
+                this.close();if(owns)this._button.grab_key_focus();
+                return owns?Clutter.EVENT_STOP:Clutter.EVENT_PROPAGATE;
+            }
+            if(type===Clutter.EventType.BUTTON_PRESS||type===Clutter.EventType.TOUCH_BEGIN){
+                const target=global.stage.get_event_actor(event);
+                if(!target||(!this._content.contains(target)&&!this._button.contains(target)&&target!==this._button&&target!==this._content))this.close();
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+    close(immediate=false){
+        this._open=false;this._focus=false;
+        if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
+        this._backend?.destroy();this._backend=null;this._deviceKey=null;
+        if(this._content)this._content.visible=false;
+        if(this._button)this._button.checked=false;
+        if(immediate)this._panel?.reset();else this._panel?.close();
+    }
+    setColor(color){
+        this._panel?.setColor(color);
+        const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        const ink=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#FFFFFF';
+        this._button?.set_style('color: '+ink+'; background-color: '+color+';');this._content?.set_style('color: '+ink+';');
+    }
+    destroy(){this.close(true);this._panel?.destroy();this._content?.destroy();this._button?.destroy();}
+}
