@@ -15,7 +15,8 @@ try {
     const js=fs.readFileSync(file,'utf8').replace(/^import .*;$/gm,'').replace('export function','function');
     const add=vm.runInNewContext(js+'\naddBarButton',{Main});
     add('orbit-fallback-0',{_globalMenuAppName:true},0);
-    add('orbit-fallback-1',{_globalMenuButton:true},1);
+    const actual={_globalMenuButton:true};add('orbit-fallback-1',actual,1);
+    assert.equal(actual._elvoraOrbitRole,'orbit-fallback-1');
     add('orbit-fallback-2',{_globalMenuButton:true},2);
     assert.deepEqual(left.map(x=>x.role??x),[kiwi,'orbit-fallback-0',activities]);
     assert.deepEqual(center.map(x=>x.role),['orbit-fallback-1','orbit-fallback-2']);

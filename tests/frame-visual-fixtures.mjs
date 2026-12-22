@@ -1,4 +1,5 @@
 import {startLayout,startButtonPosition} from '../image/ubuntu/material-expressive/start-layout.mjs';
+import {globalMenuLayout} from '../image/ubuntu/material-expressive/global-menu-layout.mjs';
 import {systemMenuLayout} from '../image/ubuntu/material-expressive/system-menu-layout.mjs';
 import {controlLayout} from '../image/ubuntu/material-expressive/control-layout.mjs';
 import {mediaLayout} from '../image/ubuntu/material-expressive/media-layout.mjs';
@@ -20,7 +21,7 @@ for(const [w,h] of [[640,480],[480,640],[320,240]]){
     })});
 }
 const g=frameGeometry(1280,720);
-const actual=[['Start',startLayout(g)],['System menu',systemMenuLayout(g)],['Control Center',controlLayout(g)],['Calendar',calendarLayout(g)],['Media & display',mediaLayout(g)],['Power',powerLayout(g)]];
+const actual=[['Start',startLayout(g)],['System menu',systemMenuLayout(g)],['Global menu',globalMenuLayout(g)],['Control Center',controlLayout(g)],['Calendar',calendarLayout(g)],['Media & display',mediaLayout(g)],['Power',powerLayout(g)]];
 fixtures.push({g,path:path(cr=>traceFrame(cr,g)),panels:actual.map(([name,layout])=>({
     name,layout:layout.panel,button:layout.button,content:layout.content,
     openButton:name==='Start'?startButtonPosition(layout,1):null,

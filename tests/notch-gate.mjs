@@ -11,11 +11,12 @@ for(const [w,h] of [[1920,1080],[1366,768],[640,480],[1080,1920],[3840,2160]]){
     assert.equal(l.panel.edge,'top');
     assert(l.content.x>=g.inner.x&&l.content.x+l.content.width<=g.inner.x+g.inner.width);
     assert(l.content.y>=g.inner.y&&l.content.y+l.content.height<=g.inner.y+g.inner.height);
-    const menu=globalMenuLayout(g);if(menu)assert(menu.button.x+menu.button.width<l.button.x);
+    const menu=globalMenuLayout(g);if(menu)assert(Math.abs(menu.button.x+menu.button.width/2-w/2)<=1); // retained model, never instantiated in desktop
     assert(insideNotch(l,w/2,l.button.y+l.button.height/2));assert(insideNotch(l,w/2,g.inner.y+50));
     assert(!insideNotch(l,0,h-1));
 }
 assert.equal(notchLayout(frameGeometry(320,240)),null);
+assert(!fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8').includes('new DynamicNotch'));
 const timer=new TimerModel(1);
 assert.equal(timer.state,'idle');assert(timer.start(1000));assert(!timer.start(1001));
 assert(!timer.tick(11000));assert.equal(timer.remaining,50000);assert(timer.pause(21000));assert.equal(timer.remaining,40000);

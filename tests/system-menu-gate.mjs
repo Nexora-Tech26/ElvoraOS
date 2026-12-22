@@ -8,7 +8,8 @@ for(const [w,h] of [[1920,1080],[1366,768],[640,480],[1080,1920],[3840,2160]]){
     const g=frameGeometry(w,h),l=systemMenuLayout(g);assert(l);
     assert.equal(l.panel.edge,'top');
     assert(l.button.y>=0&&l.button.y+l.button.height<=g.inner.y);
-    assert(l.button.x>=g.inner.x&&l.button.x+l.button.width<=l.panel.origin.x+l.panel.length);
+    assert.equal(l.button.x,4);
+    assert(l.button.x+l.button.width<=g.inner.x);
     assert(l.content.x>=g.inner.x&&l.content.y>=g.inner.y);
     assert(l.content.x+l.content.width<=g.inner.x+g.inner.width);
     assert(l.content.y+l.content.height<=g.inner.y+g.inner.height);

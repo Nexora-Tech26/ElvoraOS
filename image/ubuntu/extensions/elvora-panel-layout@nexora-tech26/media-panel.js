@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Shell from 'gi://Shell';
 import Pango from 'gi://Pango';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import Gio from 'gi://Gio';
 import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 import {AttachedPanel} from './attached-panel.js';
 import {MediaBackend} from './media-backend.js';
@@ -18,7 +18,7 @@ export class MediaPanel {
             this._button=new St.Button({style_class:'elvora-media-trigger',can_focus:true,accessible_name:'Media and Display'});
             this._button.set_child(new St.Icon({icon_name:'audio-volume-medium-symbolic',icon_size:17}));
             this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
-            this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){this.close(true);console.warn('[Elvora Media] Native fallback: '+e.message);this._native();}});
+            this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){console.warn('[Elvora Media] '+e.message);this._showUnavailable();}});
             this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
                 this._content.visible=Boolean(this._open&&p>=.88);
                 this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
@@ -55,12 +55,24 @@ export class MediaPanel {
         const scroll=new St.ScrollView({x_expand:true,y_expand:true});
         this._devices=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-devices'});
         scroll.set_child(this._devices);this._content.add_child(scroll);
+        this._status=new St.Label({style_class:'elvora-media-status',text:'',visible:false});this._content.add_child(this._status);
         const row=new St.BoxLayout({style_class:'elvora-media-row'});this._content.add_child(row);
         this._settingsButton=this._action(row,'Sound',()=>this._launch('gnome-sound-panel.desktop'));
         this._action(row,'Display',()=>this._launch('gnome-display-panel.desktop'));
     }
-    _native(){this._onNative();Main.panel?.statusArea?.quickSettings?.menu?.open();}
-    _launch(id){this.close(true);const app=Shell.AppSystem.get_default().lookup_app(id);if(app)app.activate();else this._native();}
+    _showUnavailable(){
+        if(this._status){this._status.text='Device controls temporarily unavailable';this._status.show();}
+        for(const [slider,label] of [[this._volume,this._volumeLabel],[this._brightness,this._brightnessLabel]]){
+            if(slider){slider.reactive=slider.can_focus=false;slider.opacity=125;}
+            if(label)label.text='Unavailable';
+        }
+    }
+    _launch(id){
+        const app=Shell.AppSystem.get_default().lookup_app(id);
+        if(app){this.close(true);app.activate();return;}
+        try {Gio.Subprocess.new(['gnome-control-center',id.includes('sound')?'sound':'display'],Gio.SubprocessFlags.NONE);this.close(true);}
+        catch(e){this._showUnavailable();console.warn('[Elvora Media] Settings: '+e.message);}
+    }
     _sync(){
         if(!this._backend)return;
         const volume=this._backend.volume(),brightness=this._backend.brightness();
@@ -80,7 +92,7 @@ export class MediaPanel {
                 for(const device of devices){
                     const b=this._action(this._devices,device.name,()=>this._backend?.selectDevice(device.id));
                     b.checked=device.active;b.accessible_name=device.name+(device.active?' (active)':'');
-                    b.get_child().clutter_text.ellipsize=Pango.EllipsizeMode.END;
+                    const text=b.get_child()?.clutter_text;if(text)text.ellipsize=Pango.EllipsizeMode.END;
                 }
             }
         }finally{this._syncing=false;}
@@ -88,10 +100,14 @@ export class MediaPanel {
     open(){
         if(this._open)return;
         this._onOpen();this._open=true;this._focus=global.stage.get_key_focus()===this._button;
-        this._backend=new MediaBackend(()=>this._sync());this._sync();
-        if(!this._panel.show(this.layout.spec))throw new Error('Media panel surface unavailable');
+        this._status.hide();
+        if(!this._panel.show(this.layout.spec)){this._open=false;throw new Error('Media panel surface unavailable');}
         this._root.set_child_above_sibling(this._content,null);this._root.set_child_above_sibling(this._button,null);
         this._button.checked=true;
+        // A missing GNOME audio/brightness backend must never replace our panel.
+        const refresh=()=>{try{this._sync();}catch(e){this._showUnavailable();console.warn('[Elvora Media] Device refresh: '+e.message);}};
+        try{this._backend=new MediaBackend(refresh);refresh();}
+        catch(e){this._showUnavailable();console.warn('[Elvora Media] Device backend: '+e.message);}
         this._capture=global.stage.connect('captured-event',(_stage,event)=>{
             const type=event.type();
             if(type===Clutter.EventType.KEY_PRESS&&event.get_key_symbol()===Clutter.KEY_Escape){

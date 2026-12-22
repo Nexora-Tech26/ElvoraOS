@@ -13,8 +13,8 @@ export function systemMenuLayout(frame){
     const i=frame.inner,spec={edge:'top',anchor:'start',corner:'top-left',length:320,depth:480};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<260||panel.depth<270||i.y<24)return null;
-    const height=Math.min(32,i.y-4),width=68;
-    return {spec,panel,button:{x:panel.origin.x,y:Math.round((i.y-height)/2),width,height},
+    const height=Math.min(32,i.y-4),width=56;
+    return {spec,panel,button:{x:4,y:Math.round((i.y-height)/2),width,height},
         content:{x:panel.origin.x+16,y:panel.origin.y+14,width:panel.length-32,height:panel.depth-30}};
 }
 export function actionAvailable(actions,action,session){

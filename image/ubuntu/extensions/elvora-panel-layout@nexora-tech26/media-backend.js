@@ -12,7 +12,7 @@ export class MediaBackend {
         try{
             this._mixer=getMixerControl();
             for(const signal of ['state-changed','default-sink-changed','stream-added','stream-removed','output-added','output-removed','active-output-update'])
-                this._connect(this._signals,this._mixer,signal,()=>this._syncAudio());
+                try{this._connect(this._signals,this._mixer,signal,()=>this._syncAudio());}catch(_){/* optional mixer signal */}
             this._syncAudio(false);
         }catch(e){this._disconnect(this._signals);this._disconnect(this._streamSignals);this._mixer=null;this._stream=null;console.warn('[Elvora Media] Audio: '+e.message);}
         try{
@@ -28,7 +28,7 @@ export class MediaBackend {
         if(stream!==this._stream){
             this._disconnect(this._streamSignals);this._stream=stream;
             if(stream)for(const signal of ['notify::volume','notify::is-muted','notify::port'])
-                this._connect(this._streamSignals,stream,signal,()=>this._emit());
+                try{this._connect(this._streamSignals,stream,signal,()=>this._emit());}catch(_){/* optional stream property */}
         }
         if(emit)this._emit();
     }
@@ -44,7 +44,7 @@ export class MediaBackend {
     brightness(){const value=normalized(this._scale?.value);return {available:value!==null,value:value??0};}
     devices(){
         if(!this._stream)return [];
-        return (this._mixer?.get_sinks()??[]).map(s=>({id:s.get_id(),name:s.get_description()||'Audio output',active:s.get_id()===this._stream.get_id()}));
+        return Array.from(this._mixer?.get_sinks()??[]).map(s=>({id:s.get_id(),name:s.get_description?.()||s.get_name?.()||'Audio output',active:s.get_id()===this._stream.get_id()}));
     }
     setVolume(value){
         const v=normalized(value),s=this._stream;
@@ -69,7 +69,7 @@ export class MediaBackend {
     }
     selectDevice(id){
         if(this._disposed||!this._stream)return false;
-        const sink=this._mixer.get_sinks().find(s=>s.get_id()===id);
+        const sink=Array.from(this._mixer.get_sinks()??[]).find(s=>s.get_id()===id);
         if(!sink)return false;
         try{
             const device=this._mixer.lookup_device_from_stream(sink);

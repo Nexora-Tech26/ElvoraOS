@@ -31,3 +31,12 @@ logical resolutions; live GNOME visual verification is still required.
 
 This is a correction to Part 113, not a renumbered roadmap part. Next remains
 Part 114 — GDM layout redesign and secure native authentication.
+
+### Follow-up: top edge and media
+
+- Elvora logo is anchored in the physical top-left corner. The application menu is centered and the focused app name has a disjoint right-aligned slot. The hover dashboard is no longer instantiated (its service code is retained).
+- The media tab opens its attached surface before device discovery. Unavailable audio or brightness is reported inside the panel rather than opening the GNOME top bar.
+- Tonal Material surfaces, primary actions and slider colors have distinct light/dark palettes. The native panel lease no longer depends on the hover dashboard or media device availability. Native recovery remains available on session/renderer failure.
+- App-specific global menu items still require a real Orbit provider; unsupported apps keep their in-app menus.
+
+The center bar now hosts Orbit's original menu actors, including its fallback commands, instead of a placeholder or copied menu model. These actors return to the native panel on Shell suspension/disable; the focused app name remains separate. Orbit's native menu popup is retained and receives scoped rounded styling.

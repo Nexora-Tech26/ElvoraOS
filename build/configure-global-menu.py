@@ -19,6 +19,8 @@ s = s[:start] + """function runStart() {
 }
 
 export function addBarButton(role, btn, rank) {
+    // Explicit provider identity: Elvora can host the actual Orbit actor.
+    btn._elvoraOrbitRole = role;
     if (btn._globalMenuAppName || role.endsWith('-fallback-0')) {
         const children = Main.panel._leftBox.get_children();
         const activities = Main.panel.statusArea.activities?.container;

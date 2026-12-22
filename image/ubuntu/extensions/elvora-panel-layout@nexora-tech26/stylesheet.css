@@ -212,7 +212,7 @@
     border-radius: 26px 12px 26px 26px;
 }
 .elvora-control-tile:checked, .elvora-control-active {
-    background-color: #C9BBFF; color: #241739; border: 0; border-radius: 12px 26px 26px 26px;
+    background-color: #DCC2FF; color: #382052; border: 0; border-radius: 12px 26px 26px 26px;
 }
 
 /* Calm surface hierarchy distinct from native panel/dock backgrounds. */
@@ -221,20 +221,60 @@
 #elvora-frame-dark .elvora-media-card,
 #elvora-frame-dark .elvora-power-card,
 #elvora-frame-dark .elvora-notification-card {
-    background-color: #383442; color: #F7F1FF;
+    background-color: #3C334A; color: #F8F0FF;
 }
 #elvora-frame-light .elvora-start-search,
 #elvora-frame-light .elvora-control-tile,
 #elvora-frame-light .elvora-media-card,
 #elvora-frame-light .elvora-power-card,
 #elvora-frame-light .elvora-notification-card {
-    background-color: #DCD8E9; color: #24202E;
+    background-color: #E4D9EE; color: #261C30;
 }
 #elvora-frame-dark .elvora-control-tile:checked,
 #elvora-frame-dark .elvora-control-active {
-    background-color: #C9BBFF; color: #241739;
+    background-color: #DCC2FF; color: #382052;
 }
 #elvora-frame-light .elvora-control-tile:checked,
 #elvora-frame-light .elvora-control-active {
-    background-color: #5D497E; color: #FFFFFF;
+    background-color: #68458C; color: #FFFFFF;
 }
+
+/* Material Expressive tonal actions, not gray native-shell pills. */
+.elvora-global-menu-app { font-size: 13px; font-weight: 600; text-align: right; padding-right: 4px; }
+.elvora-global-menu-trigger { font-size: 13px; font-weight: 600; }
+.elvora-media-status { font-size: 11px; }
+.elvora-media-slider { height: 28px; -barlevel-height: 16px; -slider-handle-radius: 9px; }
+#elvora-frame-dark .elvora-media-slider { -barlevel-background-color: #51425F; -barlevel-active-background-color: #DCC2FF; color: #DCC2FF; }
+#elvora-frame-light .elvora-media-slider { -barlevel-background-color: #D2C2E0; -barlevel-active-background-color: #68458C; color: #68458C; }
+#elvora-frame-dark .elvora-media-action,
+#elvora-frame-dark .elvora-power-action,
+#elvora-frame-dark .elvora-control-action,
+#elvora-frame-dark .elvora-start-result,
+#elvora-frame-dark .elvora-system-menu-item,
+#elvora-frame-dark .elvora-global-menu-item { background-color: #30273D; color: #F8F0FF; }
+#elvora-frame-light .elvora-media-action,
+#elvora-frame-light .elvora-power-action,
+#elvora-frame-light .elvora-control-action,
+#elvora-frame-light .elvora-start-result,
+#elvora-frame-light .elvora-system-menu-item,
+#elvora-frame-light .elvora-global-menu-item { background-color: #EFE3F8; color: #261C30; }
+#elvora-frame-dark .elvora-media-action:hover,
+#elvora-frame-dark .elvora-media-action:checked,
+#elvora-frame-dark .elvora-power-action:checked,
+#elvora-frame-dark .elvora-system-menu-item:hover,
+#elvora-frame-dark .elvora-global-menu-item:hover,
+#elvora-frame-dark .elvora-start-result:hover { background-color: #DCC2FF; color: #382052; }
+#elvora-frame-light .elvora-media-action:hover,
+#elvora-frame-light .elvora-media-action:checked,
+#elvora-frame-light .elvora-power-action:checked,
+#elvora-frame-light .elvora-system-menu-item:hover,
+#elvora-frame-light .elvora-global-menu-item:hover,
+#elvora-frame-light .elvora-start-result:hover { background-color: #68458C; color: #FFFFFF; }
+
+.elvora-global-menu-host { padding: 0; }
+.elvora-global-menu-bar { spacing: 4px; }
+.elvora-global-menu-native { padding: 3px 9px; border-radius: 16px; font-weight: 600; color: inherit; background-color: transparent; box-shadow: none; }
+.elvora-global-menu-native:hover, .elvora-global-menu-native:active, .elvora-global-menu-native:checked { background-color: rgba(179,149,231,0.28); }
+.elvora-global-menu-empty { font-size: 12px; }
+.elvora-global-menu-popup { border-radius: 24px; padding: 8px; }
+.elvora-global-menu-popup .popup-menu-item { border-radius: 18px; }

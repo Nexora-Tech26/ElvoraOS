@@ -135,7 +135,7 @@ const original=screen._root;
 assert.equal(screen._preview,null);
 assert(frameLane(firstMonitor).workspaceReserved>0);
 const firstRail=screen._workspaces;
-const firstNotch=screen._notch;assert(firstNotch?.visible);
+assert.equal(screen._notch,undefined);
 const firstGlobalMenu=screen._globalMenu;assert(firstGlobalMenu?.visible);
 const firstSystemMenu=screen._systemMenu;assert(firstSystemMenu?.visible);assert(!kiwi.visible);assert(!panel.visible);
 assert(frameLane(firstMonitor).calendarReserved>0);
@@ -176,7 +176,7 @@ const refreshed={...second};layout.monitors=[{...firstMonitor},refreshed];layout
 layout.emit('monitors-changed');
 assert.equal(frameFor(0),screen);assert.equal(frameFor(1),secondary);
 assert.equal(screen._preview,null);assert.equal(secondary._preview,null);
-assert(firstNotch.destroyed);assert.equal(screen._notch,null);assert(secondary._notch?.visible);
+assert.equal(screen._notch,undefined);assert.equal(secondary._notch,undefined);
 assert(firstGlobalMenu.destroyed);assert.equal(screen._globalMenu,null);assert(secondary._globalMenu?.visible);
 assert(firstSystemMenu.destroyed);assert.equal(screen._systemMenu,null);assert(secondary._systemMenu?.visible);assert(!kiwi.visible);
 assert(firstStart.destroyed);assert.equal(screen._start,null);assert(secondary._start);assert(firstPower.destroyed);assert.equal(screen._power,null);assert(secondary._power);assert(firstMedia.destroyed);assert.equal(screen._media,null);assert(secondary._media);
@@ -213,7 +213,7 @@ assert.equal(frame._frames.size,1);assert.equal(idle.size,1);
 for(const [id,fn] of [...idle]){idle.delete(id);fn();}
 assert.equal(frame._frames.size,0);assert.equal(tracked.size,0);
 layout.emit('monitors-changed');assert.equal(tracked.size,4);
-frame.stop();assert(frame._notchTimer.destroyed);assert(kiwi.visible);assert.equal(frameLane(firstMonitor),null);assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
+frame.stop();assert.equal(frame._notchTimer,undefined);assert(kiwi.visible);assert.equal(frameLane(firstMonitor),null);assert.equal(idle.size,0);assert.equal(root.children.length,2);assert.equal(tracked.size,0);
 for(const object of [layout,mode,overview,display,settings,watch])assert.equal(object.handlers.size,0);
 assert(watch.cancelled);
 console.log('ELVORA_FRAME_RENDERER_GATE_OK');

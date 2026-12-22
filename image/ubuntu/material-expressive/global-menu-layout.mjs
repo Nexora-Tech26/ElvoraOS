@@ -4,28 +4,33 @@ import {systemMenuLayout} from './system-menu-layout.mjs';
 export const ORBIT_UUID='global-menu@unmade.space';
 export function globalMenuLayout(frame){
     const system=systemMenuLayout(frame);if(!system)return null;
-    const i=frame.inner,x=system.button.x+system.button.width+8;
-    const maxRight=Math.floor(frame.width/2)-48;
-    const width=Math.min(210,maxRight-x);
-    if(width<90)return null;
-    const spec={edge:'top',anchor:'start',offset:x-i.x,length:360,depth:480};
+    const i=frame.inner;
+    const width=Math.min(340,Math.floor(frame.width*.43));
+    if(width<100||frame.width<480)return null;
+    const x=Math.floor((frame.width-width)/2);
+    const length=Math.min(420,i.width-2*(frame.radius+20));
+    const spec={edge:'top',anchor:'center',offset:Math.round((frame.width-length)/2-i.x),length,depth:480};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<260||panel.depth<270)return null;
+    const appX=x+width+12, appRight=frame.width-12;
     return {spec,panel,button:{x,y:system.button.y,width,height:system.button.height},
+        app:{x:appX,y:system.button.y,width:Math.max(1,appRight-appX),height:system.button.height},
         content:{x:panel.origin.x+16,y:panel.origin.y+14,width:panel.length-32,height:panel.depth-30}};
 }
+// The installed Orbit adapter tags every actual menu actor. Older images
+// also use orbit-* (not the extension UUID) status-area role names.
 export function providerEntries(statusArea){
     const entries=[];
     for(const [role,button] of Object.entries(statusArea??{})){
-        const match=role.match(/^global-menu@unmade\.space-(native|shortcut|fallback)-(\d+)$/);
-        if(!match||!button?._globalMenuButton||!button.visible||!button.container||
-            typeof button.elvoraMenuSnapshot!=='function')continue;
+        const tagged=button?._elvoraOrbitRole===role;
+        const match=role.match(/^(?:orbit|global-menu@unmade\.space)-(native|shortcut|fallback)-(\d+)$/)
+            ??(tagged?role.match(/(?:^|-)(native|shortcut|fallback)-(\d+)$/):null);
+        if(!match||!button?._globalMenuButton||button._globalMenuAppName||!button.container||button.visible===false)continue;
+        if(match[1]==='fallback'&&Number(match[2])===0)continue; // app name has its own right slot
         entries.push({role,button,kind:match[1],rank:Number(match[2])});
     }
     const active=entries.filter(e=>e.kind!=='fallback');
-    // Keep Orbit's real native fallback in-place when no app-specific menu exists.
-    if(!active.length)return [];
-    return [...entries.filter(e=>e.kind==='fallback'&&e.rank===0),...active.sort((a,b)=>a.rank-b.rank)];
+    return (active.length?active:entries).sort((a,b)=>a.rank-b.rank);
 }
 export function nodeAt(specs,path){
     let nodes=specs,node=null;

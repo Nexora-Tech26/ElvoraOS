@@ -41,4 +41,24 @@ assert.equal(scale.handlers.size,0);
 mixer.ready=false;mixer.emit('state-changed');assert(!backend.volume().available);assert(!backend.toggleMute());assert.equal(b.handlers.size,0);
 assert(changes>0);backend.destroy();assert.equal(mixer.handlers.size,0);assert.equal(brightnessManager.handlers.size,0);
 assert(!backend.setVolume(.5));assert(!backend.setBrightness(.5));
+const mediaPanel=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/media-panel.js','utf8');
+assert(!mediaPanel.includes('quickSettings'));
+assert(mediaPanel.indexOf('this._panel.show(this.layout.spec)')<mediaPanel.indexOf('new MediaBackend(refresh)'));
+assert(mediaPanel.includes('this._showUnavailable()'));
+// Even a failed device backend must leave the custom surface open.
+const panelSource=mediaPanel.replace(/^import .*;$/gm,'').replace('export class','class');
+const stage={get_key_focus:()=>null,connect:()=>1};
+const Panel=vm.runInNewContext(panelSource+'\nMediaPanel',{
+    global:{stage},MediaBackend:class{constructor(){throw Error('offline');}},console:{warn(){}}
+});
+const instance=Object.create(Panel.prototype);
+const slider=()=>({reactive:true,can_focus:true,opacity:255});
+Object.assign(instance,{_onOpen(){},_button:{},_content:{},_root:{set_child_above_sibling(){}},
+    _panel:{show(){return true;}},layout:{spec:{}},_status:{hide(){},show(){this.visible=true;}},
+    _volume:slider(),_brightness:slider(),_volumeLabel:{},_brightnessLabel:{}});
+instance.open();
+assert(instance._open&&instance._button.checked&&instance._status.visible);
+assert.equal(instance._volumeLabel.text,'Unavailable');
+assert.equal(instance._volume.reactive,false);
+
 console.log('ELVORA_MEDIA_GATE_OK');

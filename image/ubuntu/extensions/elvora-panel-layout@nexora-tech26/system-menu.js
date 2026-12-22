@@ -17,9 +17,8 @@ export class SystemMenu {
         this._root=root;this._onOpen=onOpen;this._onFailure=onFailure;this._signals=[];this._items=[];
         try{
             this._button=new St.Button({style_class:'elvora-system-menu-trigger',can_focus:true,visible:false,accessible_name:'Elvora System Menu'});
-            const row=new St.BoxLayout({style_class:'elvora-system-menu-row'});
-            row.add_child(new St.Icon({icon_name:'elvora-menu-symbolic',icon_size:20}));
-            row.add_child(new St.Icon({icon_name:'pan-down-symbolic',icon_size:12}));
+            const row=new St.BoxLayout({x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
+            row.add_child(new St.Icon({icon_name:'elvora-menu-symbolic',icon_size:24}));
             this._button.set_child(row);this.updateMonitor(monitor);
             Main.layoutManager.addChrome(this._button,{affectsStruts:false,trackFullscreen:false});
             this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){this.close(true);this._onFailure(e);}});

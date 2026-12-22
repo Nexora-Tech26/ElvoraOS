@@ -10,7 +10,6 @@ import {globalMenuLayout} from '../image/ubuntu/material-expressive/global-menu-
 import {notificationLayout} from '../image/ubuntu/material-expressive/notification-layout.mjs';
 import {mediaLayout} from '../image/ubuntu/material-expressive/media-layout.mjs';
 import {powerLayout} from '../image/ubuntu/material-expressive/power-layout.mjs';
-import {notchLayout} from '../image/ubuntu/material-expressive/notch-layout.mjs';
 import {workspaceRailLayout} from '../image/ubuntu/material-expressive/workspaces.mjs';
 import {verticalGeometry,verticalBounds} from '../image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js';
 import {registerFramePanelAccess,framePanelOpen,closeFramePanels,registerPreviewCloser,closeTaskbarPreviews} from '../image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs';
@@ -18,10 +17,11 @@ const intersects=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<
 for(const [w,h] of [[1920,1080],[1366,768],[1024,768],[1080,1920],[2560,1440],[640,480]]){
     const f=frameGeometry(w,h),i=f.inner;
     const c=calendarLayout(f),q=controlLayout(f),n=notificationLayout(f),s=startLayout(f),k=systemMenuLayout(f),m=mediaLayout(f),p=powerLayout(f),rail=workspaceRailLayout(f);
-    const layouts=[c,q,n,s,k,m,p,notchLayout(f),globalMenuLayout(f)].filter(Boolean);
+    const layouts=[c,q,n,s,k,m,p,globalMenuLayout(f)].filter(Boolean);
     const lane={x:0,y:0,left:i.x,top:i.y,innerHeight:i.height,radius:f.radius,calendarReserved:c?.reserved,controlReserved:q?.reserved,notificationReserved:n?.reserved,workspaceReserved:rail?.reserved};
     const dock=verticalGeometry(lane,{}, {launcher:false,apps:true,folders:false});
     const buttons=layouts.map(l=>l.button);
+    const app=globalMenuLayout(f)?.app;if(app)buttons.push(app);
     if(rail)buttons.push(rail);
     if(dock)buttons.push(verticalBounds(lane,dock,dock.height));
     for(let a=0;a<buttons.length;a++){
@@ -59,4 +59,5 @@ assert(launcher.includes("this._vertical ? 'elvora-taskbar-button' : 'button elv
 assert(launcher.includes("island.remove_style_class_name('popup-menu-content')"));
 const renderer=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-renderer.js','utf8');
 assert(renderer.includes('this._panelLease.sync(complete'));
+assert(!renderer.includes('new DynamicNotch'));
 console.log('ELVORA_FRAME_POLISH_GATE_OK');

@@ -10,7 +10,8 @@ assert.equal(tokens.regions.taskbar.edge, 'left');
 assert.equal(tokens.regions.mediaDisplay.anchor, 'center');
 assert.equal(tokens.regions.power.edge, 'right');
 assert.equal(tokens.geometry.rightControls.size, 28);
-assert.equal(tokens.regions.notch.trigger, 'hover');
+assert.equal(tokens.regions.notch.enabled, false);
+assert.equal(tokens.regions.globalMenu.anchor, 'center');
 assert.equal(tokens.regions.start.edge, 'bottom');
 for (const palette of Object.values(tokens.palette)) {
     for (const [a,b] of [['primary','onPrimary'],['secondary','onSecondary'],['tertiary','onTertiary'],['surface','text'],['surface','muted']])
