@@ -108,7 +108,13 @@ def run(watch):
                 seed=sample_file(local_wallpaper(background.get_string(key)))
                 if seed:
                     break
-            publish(directory,build_palette(seed,mode,defaults()))
+            result=build_palette(seed,mode,defaults())
+            publish(directory,result)
+            try:
+                from gtk3_theme import sync
+                sync(interface,Path(GLib.get_user_data_dir())/"themes",result)
+            except (OSError,ValueError,GLib.Error) as error:
+                print("GTK3 theme update skipped:",error,flush=True)
             return GLib.SOURCE_REMOVE
         def changed(*_):
             nonlocal pending
@@ -120,6 +126,7 @@ def run(watch):
             for key in ("picture-uri","picture-uri-dark"):
                 background.connect("changed::"+key,changed)
             interface.connect("changed::color-scheme",changed)
+            interface.connect("changed::gtk-theme",changed)
             GLib.MainLoop().run()
 
 

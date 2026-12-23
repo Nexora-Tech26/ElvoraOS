@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=120
+part=121
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -123,6 +123,9 @@ sudo install -Dm644 "$work/expressive/tokens.json" "$root/usr/share/elvora/mater
 sudo install -Dm644 "$work/expressive/shell.css" "$root/usr/share/elvora/material-expressive/shell.css"
 sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/expressive/shell.css" >/dev/null
 sudo tee -a "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css" < "$work/shapes/shapes.css" >/dev/null
+# GTK3 system fallback is available before the session palette service starts.
+sudo install -Dm644 image/ubuntu/material-expressive/gtk3_theme.py "$root/usr/local/libexec/elvora/material-expressive/gtk3_theme.py"
+sudo python3 image/ubuntu/material-expressive/gtk3_theme.py "$root/usr/share/themes"
 # Part 89: local wallpaper palette service and scoped calendar bridge.
 sudo install -Dm644 image/ubuntu/material-expressive/palette.py "$root/usr/local/libexec/elvora/material-expressive/palette.py"
 sudo install -Dm755 image/ubuntu/material-expressive/elvora-palette "$root/usr/local/libexec/elvora/material-expressive/elvora-palette"
@@ -152,7 +155,7 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "gtk-theme='Elvora-Material'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
