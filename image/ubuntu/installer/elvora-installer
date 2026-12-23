@@ -55,6 +55,8 @@ class Installer(Adw.Application):
     def build(self):
         self.window = Adw.ApplicationWindow(application=self, title="Install ElvoraOS",
                                             default_width=1020, default_height=800)
+        from elvora_material.gtk4_theme import attach
+        attach(self.window)
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
         title = Adw.WindowTitle(title="Install ElvoraOS", subtitle="System setup")

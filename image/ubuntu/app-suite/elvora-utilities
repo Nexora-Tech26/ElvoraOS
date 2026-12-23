@@ -23,6 +23,8 @@ class Utilities(Adw.Application):
     def build(self):
         self.window = Adw.ApplicationWindow(application=self, title="Utilities",
                                             default_width=800, default_height=620)
+        from elvora_material.gtk4_theme import attach
+        attach(self.window)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         header = Adw.HeaderBar()
         stack = Adw.ViewStack()

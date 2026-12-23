@@ -74,6 +74,8 @@ def main():
                 return
             self.window = Adw.ApplicationWindow(application=self, title="Welcome to ElvoraOS",
                                                 default_width=760, default_height=560)
+            from elvora_material.gtk4_theme import attach
+            attach(self.window)
             toolbar = Adw.ToolbarView()
             header = Adw.HeaderBar()
             header.set_title_widget(Adw.WindowTitle(title="ElvoraOS", subtitle="First run"))

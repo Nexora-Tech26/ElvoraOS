@@ -23,6 +23,8 @@ class Appearance(Adw.Application):
     def build_window(self):
         self.window = Adw.PreferencesWindow(application=self, title="Appearance",
                                             default_width=620, default_height=640)
+        from elvora_material.gtk4_theme import attach
+        attach(self.window)
         page = Adw.PreferencesPage(title="Appearance")
         group = Adw.PreferencesGroup(title="System appearance",
                                      description="Colors are shared across GNOME Shell and GTK applications.")

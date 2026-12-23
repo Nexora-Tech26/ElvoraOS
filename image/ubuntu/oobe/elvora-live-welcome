@@ -32,6 +32,8 @@ def main():
                 self.window.present()
                 return
             self.window=Adw.ApplicationWindow(application=self,title="Welcome to Elvora",default_width=620,default_height=510)
+            from elvora_material.gtk4_theme import attach
+            attach(self.window)
             view=Adw.ToolbarView()
             view.add_top_bar(Adw.HeaderBar())
             self.window.set_content(view)

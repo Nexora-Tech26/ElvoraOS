@@ -1,0 +1,20 @@
+/* Elvora Material Expressive. Keep native state colors and focus rings. */
+.navigation-sidebar > row, placessidebar row {
+  border-radius: 6px;
+  margin: 1px 4px;
+}
+.navigation-sidebar > row:first-child, placessidebar row:first-child {
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+}
+.navigation-sidebar > row:last-child, placessidebar row:last-child {
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
+}
+.navigation-sidebar > row:selected, placessidebar row:selected {
+  border-radius: 22px;
+}
+.horizontal.linked > button { border-radius: 5px; }
+.horizontal.linked > button:first-child { border-radius: 18px 5px 5px 18px; }
+.horizontal.linked > button:last-child { border-radius: 5px 18px 18px 5px; }
+.horizontal.linked > button:only-child, button.suggested-action { border-radius: 22px; }

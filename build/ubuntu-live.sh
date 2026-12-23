@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=121
+part=122
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -105,7 +105,11 @@ sudo install -Dm644 image/ubuntu/material-expressive/gtk_model.py "$root/usr/loc
 for file in __init__.py widgets.py style.py containers.py layout_model.py feedback.py feedback_model.py; do
   sudo install -Dm644 "image/ubuntu/material-expressive/python/elvora_material/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
 done
-for file in gtk_model.py palette.py; do
+sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/usr/share/elvora/material-expressive/gtk4.css"
+if ! sudo test -e "$root/etc/skel/.config/gtk-4.0/gtk.css"; then
+  sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/etc/skel/.config/gtk-4.0/gtk.css"
+fi
+for file in gtk_model.py palette.py gtk4_theme.py; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
 done
 sudo install -Dm755 image/ubuntu/material-expressive/elvora-components "$root/usr/local/libexec/elvora/material-expressive/elvora-components"
@@ -213,6 +217,7 @@ sudo rm "$root/tmp/elvora-global-menu-daemon-gate.sh"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/bin/python3 -m elvora_material.gtk4_theme
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-appearance --self-test 2>&1 | tee "$out/appearance-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-utilities --self-test | tee "$out/utilities-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-installer --self-test | tee "$out/installer-gui-gate.txt"
