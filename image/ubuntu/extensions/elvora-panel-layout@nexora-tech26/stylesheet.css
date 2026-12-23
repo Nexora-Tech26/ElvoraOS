@@ -290,10 +290,7 @@
 .elvora-power-card { border-radius: 16px 30px 22px 30px; }
 .elvora-control-tile:active { border-radius: 16px 22px 12px 24px; }
 
-/* Part 115: live-width menu and clipboard provider in the same frame. */
-.elvora-global-menu-clipboard { padding: 0; }
-.elvora-global-menu-clipboard-button { border-radius: 16px 10px 16px 16px; padding: 2px 6px; background-color: transparent; }
-.elvora-global-menu-clipboard-button:hover { background-color: rgba(179,149,231,0.28); }
+/* Part 115: live-width application menu in the same frame. */
 .elvora-global-menu-host StScrollBar { width: 0; height: 0; }
 
 /* Compact Power: all session actions visible; app-grid Start preserves search. */
@@ -315,3 +312,13 @@
 .elvora-start-grid-tile:hover { border-radius: 18px; }
 .elvora-start-grid-tile:active { border-radius: 10px 24px 10px 24px; }
 .elvora-start-grid-label { font-size: 11px; font-weight: 600; text-align:center; }
+
+/* Part 116: lighter hierarchy, quiet default session buttons, consistent sizes. */
+.elvora-power-card { border-radius: 22px; padding: 8px 11px; }
+.elvora-power-tile { min-height: 48px; border-radius: 19px; }
+.elvora-power-tile:checked { border-radius: 24px; }
+.elvora-power-connected .elvora-power-tile { border-radius: 8px; }
+.elvora-power-connected .elvora-power-tile:first-child { border-radius: 22px 8px 8px 22px; }
+.elvora-power-connected .elvora-power-tile:last-child { border-radius: 8px 22px 22px 8px; }
+.elvora-power-connected .elvora-power-tile:checked { border-radius: 22px; }
+.elvora-global-menu-app { padding: 0 8px; }

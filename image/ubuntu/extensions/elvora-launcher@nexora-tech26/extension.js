@@ -11,6 +11,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
 import {WindowPreviews} from './window-previews.js';
+import {FolderPanel} from './folder-panel.js';
 import {frameLane,subscribeFrameLanes,registerPreviewCloser} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
 import {verticalGeometry,verticalBounds,geometry, selectApps, selectPagedApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, favoriteStep, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
@@ -22,7 +23,8 @@ export default class ElvoraTaskbar extends Extension {
         this._laneUnsubscribe=subscribeFrameLanes(()=>{this._pendingRebuild=true;this._queueRefresh();});
         this._menus = [];
         this._previews = new WindowPreviews(this);
-        this._unregisterPreview=registerPreviewCloser(()=>this._previews?.close());
+        this._folderPanel=new FolderPanel(this);
+        this._unregisterPreview=registerPreviewCloser(()=>{this._previews?.close();this._folderPanel?.close();});
         this._focusAfterRefresh=null;
         this._blurLayers = [];
         this._holdUntil = 0;
@@ -94,7 +96,7 @@ export default class ElvoraTaskbar extends Extension {
             console.warn('[Elvora Taskbar] Keyboard shortcut unavailable: ' + error.message);
         }
         this._connect(Main.layoutManager, 'monitors-changed', () => this._rebuild());
-        this._connect(Main.overview, 'showing', () => { this._previews.close(); this._overviewShowing = true; this._syncVisibility(); });
+        this._connect(Main.overview, 'showing', () => { this._previews.close(); this._folderPanel?.close(); this._overviewShowing = true; this._syncVisibility(); });
         this._connect(Main.overview, 'hidden', () => { this._overviewShowing = false; this._position(); });
         this._connect(this._appSystem, 'app-state-changed', () => this._queueRefresh());
         this._connect(this._favorites, 'changed', () => this._queueRefresh());
@@ -445,7 +447,7 @@ export default class ElvoraTaskbar extends Extension {
             ['Pictures', 'folder-pictures-symbolic', GLib.UserDirectory.DIRECTORY_PICTURES],
             ['Documents', 'folder-documents-symbolic', GLib.UserDirectory.DIRECTORY_DOCUMENTS],
         ]) {
-            const button = this._symbolic(label, icon, () => record.menu.toggle());
+            const button = this._symbolic(label, icon, () => {if(!this._folderPanel.toggle(button,dir,label))record.menu.toggle();});
             const record = this._createMenu(button, 'folder',
                 menu => this._populateFolder(record, dir, label));
             record.menu.connect('open-state-changed', (_menu, open) => {
@@ -501,6 +503,7 @@ export default class ElvoraTaskbar extends Extension {
         menu.connect('open-state-changed', (_menu, open) => {
             if (open) {
                 this._previews?.close();
+                this._folderPanel?.close();
                 populate(menu);
                 // Animate only our menu content, leaving native popup positioning intact.
                 const content = menu.box;
@@ -529,6 +532,7 @@ export default class ElvoraTaskbar extends Extension {
     }
 
     _destroyMenus(kind = null) {
+        if(!kind||kind==='folder')this._folderPanel?.close();
         const keep = [];
         for (const record of this._menus ?? []) {
             if (kind && kind !== record.kind) { keep.push(record); continue; }
@@ -566,6 +570,7 @@ export default class ElvoraTaskbar extends Extension {
             for (const button of island.get_children()) this._updateIconMotion(button);
         if (!this._motionEnabled()) {
             this._previews?.close();
+            this._folderPanel?.close();
             for (const {menu} of this._menus ?? []) {
                 menu.box.remove_all_transitions();
                 menu.box.set_scale(1, 1);
@@ -907,6 +912,7 @@ export default class ElvoraTaskbar extends Extension {
             Main.sessionMode.isGreeter || (!overview && global.display.get_monitor_in_fullscreen(monitor.index));
         if (blocked) {
             this._previews?.close();
+            this._folderPanel?.close();
             for (const {menu} of this._menus) if (menu.isOpen) menu.close(false);
             this._setVisible(false, true);
             this._holdUntil = 0;
@@ -921,7 +927,7 @@ export default class ElvoraTaskbar extends Extension {
         const rect = this._bounds;
         const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
         const edge = inside && y >= rect.y + rect.height - 4;
-        const menuOpen = Boolean(this._previews?.actor)||this._menus.some(({menu}) => menu.isOpen);
+        const menuOpen = Boolean(this._previews?.actor||this._folderPanel?.actor)||this._menus.some(({menu}) => menu.isOpen);
         const focus = global.stage.get_key_focus();
         const keyboardFocus = focus !== null && this._root.contains(focus);
         const now = GLib.get_monotonic_time() / 1000;
@@ -1043,7 +1049,7 @@ export default class ElvoraTaskbar extends Extension {
         this._root = this._left = this._apps = this._right = null;
         this._appSystem = this._favorites = this._tracker = this._interface = null;
         this._geometry = this._appKey = this._appButtons = this._bounds = this._monitor = this._shown = null;
-        this._preferences = this._menuManager = this._previews = null;
+        this._preferences = this._menuManager = this._previews = this._folderPanel = null;
         this._blurLayers = [];
         this._chromeAdded = false;
     }

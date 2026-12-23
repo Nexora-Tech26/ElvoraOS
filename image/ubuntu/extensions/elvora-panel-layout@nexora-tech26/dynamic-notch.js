@@ -50,9 +50,9 @@ export class DynamicNotch{
         this._body=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-notch-content'});this._scroll.set_child(this._body);
     }
     _setTab(tab){
-        this._disconnectClipboard();this._tab=tab;this._body.destroy_all_children();this._scroll.vadjustment.value=0;
+        this._tab=tab;this._body.destroy_all_children();this._scroll.vadjustment.value=0;
         this._time=this._timerLabel=this._timerToggle=this._timerActivity=this._mediaTitle=this._mediaArtist=this._mediaStatus=null;
-        this._presetButtons=[];this._mediaButtons=[];this._clipSignature=null;this._clipProvider=null;
+        this._presetButtons=[];this._mediaButtons=[];
         for(const [name,b] of this._tabButtons)b.checked=name===tab;
         if(tab==='Clock'){
             this._time=this._label(this._body,'','elvora-notch-time');
@@ -64,8 +64,7 @@ export class DynamicNotch{
             const buttons=this._row(this._body);
             this._timerToggle=this._action(buttons,'Start',()=>this._timer.toggle());this._action(buttons,'Reset',()=>this._timer.reset());
             this._updateClock();this._updateTimer();
-        }else if(tab==='Clipboard')this._refreshClipboard();
-        else if(tab==='Media'){
+        }else if(tab==='Media'){
             this._mediaTitle=this._label(this._body,'No media playing','elvora-notch-heading');
             this._mediaArtist=this._label(this._body,'');this._mediaStatus=this._label(this._body,'');
             const row=this._row(this._body);
@@ -91,40 +90,6 @@ export class DynamicNotch{
         if(this._timerLabel){this._timerLabel.text=remaining;this._timerToggle.label=m.state==='running'?'Pause':m.state==='paused'?'Resume':'Start';}
         for(const b of this._presetButtons??[])this._enabled(b,m.state!=='running'&&m.state!=='paused');
         if(this._timerActivity)this._timerActivity.text=m.state==='idle'?'No running timer':'Timer · '+remaining+' · '+m.state;
-    }
-    _clipboard(){
-        return Object.values(Main.panel?.statusArea??{}).find(b=>typeof b.elvoraNotchSnapshot==='function'&&typeof b.elvoraNotchSelect==='function')??null;
-    }
-    _disconnectClipboard(){
-        if(this._clipSettings&&this._clipSettingsId){try{this._clipSettings.disconnect(this._clipSettingsId);}catch(_){}}
-        this._clipSettings=null;this._clipSettingsId=0;
-    }
-    _refreshClipboard(){
-        // Only read provider previews after the user deliberately opens this tab.
-        if(!this._open||this._tab!=='Clipboard')return;
-        const provider=this._clipboard();
-        if(provider!==this._clipProvider){
-            this._disconnectClipboard();
-            this._clipSettings=provider?.settings??null;
-            if(this._clipSettings)this._clipSettingsId=this._clipSettings.connect('changed::private-mode',()=>{try{this._refreshClipboard();}catch(e){this._fail(e);}});
-        }
-        const snapshot=provider?.elvoraNotchSnapshot();
-        const entries=snapshot?.privateMode?[]:snapshot?.entries??[];
-        const signature=JSON.stringify([snapshot?.privateMode,snapshot?.ready,entries.map(e=>[e.id,e.preview,e.favorite])]);
-        if(provider===this._clipProvider&&signature===this._clipSignature)return;
-        this._clipProvider=provider;this._clipSignature=signature;this._body.destroy_all_children();
-        this._label(this._body,'Clipboard history','elvora-notch-heading');
-        if(!provider||!snapshot?.ready)this._label(this._body,'Clipboard history unavailable');
-        else if(snapshot.privateMode)this._label(this._body,'Private mode is on. History is hidden.');
-        else if(!entries.length)this._label(this._body,'No copied text yet');
-        else for(const entry of entries){
-            const b=this._action(this._body,(entry.favorite?'★ ':'')+entry.preview,()=>{
-                if(this._clipboard()===provider&&provider.elvoraNotchSelect(entry.token))this.close(true);
-                else this._refreshClipboard();
-            });
-            const label=b.get_child();if(label?.clutter_text)label.clutter_text.ellipsize=Pango.EllipsizeMode.END;
-        }
-        this._label(this._body,'Full history: Super + Shift + V');
     }
     _players(){
         // GNOME Shell 50's existing MPRIS source, owned by DateMenu. Never
@@ -152,7 +117,6 @@ export class DynamicNotch{
     _refresh(){
         if(!this._open)return;
         if(this._tab==='Clock')this._updateClock();
-        else if(this._tab==='Clipboard')this._refreshClipboard();
         else this._refreshMedia();
     }
     open(pinned){
@@ -190,7 +154,7 @@ export class DynamicNotch{
         if(this._pulse){GLib.source_remove(this._pulse);this._pulse=0;}
         if(this._content){const f=global.stage.get_key_focus();if(f&&this._content.contains(f))global.stage.set_key_focus(null);this._content.hide();}
         // Drop previews and captured entry tokens on every close, including lock.
-        this._disconnectClipboard();this._body?.destroy_all_children();this._clipSignature=null;this._clipProvider=null;this._player=null;
+        this._body?.destroy_all_children();this._player=null;
         if(this._button)this._button.checked=false;
         if(immediate)this._panel?.reset();else this._panel?.close();
     }

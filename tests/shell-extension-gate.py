@@ -148,29 +148,10 @@ assert "elvoraMenuSnapshot()" in (orbit_dir / "menuBarButton.js").read_text()
 assert "request !== String(this._request)" in (orbit_dir / "extension.js").read_text()
 assert Path("/usr/bin/global-menu").is_file()
 assert Path("/usr/share/doc/elvora-global-menu/COPYING").is_file()
-clip_dir = Path("/usr/share/gnome-shell/extensions/clipboard-history@alexsaveau.dev")
-clip_source = Gio.SettingsSchemaSource.new_from_directory(str(clip_dir / "schemas"), Gio.SettingsSchemaSource.get_default(), True)
-clip_schema = clip_source.lookup("org.gnome.shell.extensions.clipboard-history", False)
-assert clip_schema is not None
-clip = Gio.Settings.new_full(clip_schema, None, None)
-assert clip.get_int("history-size") == 100
-assert clip.get_int("cache-size") == 16
-assert clip.get_int("display-mode") == 0
-for key in ("cache-only-favorites", "ignore-password-mimes", "confirm-clear", "enable-typeahead-search"):
-    assert clip.get_boolean(key), key
-for key in ("process-primary-selection", "notify-on-copy", "paste-on-selection", "private-mode"):
-    assert not clip.get_boolean(key), key
-assert clip.get_strv("toggle-menu") == ["<Super><Shift>V"]
-assert clip.get_strv("toggle-private-mode") == ["<Super><Shift>P"]
-js = (clip_dir / "extension.js").read_text()
-assert "elvoraNotchSnapshot()" in js and "elvoraNotchSelect(token)" in js
-assert "_shouldAbortClipboardQuery(St.ClipboardType.CLIPBOARD)" in js
-assert "_shouldAbortClipboardQuery(St.ClipboardType.PRIMARY)" in js
-assert js.count("!this.settings || PRIVATE_MODE") >= 2
-assert "this.clipboardIndicator, -1, 'left'" in js
-assert "mkdir_with_parents(DATA_DIR, 0o700)" in (clip_dir / "store.js").read_text()
-assert Path("/usr/share/doc/elvora-clipboard-history/COPYING").is_file()
-assert Path("/usr/share/doc/elvora-clipboard-history/PRIVACY").is_file()
+assert not Path("/usr/share/gnome-shell/extensions/clipboard-history@alexsaveau.dev").exists()
+assert "clipboard-history@alexsaveau.dev" not in Gio.Settings.new("org.gnome.shell").get_strv("enabled-extensions")
+assert not Gio.Settings.new("org.gnome.desktop.notifications").get_boolean("show-in-lock-screen")
+assert Path("/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/folder-panel.js").is_file()
 notification_dir = Path("/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26")
 assert (notification_dir / "layout.js").is_file()
 notification_js = (notification_dir / "extension.js").read_text()

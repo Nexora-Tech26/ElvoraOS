@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {frameGeometry} from '../image/ubuntu/material-expressive/frame.mjs';
-import {globalMenuLayout,clipboardIndicator} from '../image/ubuntu/material-expressive/global-menu-layout.mjs';
+import {globalMenuLayout} from '../image/ubuntu/material-expressive/global-menu-layout.mjs';
 import {workspaceWindow} from '../image/ubuntu/material-expressive/workspaces.mjs';
 import {startLayout,startGrid} from '../image/ubuntu/material-expressive/start-layout.mjs';
 import {powerLayout} from '../image/ubuntu/material-expressive/power-layout.mjs';
@@ -12,17 +12,14 @@ for(const [w,h] of [[640,480],[800,600],[1366,768],[1920,1080],[1080,1920],[3840
     for(const preferred of [100,340,520,960,3000]){
         const l=globalMenuLayout(g,preferred);assert(l);
         assert(l.button.x+l.button.width+12<=l.app.x);
-        assert(l.app.x+l.app.width<l.clipboard.x);
-        assert(l.clipboard.x+l.clipboard.width<=w);
+        assert(l.app.x+l.app.width<=w-12);
+        assert(!Object.hasOwn(l,"clipboard"));
         assert(l.button.width<=l.maxWidth);
         if(preferred<=l.maxWidth)assert.equal(l.button.width,preferred);
     }
     const start=startLayout(g);if(start){const {columns,tile}=startGrid(start.content.width);assert(columns>=2&&columns<=5);assert(columns*tile+(columns-1)*6<=start.content.width);}
     const power=powerLayout(g);if(power)assert(power.content.height>=308);
 }
-const clip={_elvoraClipboardIndicator:true,container:{}};
-assert.equal(clipboardIndicator({other:{container:{}},clip}),clip);
-assert.equal(clipboardIndicator({other:{container:{}}}),null);
 for(let active=0;active<12;active++){const view=workspaceWindow(12,active,4);assert(!view.overflow);assert.equal(view.indices.length,4);assert(view.indices.includes(active));}
 const page=selectPagedApps(['a','b','c'],['d','e'],'e',2);
 assert.deepEqual(page.ids,['e']);assert.equal(page.pages,3);

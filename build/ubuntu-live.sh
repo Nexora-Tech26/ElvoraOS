@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=115
+part=116
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -63,7 +63,6 @@ bash build/install-blur.sh "$root" "$work" "$out"
 bash build/install-openbar.sh "$root" "$work" "$out"
 bash build/install-kiwi.sh "$root" "$work" "$out"
 bash build/install-global-menu.sh "$root" "$work" "$out"
-bash build/install-clipboard.sh "$root" "$work" "$out"
 bash build/install-rounded-corners.sh "$root" "$work" "$out"
 bash build/install-meowterial.sh "$root" "$work" "$out"
 sudo install -Dm755 image/ubuntu/elvora-boot-status "$root/usr/local/bin/elvora-boot-status"
@@ -80,7 +79,7 @@ node build/generate-expressive.mjs "$work/expressive"
 sudo install -Dm644 image/ubuntu/material-expressive/foundation.mjs "$root/usr/share/elvora/material-expressive/foundation.mjs"
 sudo install -Dm644 image/ubuntu/material-expressive/motion.mjs "$root/usr/share/elvora/material-expressive/motion.mjs"
 # GJS module imports resolve relative to the installed extension.
-for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs workspaces.mjs calendar-layout.mjs control-layout.mjs notification-layout.mjs media-layout.mjs power-layout.mjs start-layout.mjs system-menu-layout.mjs global-menu-layout.mjs notch-layout.mjs part114-motion.mjs; do
+for file in foundation.mjs motion.mjs shapes.mjs components.mjs frame.mjs attachment.mjs work-area.mjs monitor-layout.mjs workspaces.mjs calendar-layout.mjs control-layout.mjs notification-layout.mjs media-layout.mjs power-layout.mjs start-layout.mjs system-menu-layout.mjs global-menu-layout.mjs notch-layout.mjs part114-motion.mjs folder-layout.mjs; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/motion-driver.js"
@@ -134,6 +133,7 @@ grep -Fx ELVORA_DYNAMIC_PALETTE_RUNTIME_OK "$out/dynamic-palette-gate.txt"
 sudo install -Dm755 image/ubuntu/material-expressive/installed-user-check "$root/usr/local/libexec/elvora/installed-user-check"
 printf '%s\n' "$part" | sudo tee "$root/usr/share/elvora/part" >/dev/null
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/taskbar-model.js"
+sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/folder-panel.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/folder-panel.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/window-previews.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/window-previews.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/prefs.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml "$root/usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas/org.gnome.shell.extensions.elvora-taskbar.gschema.xml"
@@ -152,7 +152,7 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','clipboard-history@alexsaveau.dev','elvora-notifications@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"

@@ -1,6 +1,6 @@
 import {attachmentLayout} from './attachment.mjs';
 
-export const NOTCH_TABS=Object.freeze(['Clock','Clipboard','Media','Activity']);
+export const NOTCH_TABS=Object.freeze(['Clock','Media','Activity']);
 export function notchLayout(frame){
     if(!frame||frame.width<560||frame.height<480||frame.inner.y<24)return null;
     const i=frame.inner,center=frame.width/2,width=80,height=Math.min(30,i.y);

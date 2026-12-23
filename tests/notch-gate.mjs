@@ -32,7 +32,7 @@ assert.deepEqual(mediaCapabilities(playing),{play:true,previous:false,next:true}
 playing._playerProxy.CanPause=false;assert(!mediaCapabilities(playing).play);
 assert.deepEqual(mediaCapabilities(gone),{play:false,previous:false,next:false});
 const src=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/dynamic-notch.js','utf8');
-for(const contract of ['enter-event','leave-event','insideNotch(','KEY_Escape','elvoraNotchSnapshot','elvoraNotchSelect','_mediaSource','_cancelHover','removeChrome','this._body?.destroy_all_children()'])assert(src.includes(contract));
+for(const contract of ['enter-event','leave-event','insideNotch(','KEY_Escape','_mediaSource','_cancelHover','removeChrome','this._body?.destroy_all_children()'])assert(src.includes(contract));
 // Run the actual timer service against a deterministic GLib main loop.
 let now=0,id=0,notifications=0,events=0;
 const timers=new Map();

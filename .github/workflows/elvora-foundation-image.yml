@@ -40,9 +40,7 @@ on:
       - 'tests/system-menu-gate.mjs'
       - 'tests/global-menu-frame-gate.mjs'
       - 'tests/notch-gate.mjs'
-      - 'tests/clipboard-notch-bridge-gate.mjs'
-      - 'build/configure-clipboard-notch.py'
-      - 'build/install-clipboard.sh'
+      - 'tests/part116-gate.mjs'
       - 'build/configure-global-menu-frame.py'
       - 'build/install-global-menu.sh'
       - 'tests/advanced-taskbar-gate.mjs'
@@ -106,7 +104,7 @@ jobs:
       - name: Preflight build sources
         run: |
           set -euo pipefail
-          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh build/install-clipboard.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh build/install-meowterial.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
+          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh build/install-meowterial.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
@@ -143,6 +141,8 @@ jobs:
           node tests/notification-gate.mjs
           node tests/part114-gate.mjs
           node tests/part115-gate.mjs
+          node tests/part116-gate.mjs
+          node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/folder-panel.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/smooth-scroll.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/wave-slider.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/workspace-transition.js
@@ -211,7 +211,7 @@ jobs:
           node tests/notifications-layout-gate.mjs
           node tests/session-lifecycle-gate.mjs
           python3 tests/diagnostics-gate.py
-          python3 -m py_compile image/ubuntu/elvora_appearance_presets.py image/ubuntu/elvora-appearance build/configure-clipboard.py build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
+          python3 -m py_compile image/ubuntu/elvora_appearance_presets.py image/ubuntu/elvora-appearance build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
           python3 tests/shell-extension-gate.py --check-panel-css image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css
           python3 -m json.tool image/ubuntu/shell-extensions.json >/dev/null
           test "$(printf 'install ok' | sed 's/ok/ok/')" = "install ok"
@@ -248,14 +248,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part115-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part116-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part115-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part116-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part115-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part116-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -22,7 +22,7 @@ export class WindowPreviews {
         const o=this.owner;
         return !o._disabling&&!o._dragging&&o._layoutHealthy&&o._root?.visible&&
             button.mapped&&o._monitor&&!Main.sessionMode.isLocked&&!Main.sessionMode.isGreeter&&
-            !o._menus.some(({menu})=>menu.isOpen)&&
+            !o._folderPanel?.actor&&!o._menus.some(({menu})=>menu.isOpen)&&
             !global.display.get_monitor_in_fullscreen(o._monitor.index)&&!Main.overview.visible;
     }
     hover(button,app){

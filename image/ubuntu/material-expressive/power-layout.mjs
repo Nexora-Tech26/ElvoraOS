@@ -8,7 +8,7 @@ export const POWER_PROFILES=Object.freeze([
 ]);
 export const SESSION_ACTIONS=Object.freeze([
     {id:'lock-screen',property:'can-lock-screen',label:'Lock',icon:'system-lock-screen-symbolic'},
-    {id:'suspend',property:'can-suspend',label:'Suspend',icon:'media-playback-pause-symbolic'},
+    {id:'suspend',property:'can-suspend',label:'Suspend',icon:'weather-clear-night-symbolic'},
     {id:'logout',property:'can-logout',label:'Log out…',icon:'system-log-out-symbolic'},
     {id:'switch-user',property:'can-switch-user',label:'Switch user…',icon:'system-switch-user-symbolic'},
     {id:'restart',property:'can-restart',label:'Restart…',icon:'system-reboot-symbolic'},
@@ -25,7 +25,7 @@ export function powerLayout(frame){
 }
 export function batteryState(present,percentage,state){
     if(present!==true||typeof percentage!=='number'||!Number.isFinite(percentage))
-        return {available:false,percentage:null,label:present===false?'No battery detected':'Battery unavailable',icon:'system-shutdown-symbolic'};
+        return {available:false,percentage:null,label:present===false?'No battery detected':'Battery unavailable',icon:'ac-adapter-symbolic'};
     const pct=Math.min(100,Math.max(0,Math.round(percentage)));
     const labels={1:'Charging',2:'On battery',3:'Empty',4:'Fully charged',5:'Waiting to charge',6:'Waiting to discharge'};
     const icon=state===4?'battery-level-100-charged-symbolic':`battery-level-${10*Math.floor(pct/10)}${state===1?'-charging':''}-symbolic`;
@@ -36,4 +36,21 @@ export function profileState(profiles,active,busy=false){
         const v=p?.Profile;return typeof v==='string'?v:v?.deep_unpack?.();
     }));
     return POWER_PROFILES.map(p=>({...p,available:ids.has(p.id)&&!busy,active:p.id===active&&ids.has(p.id)}));
+}
+
+const fallbackIcons=Object.freeze({
+    'power-profile-power-saver-symbolic':'battery-low-symbolic',
+    'power-profile-balanced-symbolic':'preferences-system-symbolic',
+    'power-profile-performance-symbolic':'utilities-system-monitor-symbolic',
+    'system-lock-screen-symbolic':'changes-prevent-symbolic',
+    'weather-clear-night-symbolic':'weather-clear-night-symbolic',
+    'system-log-out-symbolic':'application-exit-symbolic',
+    'system-switch-user-symbolic':'system-users-symbolic',
+    'system-reboot-symbolic':'view-refresh-symbolic',
+    'system-shutdown-symbolic':'system-shutdown-symbolic',
+    'ac-adapter-symbolic':'battery-full-charged-symbolic',
+});
+export function powerIconNames(icon){
+    const fallback=fallbackIcons[icon]??(icon.startsWith('battery-')?'battery-symbolic':'preferences-system-symbolic');
+    return [...new Set([icon,fallback,'image-missing-symbolic'])];
 }

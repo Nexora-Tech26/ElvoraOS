@@ -1,11 +1,12 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import St from 'gi://St';
 import Shell from 'gi://Shell';
 import Pango from 'gi://Pango';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {AttachedPanel} from './attached-panel.js';
 import {PowerBackend} from './power-backend.js';
-import {powerLayout,POWER_PROFILES,SESSION_ACTIONS} from './power-layout.mjs';
+import {powerLayout,POWER_PROFILES,SESSION_ACTIONS,powerIconNames} from './power-layout.mjs';
 import {parseColor} from './motion.mjs';
 
 export class PowerPanel {
@@ -30,7 +31,7 @@ export class PowerPanel {
     _action(parent,title,icon,callback,compact=false,label=title){
         const b=new St.Button({style_class:'elvora-power-action'+(compact?' elvora-power-tile':''),can_focus:true,x_expand:true,accessible_name:title});
         const row=new St.BoxLayout({style_class:'elvora-power-row',orientation:compact?Clutter.Orientation.VERTICAL:Clutter.Orientation.HORIZONTAL,x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
-        row.add_child(new St.Icon({icon_name:icon,icon_size:compact?19:18,x_align:Clutter.ActorAlign.CENTER}));
+        row.add_child(new St.Icon({gicon:Gio.ThemedIcon.new_from_names(powerIconNames(icon)),icon_size:compact?20:18,x_align:Clutter.ActorAlign.CENTER}));
         const text=new St.Label({text:label,y_align:Clutter.ActorAlign.CENTER,x_align:Clutter.ActorAlign.CENTER});
         text.clutter_text.ellipsize=Pango.EllipsizeMode.END;row.add_child(text);
         b.set_child(row);b.connect('clicked',callback);parent.add_child(b);return b;
@@ -63,7 +64,7 @@ export class PowerPanel {
                 },true,a.label.replace('…',''));this._actionItems.set(a.id,b);
             }
         }
-        this._settings=this._action(this._content,'Power settings','emblem-system-symbolic',()=>this._launch());
+        this._settings=this._action(this._content,'Power settings','preferences-system-symbolic',()=>this._launch());
         this._content.connect('key-press-event',(_actor,event)=>{
             const key=event.get_key_symbol();
             if(key!==Clutter.KEY_Tab&&key!==Clutter.KEY_ISO_Left_Tab)return Clutter.EVENT_PROPAGATE;
@@ -80,7 +81,7 @@ export class PowerPanel {
     _sync(){
         if(!this._backend)return;
         const bat=this._backend.battery();
-        this._batteryIcon.icon_name=bat.icon;this._batteryText.text=bat.label;
+        this._batteryIcon.gicon=Gio.ThemedIcon.new_from_names(powerIconNames(bat.icon));this._batteryText.text=bat.label;
         this._batteryPercent.text=bat.available?bat.percentage+'%':'';
         const profiles=this._backend.profiles();
         for(const p of profiles){const b=this._profileItems.get(p.id);b.reactive=b.can_focus=p.available;b.checked=p.active;b.opacity=p.available||p.active?255:125;}

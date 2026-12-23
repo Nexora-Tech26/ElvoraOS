@@ -48,17 +48,6 @@
       "purpose": "Centered menu actions, active application on the left; native D-Bus daemon and fallback"
     },
     {
-      "uuid": "clipboard-history@alexsaveau.dev",
-      "version": 55,
-      "provider": "Alex Saveau",
-      "source": "https://github.com/SUPERCILEX/gnome-clipboard-history",
-      "release_tag": 78822,
-      "sha256": "2d4c88eede23cae1ae5c968cb245292e8f18834c71b8c1789434a9e39661ab86",
-      "license": "MIT",
-      "enabled_by_default": true,
-      "purpose": "Right island searchable text clipboard history, favorites and private mode"
-    },
-    {
       "uuid": "elvora-notifications@nexora-tech26",
       "version": 3,
       "provider": "ElvoraOS",
