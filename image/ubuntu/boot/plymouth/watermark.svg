@@ -1,3 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 16 16">
-  <path fill="#80B9FF" d="M3 2h10v3H6v2h5v2H6v2h7v3H3z"/>
+  <defs><linearGradient id="lilac" x2=".5" y2="1"><stop stop-color="#fff5ff"/><stop offset="1" stop-color="#c5a6fa"/></linearGradient></defs>
+  <rect x=".3" y=".3" width="15.4" height="15.4" rx="5.6" fill="#49345d"/>
+  <path fill="url(#lilac)" d="M3 2h10v3H6v2h5v2H6v2h7v3H3z"/>
 </svg>

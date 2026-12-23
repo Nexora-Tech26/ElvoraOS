@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {contour,drawContour} from './shapes.mjs';
@@ -16,6 +17,7 @@ export default class ElvoraGreeter extends Extension {
         this._proxies = [];
         this._box = new St.BoxLayout({style_class:'elvora-greeter-widget',
             reactive:false,can_focus:false,opacity:0});
+        try{this._box.add_effect_with_name('login-frost',new Shell.BlurEffect({mode:Shell.BlurMode.BACKGROUND,radius:12,brightness:1}));}catch(_){}
         this._clock=new St.Label({style_class:'elvora-greeter-clock',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
         this._date=new St.Label({style_class:'elvora-greeter-date',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
         this._networkLabel=new St.Label({style_class:'elvora-greeter-status',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
@@ -82,7 +84,7 @@ export default class ElvoraGreeter extends Extension {
         area.connect('repaint',()=>{
             const [w,h]=area.get_surface_size();if(w<=0||h<=0)return;
             const cr=area.get_context();
-            try{drawContour(cr,contour(shape,w,h));cr.setSourceRGBA(...color,1);cr.fill();}
+            try{drawContour(cr,contour(shape,w,h));cr.setSourceRGBA(...color,.86);cr.fill();}
             finally{cr.$dispose();}
         });
         tile.add_child(area);tile.add_child(label);return tile;

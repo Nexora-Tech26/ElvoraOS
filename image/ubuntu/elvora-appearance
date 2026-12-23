@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """System appearance — no independent shell presets."""
+import json
 import os
 import sys
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gio, Gtk, GLib
 
 MATERIAL = "meowterialyou@supsugam.github.com"
 
@@ -78,18 +79,50 @@ class Appearance(Adw.Application):
             self.shell.connect("changed::frame-opacity",lambda *_:scale.set_value(self.shell.get_double("frame-opacity")))
             self.shell.bind("frosted-glass",scale,"sensitive",Gio.SettingsBindFlags.GET)
             opacity.add_suffix(scale);glass.add(opacity);page.add(glass)
-            widgets=Adw.PreferencesGroup(title="Desktop widgets",description="Widgets appear behind your application windows.")
+            widgets=Adw.PreferencesGroup(title="Widget gallery",description="Enable Edit Widgets, then drag a tile on your desktop. Move this window aside to see the grid.")
+            edit=Adw.SwitchRow(title="Edit Widgets",subtitle="Snap to grid and show drop preview")
+            self.shell.bind("widget-edit",edit,"active",Gio.SettingsBindFlags.DEFAULT)
+            widgets.add(edit)
             self.widget_rows={}
-            for key,title in (("clock","Clock"),("date","Calendar date"),("system","System load")):
-                row=Adw.SwitchRow(title=title,active=key in self.shell.get_strv("desktop-widgets"))
+            for key,title in (("clock","Clock"),("date","Calendar date"),("system","System load and RAM"),("uptime","Uptime"),("battery","Battery"),("disk","Free space"),("network","Network"),("music","Now playing"),("weather","Weather"),("photo","Photo"),("note","Note"),("apps","Quick launch")):
+                row=Adw.ActionRow(title=title)
+                switch=Gtk.Switch(active=key in self.shell.get_strv("desktop-widgets"),valign=Gtk.Align.CENTER)
+                sizes=["1x1","2x1","2x2"]
+                combo=Gtk.DropDown.new_from_strings(["1 × 1","2 × 1","2 × 2"])
+                combo.set_valign(Gtk.Align.CENTER)
+                def layout():
+                    try:
+                        data=json.loads(self.shell.get_string("widget-layout"))
+                        return data if isinstance(data,dict) else {}
+                    except ValueError:return {}
+                size=layout().get(key,{}).get("size","1x1")
+                combo.set_selected(sizes.index(size) if size in sizes else 0)
+                def resize(widget,_,kind=key):
+                    data=layout()
+                    data.setdefault(kind,{})["size"]=sizes[widget.get_selected()]
+                    self.shell.set_string("widget-layout",json.dumps(data))
+                combo.connect("notify::selected",resize)
+                row.add_suffix(combo);row.add_suffix(switch)
                 def toggle(widget,_,kind=key):
                     choices=set(self.shell.get_strv("desktop-widgets"))
                     if widget.get_active():choices.add(kind)
                     else:choices.discard(kind)
                     self.shell.set_strv("desktop-widgets",sorted(choices))
-                row.connect("notify::active",toggle)
-                self.widget_rows[key]=row;widgets.add(row)
+                switch.connect("notify::active",toggle)
+                self.widget_rows[key]=switch;widgets.add(row)
             self.shell.connect("changed::desktop-widgets",lambda *_:[row.set_active(key in self.shell.get_strv("desktop-widgets")) for key,row in self.widget_rows.items()])
+            note=Adw.EntryRow(title="Note text")
+            self.shell.bind("widget-note",note,"text",Gio.SettingsBindFlags.DEFAULT)
+            widgets.add(note)
+            photo=Adw.ActionRow(title="Photo",subtitle="Choose a local image")
+            choose=Gtk.Button(label="Choose",valign=Gtk.Align.CENTER)
+            def selected(dialog,result):
+                try:
+                    path=dialog.open_finish(result).get_path()
+                    if path:self.shell.set_string("widget-photo",path)
+                except GLib.Error:pass
+            choose.connect("clicked",lambda *_:Gtk.FileDialog(title="Widget photo").open(self.window,None,selected))
+            photo.add_suffix(choose);widgets.add(photo)
             page.add(widgets)
         self.window.add(page)
 

@@ -27,8 +27,8 @@ def frame(index):
     for i in range(3):
         angle = phase + i * TAU / 3
         pulse = .5 + .5 * math.sin(phase - i * TAU / 3)
-        radius = 5.0 + 2.5 * pulse
-        orbit = 26 + 2 * pulse
+        radius = 4.5 + 3.5 * pulse
+        orbit = 24 + 4 * math.cos(phase*2+i*TAU/3)
         dots.append((SIZE/2 + math.cos(angle)*orbit, SIZE/2 + math.sin(angle)*orbit,
                      radius, 0.48 + 0.52 * pulse))
     rows = []
@@ -42,7 +42,7 @@ def frame(index):
                     alpha += max((opacity for cx,cy,r,opacity in dots
                                   if (px-cx)**2+(py-cy)**2 <= r*r), default=0.0)
             a = round(255*alpha/SAMPLES**2)
-            row.extend((128,185,255,a) if a else (0,0,0,0))
+            row.extend((214,189,247,a) if a else (0,0,0,0))
         rows.append(bytes(row))
     return png(rows)
 

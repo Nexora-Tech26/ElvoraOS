@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=117
+part=118
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -160,9 +160,20 @@ sudo install -Dm755 tests/shell-extension-gate.py "$root/usr/local/libexec/elvor
 for schema in image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/schemas/*.gschema.xml; do
   sudo install -Dm644 "$schema" "$root/usr/share/glib-2.0/schemas/${schema##*/}"
 done
-for file in glass-style.js desktop-widgets.js; do
+for file in glass-style.js desktop-widgets.js widget-grid.mjs; do
   sudo install -Dm644 "image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
+node build/elvora-waves.mjs "$work"
+for variant in dark light; do
+  rsvg-convert -o "$work/waves-$variant.png" "$work/waves-$variant.svg"
+  sudo install -Dm644 "$work/waves-$variant.png" "$root/usr/share/backgrounds/elvora/waves-$variant.png"
+done
+sudo tee -a "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override" >/dev/null <<'WAVES'
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/elvora/waves-light.png'
+picture-uri-dark='file:///usr/share/backgrounds/elvora/waves-dark.png'
+picture-options='zoom'
+WAVES
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 bash build/install-gdm-theme.sh "$root" "$out"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
@@ -187,7 +198,6 @@ sudo chroot "$root" /usr/local/libexec/elvora/desktop-gate 2>&1 | tee "$out/desk
 python3 build/generate-design-tokens.py "$work/design"
 sudo mkdir -p "$root/usr/share/elvora/design" "$root/etc/skel/.config/gtk-4.0"
 sudo cp "$work/design/"* "$root/usr/share/elvora/design/"
-sudo install -m644 "$work/design/dark.css" "$root/etc/skel/.config/gtk-4.0/gtk.css"
 sudo install -Dm644 ui/toolkit/elvora_ui.py "$root/usr/lib/python3/dist-packages/elvora_ui.py"
 sudo chroot "$root" python3 -m py_compile /usr/lib/python3/dist-packages/elvora_ui.py
 sudo chroot "$root" python3 -c 'import elvora_ui; assert issubclass(elvora_ui.InsetSidebar, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.IntegratedHeader, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetContent, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetFrame, elvora_ui.Gtk.Box); assert issubclass(elvora_ui.InsetWindow, elvora_ui.Adw.ApplicationWindow)'

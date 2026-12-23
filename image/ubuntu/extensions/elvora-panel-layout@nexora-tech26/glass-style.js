@@ -12,7 +12,7 @@ export function glassOpacity(settings){
 export function blurRegion(root){
     const actor=new St.Widget({reactive:false,visible:false,clip_to_allocation:true});
     root.add_child(actor);
-    try{actor.add_effect_with_name('elvora-glass',new Shell.BlurEffect({mode:Shell.BlurMode.BACKGROUND,radius:36,brightness:1}));}
+    try{actor.add_effect_with_name('elvora-glass',new Shell.BlurEffect({mode:Shell.BlurMode.BACKGROUND,radius:12,brightness:1}));}
     catch(_){actor.destroy();return null;}
     return actor;
 }
