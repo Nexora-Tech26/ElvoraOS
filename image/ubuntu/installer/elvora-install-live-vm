@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Root-only live VM installation entry point. Read a bounded request from stdin."""
 import json
+import fcntl
+import elvora_extra_apps as extras
 import os
 import subprocess
 import sys
@@ -12,28 +14,33 @@ import elvora_vm_target as target
 
 def main():
     if os.geteuid() != 0 or len(sys.argv) != 1 or not target.live_allowed():
-        raise ValueError("Live VM required")
+        raise ValueError("Live UEFI ISO required")
     data = json.loads(sys.stdin.buffer.read(16385))
-    if set(data) != {"target", "size", "confirmation", "account", "regional"}:
+    if set(data) != {"target", "size", "confirmation", "account", "regional", "identity", "apps"}:
         raise ValueError("Invalid request")
     disk = data["target"]
     size = data["size"]
-    if type(size) is not int or data["confirmation"] != disk:
+    if type(disk) is not str or type(size) is not int or data["confirmation"] != "ERASE "+disk:
         raise ValueError("Confirmation mismatch")
     if not isinstance(data["account"], dict) or set(data["account"]) != {"full_name", "username", "hostname", "password"}:
         raise ValueError("Invalid account")
     a = data["account"]
     account.preview(a["full_name"], a["username"], a["hostname"], a["password"], a["password"])
     regional.parse(data["regional"])
-    target.validate_target(disk, size)
+    chosen=extras.validate(data["apps"])
+    if not isinstance(data["identity"],str) or len(data["identity"])!=64:
+        raise ValueError("Invalid disk identity")
+    lock=open("/run/lock/elvora-install.lock","a")
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    target.validate_target(disk, size, data["identity"])
     with tempfile.TemporaryDirectory(prefix="elvora-install-", dir="/run") as tmp:
-        for name, value in (("account", a), ("regional", data["regional"])):
+        for name, value in (("account", a), ("regional", data["regional"]), ("apps",chosen)):
             fd = os.open(Path(tmp)/name, os.O_CREAT|os.O_EXCL|os.O_WRONLY, 0o600)
             with os.fdopen(fd, "w") as file:
                 json.dump(value, file)
         return subprocess.call(["unshare", "--mount", "--propagation", "private",
             "/usr/local/bin/elvora-install-image", "--install-empty-vm-disk", str(target.SOURCE),
-            disk, str(size), "--account-spec", tmp+"/account", "--regional-spec", tmp+"/regional"])
+            disk, str(size), data["identity"], "--account-spec", tmp+"/account", "--regional-spec", tmp+"/regional", "--apps-spec",tmp+"/apps"])
 
 if __name__ == "__main__":
     try:

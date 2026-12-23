@@ -41,6 +41,7 @@ on:
       - 'tests/global-menu-frame-gate.mjs'
       - 'tests/notch-gate.mjs'
       - 'tests/part116-gate.mjs'
+      - 'tests/part117-gate.mjs'
       - 'build/configure-global-menu-frame.py'
       - 'build/install-global-menu.sh'
       - 'tests/advanced-taskbar-gate.mjs'
@@ -142,6 +143,10 @@ jobs:
           node tests/part114-gate.mjs
           node tests/part115-gate.mjs
           node tests/part116-gate.mjs
+          node tests/part117-gate.mjs
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/glass-style.js
+          node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/desktop-widgets.js
+          node --input-type=module --check < image/ubuntu/extensions/elvora-lock-screen@nexora-tech26/extension.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/folder-panel.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/smooth-scroll.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/wave-slider.js
@@ -248,14 +253,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part116-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part117-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part116-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part117-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part116-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part117-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:

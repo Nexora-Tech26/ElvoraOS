@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist><schema id="org.elvora.shell.appearance" path="/org/elvora/shell/appearance/">
+  <key name="frosted-glass" type="b"><default>false</default></key>
+  <key name="frame-opacity" type="d"><range min="0.55" max="0.95"/><default>0.76</default></key>
+  <key name="desktop-widgets" type="as"><default>[]</default></key>
+</schema></schemalist>

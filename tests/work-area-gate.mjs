@@ -22,8 +22,8 @@ for(const [x,y,width,height] of [[0,0,1920,1080],[3200,0,3840,2160],[0,900,1440,
         assert(r.width>0&&r.height>0);
     }
     const a=p.area,i=g.inner,r=g.radius,s=p.safe;
-    assert.equal(a.x,x+i.x+s);assert.equal(a.y,y+i.y+s);
-    assert.equal(a.width,i.width-s-p.rightSafe);assert.equal(a.height,i.height-s-p.bottomSafe);
+    assert.equal(a.x,x+i.x+s+6);assert.equal(a.y,y+i.y+s);
+    assert.equal(a.width,i.width-s-p.rightSafe-12);assert.equal(a.height,i.height-s-p.bottomSafe);
     assert(p.rightSafe>=s&&p.bottomSafe>=s);
     // Each work-area corner fits inside the curved opening.
     assert(Math.hypot(r-s,r-s)<=r+1e-8);

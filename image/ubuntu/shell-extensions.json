@@ -85,6 +85,13 @@
       "purpose": "Built-in wallpaper-derived GTK and Shell theme; Hatter preserved",
       "version_name": "1.0.0",
       "release_tag": "v1.0.0"
+    },
+    {
+      "uuid": "elvora-lock-screen@nexora-tech26",
+      "version": 1,
+      "provider": "ElvoraOS",
+      "enabled_by_default": true,
+      "purpose": "Lock-only Material date decoration, native authentication untouched"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import {glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
 import {WorkspaceTransition} from './workspace-transition.js';
 import {GlobalMenu} from './global-menu.js';
 import {globalMenuLayout} from './global-menu-layout.mjs';
@@ -48,7 +49,7 @@ class MonitorFrame {
         this._preview=null;
         this._workspaces=null;
         this._calendar=null;
-        this._control=null;this._notifications=null;this._media=null;this._power=null;this._start=null;this._systemMenu=null;this._globalMenu=null;
+        this._control=null;this._notifications=null;this._media=null;this._power=null;this._start=null;this._systemMenu=null;this._globalMenu=null;this._spotlight=null;
         this._reservation=null;
         this._color=this._target=color;
         this._monitor=entry.monitor;
@@ -64,6 +65,16 @@ class MonitorFrame {
             this._root.set_size(g.width,g.height);
             group.insert_child_above(this._root,global.window_group);
             this._motion=new ActorMotion(this._root);
+            if(typeof glassSettings==='function'){
+                this._glass=glassSettings();
+                const i=g.inner;
+                const strips=[{x:0,y:0,width:g.width,height:i.y},{x:0,y:i.y,width:i.x,height:i.height},
+                    {x:i.x+i.width,y:i.y,width:g.width-i.x-i.width,height:i.height},
+                    {x:0,y:i.y+i.height,width:g.width,height:g.height-i.y-i.height}];
+                this._blurs=strips.map(rect=>({rect,actor:blurRegion(this._root)}));
+                this._glassChanged=this._glass?.connect('changed',()=>this._syncGlass());
+                this._syncGlass();
+            }
             for(const slice of g.slices){
                 const area=new St.DrawingArea({reactive:false,can_focus:false});
                 area.set_position(slice.x,slice.y);
@@ -74,7 +85,7 @@ class MonitorFrame {
                         try{
                             cr.translate(-slice.x,-slice.y);
                             traceFrame(cr,g);
-                            cr.setSourceRGBA(...parseColor(this._color),1);
+                            cr.setSourceRGBA(...parseColor(this._color),typeof glassOpacity==='function'?glassOpacity(this._glass):1);
                             cr.fill();
                         }finally{cr.$dispose();}
                     }catch(error){this._paintFailure(error);}
@@ -89,6 +100,10 @@ class MonitorFrame {
             this.updateMonitor(entry);
         }catch(error){this.destroy();throw error;}
     }
+    _syncGlass(){
+        for(const {rect,actor} of this._blurs??[])placeBlur(actor,rect,this._glass?.get_boolean('frosted-glass'));
+        for(const area of this._areas)area.queue_repaint();
+    }
     updateMonitor(entry){
         // LayoutManager recreates Monitor objects on each topology event.
         // Keep the new reference even when geometry/density did not change.
@@ -101,47 +116,57 @@ class MonitorFrame {
         }
         if(!entry.primary&&this._calendar){this._calendar.destroy();this._calendar=null;}
         else if(entry.primary&&!this._calendar&&calendarLayout(this._geometry)){
-            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
+            try{this._calendar=new CalendarRail(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
             catch(error){console.warn('[Elvora Calendar] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._control){this._control.destroy();this._control=null;}
         else if(entry.primary&&!this._control&&controlLayout(this._geometry)){
-            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
+            try{this._control=new ControlCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Control] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._notifications){this._notifications.destroy();this._notifications=null;}
         else if(entry.primary&&!this._notifications&&notificationLayout(this._geometry)){
-            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
+            try{this._notifications=new NotificationCenter(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
             catch(error){console.warn('[Elvora Notifications] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._media){this._media.destroy();this._media=null;}
         else if(entry.primary&&!this._media&&mediaLayout(this._geometry)){
-            try{this._media=new MediaPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
+            try{this._media=new MediaPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Media] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._power){this._power.destroy();this._power=null;}
         else if(entry.primary&&!this._power&&powerLayout(this._geometry)){
-            try{this._power=new PowerPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
+            try{this._power=new PowerPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);},this._onNative);}
             catch(error){console.warn('[Elvora Power] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._start){this._start.destroy();this._start=null;}
         else if(entry.primary&&!this._start&&startLayout(this._geometry)){
-            try{this._start=new StartPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
+            try{this._start=new StartPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);});}
             catch(error){console.warn('[Elvora Start] Native fallback: '+error.message);}
         }
         if(!entry.primary&&this._systemMenu){this._systemMenu.destroy();this._systemMenu=null;}
         else if(entry.primary&&!this._systemMenu&&systemMenuLayout(this._geometry)){
-            try{this._systemMenu=new SystemMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._globalMenu?.close(true);});}
+            try{this._systemMenu=new SystemMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._globalMenu?.close(true);});}
             catch(error){console.warn('[Elvora System Menu] Kiwi fallback: '+error.message);}
         }
         this._systemMenu?.updateMonitor(entry.monitor);
         if(!entry.primary&&this._globalMenu){this._globalMenu.destroy();this._globalMenu=null;}
         else if(entry.primary&&!this._globalMenu&&globalMenuLayout(this._geometry)){
-            try{this._globalMenu=new GlobalMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);});}
+            try{this._globalMenu=new GlobalMenu(this._root,this._geometry,this._color,entry.monitor,error=>this._paintFailure(error),()=>{closeTaskbarPreviews();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);});}
             catch(error){console.warn('[Elvora Global Menu] Native fallback: '+error.message);}
         }
         this._globalMenu?.updateMonitor(entry.monitor);
 
+    }
+    toggleSpotlight(){
+        if(!this._root?.visible)return false;
+        if(!this._spotlight){
+            try{this._spotlight=new StartPanel(this._root,this._geometry,this._color,error=>this._paintFailure(error),()=>{
+                closeTaskbarPreviews();
+                for(const p of [this._calendar,this._control,this._notifications,this._media,this._power,this._start,this._systemMenu,this._globalMenu])p?.close(true);
+            },true);}catch(e){console.warn('[Elvora Search] '+e.message);return false;}
+        }
+        this._spotlight.toggle();return true;
     }
     setColor(to){
         if(to===this._target)return;
@@ -162,7 +187,7 @@ class MonitorFrame {
         this._attached.setColor(value);this._workspaceTransition?.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
-        this._control?.setColor(value);this._notifications?.setColor(value);this._media?.setColor(value);this._power?.setColor(value);this._start?.setColor(value);this._systemMenu?.setColor(value);this._globalMenu?.setColor(value);
+        this._control?.setColor(value);this._notifications?.setColor(value);this._media?.setColor(value);this._power?.setColor(value);this._start?.setColor(value);this._spotlight?.setColor(value);this._systemMenu?.setColor(value);this._globalMenu?.setColor(value);
         if(this._root.visible){
             for(const area of this._areas)area.queue_repaint();
             this._stylePreview();
@@ -196,12 +221,13 @@ class MonitorFrame {
             if(layer&&layer!==group&&layer!==this._root&&layer.get_parent()===group)
                 group.set_child_above_sibling(this._root,layer);
         }
-        if(overview&&!this._inOverview){this._workspaceTransition?.cancel();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);}
+        if(overview&&!this._inOverview){this._workspaceTransition?.cancel();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);}
         this._inOverview=overview;
         this._systemMenu?.sync(this._root.visible);this._globalMenu?.sync(this._root.visible);
         if(!this._root.visible){
             this._motion.finish();this._workspaceTransition?.cancel();
             this._attached.reset();
+            this._spotlight?.close(true);
             this._calendar?.close(true);
             this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);
             if(this._preview)this._preview.checked=false;
@@ -212,10 +238,13 @@ class MonitorFrame {
         }
     }
     destroy(){
+        if(this._glassChanged)this._glass?.disconnect(this._glassChanged);
+        this._glassChanged=0;
+        this._blurs=[];
         if(this._paintIdle){GLib.source_remove(this._paintIdle);this._paintIdle=0;}
         // One cleanup fault must not strand the other chrome/strut actors.
         for(const [field,method] of [['_reservation','destroy'],['_attached','destroy'],['_workspaceTransition','destroy'],
-            ['_motion','dispose'],['_globalMenu','destroy'],['_systemMenu','destroy'],['_start','destroy'],['_power','destroy'],['_media','destroy'],['_notifications','destroy'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
+            ['_motion','dispose'],['_spotlight','destroy'],['_globalMenu','destroy'],['_systemMenu','destroy'],['_start','destroy'],['_power','destroy'],['_media','destroy'],['_notifications','destroy'],['_control','destroy'],['_calendar','destroy'],['_workspaces','destroy'],['_preview','destroy'],['_root','destroy']]){
             const value=this[field];this[field]=null;
             try{value?.[method]();}
             catch(error){console.warn('[Elvora Frame] Cleanup '+field+': '+error.message);}
@@ -243,7 +272,7 @@ export class FrameRenderer {
     start(){
         if(this._started)return;
         this._started=true;
-        const panels=()=>[...this._frames.values()].flatMap(f=>[f._calendar,f._control,f._notifications,f._media,f._power,f._start,f._systemMenu,f._globalMenu].filter(Boolean));
+        const panels=()=>[...this._frames.values()].flatMap(f=>[f._calendar,f._control,f._notifications,f._media,f._power,f._start,f._systemMenu,f._globalMenu,f._spotlight].filter(Boolean));
         this._unregisterPanelAccess=registerFramePanelAccess(()=>panels().some(p=>p._open),()=>panels().forEach(p=>{if(p._open)p.close(true);}));
 
         this._connect(Main.layoutManager,'monitors-changed',()=>this._rebuild());
@@ -270,6 +299,12 @@ export class FrameRenderer {
         }catch(error){console.warn('[Elvora Frame] Palette watcher: '+error.message);}
         this._overview=Main.overview.visible;
         this._rebuild();
+    }
+    toggleSpotlight(){
+        if(Main.sessionMode.isLocked||Main.sessionMode.isGreeter||!Main.sessionMode.hasWindows)return;
+        const frame=[...this._frames.values()].find(f=>f._root.visible&&f._monitor.index===Main.layoutManager.primaryMonitor?.index)
+            ??[...this._frames.values()].find(f=>f._root.visible);
+        if(!frame?.toggleSpotlight())Main.overview.show();
     }
     _readColor(){
         const mode=this._settings.get_string('color-scheme')==='prefer-dark'?'dark':'light';

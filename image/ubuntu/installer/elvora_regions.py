@@ -64,3 +64,20 @@ LAND = (
     ((-180,65),(-168,66),(-161,57),(-180,54)), ((130,33),(143,45),(146,42),(136,31)),
     ((-8,50),(-6,59),(1,57),(2,51)),
 )
+
+def world():
+    import json
+    here=Path(__file__).with_name("world-countries.json")
+    path=here if here.exists() else Path("/usr/share/elvora/installer/world-countries.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def country_at(countries, lat, lon):
+    for country in countries:
+        for poly in country["polygons"]:
+            inside=False
+            for i,(x,y) in enumerate(poly):
+                a,b=poly[i-1]
+                if (y>lat)!=(b>lat) and lon < (a-x)*(lat-y)/(b-y)+x:
+                    inside=not inside
+            if inside:return country["code"]
+    return None

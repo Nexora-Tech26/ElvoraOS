@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=116
+part=117
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -39,7 +39,7 @@ sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 printf '%s\n' "deb $mirror resolute main universe restricted multiverse" "deb $mirror resolute-updates main universe restricted multiverse" "deb $security resolute-security main universe restricted multiverse" | sudo tee "$root/etc/apt/sources.list"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata locales plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 upower power-profiles-daemon dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata locales plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 upower power-profiles-daemon dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -69,7 +69,7 @@ sudo install -Dm755 image/ubuntu/elvora-boot-status "$root/usr/local/bin/elvora-
 sudo chroot "$root" test -s "/usr/lib/systemd/boot/efi/systemd-boot${efi_arch}.efi"
 sudo chroot "$root" /usr/local/bin/elvora-boot-status > "$out/boot-inventory-build-host.json"
 sudo install -Dm755 image/ubuntu/elvora-reset-panel "$root/usr/local/bin/elvora-reset-panel"
-for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvora-notifications@nexora-tech26; do
+for uuid in elvora-launcher@nexora-tech26 elvora-panel-layout@nexora-tech26 elvora-notifications@nexora-tech26 elvora-lock-screen@nexora-tech26; do
   for file in metadata.json extension.js stylesheet.css; do
     sudo install -Dm644 "image/ubuntu/extensions/$uuid/$file" "$root/usr/share/gnome-shell/extensions/$uuid/$file"
   done
@@ -152,11 +152,17 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
 sudo install -Dm755 tests/shell-extension-gate.py "$root/usr/local/libexec/elvora/shell-extension-gate"
+for schema in image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/schemas/*.gschema.xml; do
+  sudo install -Dm644 "$schema" "$root/usr/share/glib-2.0/schemas/${schema##*/}"
+done
+for file in glass-style.js desktop-widgets.js; do
+  sudo install -Dm644 "image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
+done
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 bash build/install-gdm-theme.sh "$root" "$out"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"

@@ -22,3 +22,8 @@ sudo chroot "$root" test -s /usr/share/zoneinfo/zone.tab
 sudo chroot "$root" test -s /usr/share/zoneinfo/iso3166.tab
 sudo chroot "$root" test -s /usr/share/i18n/SUPPORTED
 sudo chroot "$root" python3 -m py_compile /usr/lib/python3/dist-packages/elvora_regions.py /usr/lib/python3/dist-packages/elvora_region_apply.py /usr/lib/python3/dist-packages/elvora_vm_target.py /usr/local/bin/elvora-install-live-vm
+
+sudo install -Dm644 "$base/world-countries.json" "$root/usr/share/elvora/installer/world-countries.json"
+sudo install -Dm644 "$base/elvora_extra_apps.py" "$root/usr/lib/python3/dist-packages/elvora_extra_apps.py"
+sudo install -Dm755 "$base/elvora-install-selected-apps" "$root/usr/local/bin/elvora-install-selected-apps"
+sudo install -Dm644 "$base/elvora-selected-apps.service" "$root/usr/lib/systemd/system/elvora-selected-apps.service"

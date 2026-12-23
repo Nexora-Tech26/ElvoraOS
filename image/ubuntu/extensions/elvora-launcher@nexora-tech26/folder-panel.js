@@ -33,19 +33,19 @@ export class FolderPanel {
             try{const [ok,bytes]=GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_state_dir(),'elvora','material-expressive','palette.json']));if(ok&&bytes.length<=32768)palette=JSON.parse(new TextDecoder().decode(bytes));}catch(_){}
             const color=frameColor(palette,o._interface.get_string('color-scheme')==='prefer-dark'?'dark':'light');
             const rgb=parseColor(color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-            this._root=new Clutter.Actor({reactive:false,layout_manager:new Clutter.FixedLayout()});
-            this._root.set_position(m.x,m.y);this._root.set_size(m.width,m.height);Main.uiGroup.add_child(this._root);
+            this._root=new St.Widget({reactive:false,layout_manager:new Clutter.FixedLayout()});
+            this._root.set_position(m.x,m.y);this._root.set_size(m.width,m.height);Main.layoutManager.addChrome(this._root,{affectsInputRegion:false,affectsStruts:false,trackFullscreen:false});
             const c=g.content;
-            const actor=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-folder-panel',reactive:true,clip_to_allocation:true,opacity:0});
-            this.actor=actor;actor.set_position(m.x+c.x,m.y+c.y);actor.set_size(c.width,c.height);
+            const actor=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-folder-panel',reactive:true,clip_to_allocation:true,opacity:255,visible:false});
+            this.actor=actor;actor.set_position(c.x,c.y);actor.set_size(c.width,c.height);
             actor.set_style('color: '+(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#17131C':'#F8F3FF')+';');
             this._surface=new AttachedPanel(this._root,frame,color,()=>{if(!this._failure)this._failure=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{this._failure=0;this.close();return GLib.SOURCE_REMOVE;});},p=>{
                 if(this.actor!==actor)return;
-                actor.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.7)/.3)));actor.reactive=p>=.85;
+                actor.visible=p>=.85;actor.reactive=p>=.85;actor.opacity=255;
                 if(p>=.99&&this._focus){this._focus=false;this._rows[0]?.grab_key_focus();}
             });
-            if(!this._surface.show(g.spec))throw new Error('Folder surface unavailable');
-            Main.layoutManager.addChrome(actor,{affectsStruts:false,trackFullscreen:false});this._chrome=true;
+            this._root.add_child(actor);
+            Main.layoutManager.trackChrome(actor,{affectsInputRegion:true,affectsStruts:false,trackFullscreen:false});this._chrome=true;
             const heading=new St.Label({text:title,style_class:'elvora-folder-title'});actor.add_child(heading);
             const path=GLib.get_user_special_dir(dir);
             const home=Gio.File.new_for_path(GLib.get_home_dir()),folder=path?Gio.File.new_for_path(path):null;
@@ -56,6 +56,16 @@ export class FolderPanel {
             const list=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-folder-list'});scroll.set_child(list);
             const status=new St.Label({text:folder?'Loading…':'Folder unavailable',style_class:'elvora-folder-status'});list.add_child(status);
             if(folder)this._load(folder,list,status);
+            // Show only after content has been attached, using the same parent
+            // and stacking as the Cairo shape. No independent absolute chrome.
+            this._focus=true;
+            if(!this._surface.show(g.spec))throw new Error('Folder surface unavailable');
+            this._root.set_child_above_sibling(actor,null);
+            // Failsafe for compositor animation interruption: never leave a
+            // painted frame with content at zero opacity.
+            this._reveal=GLib.timeout_add(GLib.PRIORITY_DEFAULT,450,()=>{
+                this._reveal=0;if(this.actor===actor){actor.visible=true;actor.reactive=true;actor.opacity=255;if(this._focus){this._focus=false;this._rows[0]?.grab_key_focus();}}return GLib.SOURCE_REMOVE;
+            });
             this._capture=global.stage.connect('captured-event',(_stage,event)=>{
                 const type=event.type();
                 if(type===Clutter.EventType.KEY_PRESS&&event.get_key_symbol()===Clutter.KEY_Escape){this.close(true,true);return Clutter.EVENT_STOP;}
@@ -72,8 +82,6 @@ export class FolderPanel {
                 next?.grab_key_focus();if(next&&list.contains(next))ensureActorVisibleInScrollView(scroll,next);
                 return Clutter.EVENT_STOP;
             });
-            // The reduced-motion surface may already be fully revealed.
-            this._focus=true;if(actor.opacity===255){this._focus=false;this._rows[0]?.grab_key_focus();}
             return true;
         }catch(e){this.close();console.warn('[Elvora Folders] '+e.message);return false;}
     }
@@ -107,15 +115,16 @@ export class FolderPanel {
         const closing=this._closing;this._closing=null;
         if(!closing)return;
         if(closing.timer)GLib.source_remove(closing.timer);
-        closing.surface.destroy();closing.root.destroy();
+        closing.surface.destroy();Main.layoutManager.removeChrome(closing.root);closing.root.destroy();
     }
     close(restoreFocus=false,animate=false){
         this._finishClosing();
+        if(this._reveal){GLib.source_remove(this._reveal);this._reveal=0;}
         this._cancel?.cancel();this._cancel=null;
         if(this._failure){GLib.source_remove(this._failure);this._failure=0;}
         if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
         const anchor=this.anchor,actor=this.actor;this.anchor=this.actor=null;this._rows=[];this._focus=false;
-        if(actor){if(global.stage.get_key_focus()&&actor.contains(global.stage.get_key_focus()))global.stage.set_key_focus(null);if(this._chrome)Main.layoutManager.removeChrome(actor);actor.destroy();}
+        if(actor){if(global.stage.get_key_focus()&&actor.contains(global.stage.get_key_focus()))global.stage.set_key_focus(null);if(this._chrome)Main.layoutManager.untrackChrome(actor);actor.destroy();}
         this._chrome=false;
         const surface=this._surface,root=this._root;this._surface=this._root=null;
         if(animate&&surface&&root&&this.owner._motionEnabled()){
@@ -124,7 +133,7 @@ export class FolderPanel {
             closing.timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,450,()=>{
                 closing.timer=0;if(this._closing===closing)this._finishClosing();return GLib.SOURCE_REMOVE;
             });
-        }else{surface?.destroy();root?.destroy();}
+        }else{surface?.destroy();if(root){Main.layoutManager.removeChrome(root);root.destroy();}}
         if(restoreFocus&&anchor?.mapped)anchor.grab_key_focus();
     }
 }

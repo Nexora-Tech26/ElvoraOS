@@ -54,3 +54,12 @@ export function currentAction(snapshot,source,path,signature,focus,originalFocus
     if(!node||node.children||nodeSignature(node)!==signature||typeof node.onActivate!=='function')return null;
     return node.onActivate;
 }
+
+export function globalDropdownLayout(frame,anchor){
+    if(!frame||!Number.isFinite(anchor))return null;
+    const i=frame.inner,length=Math.min(410,i.width-2*(frame.radius+24));
+    const spec={edge:'top',length,depth:420,offset:anchor-i.x-length/2,restLength:50,restOffset:anchor};
+    const panel=attachmentLayout(frame,spec);
+    if(!panel||panel.length<240||panel.depth<200)return null;
+    return {spec,panel,content:{x:panel.origin.x+14,y:panel.origin.y+14,width:panel.length-28,height:panel.depth-28}};
+}

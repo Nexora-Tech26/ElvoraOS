@@ -1,3 +1,4 @@
+import {glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
 import St from 'gi://St';
 import {ActorMotion} from './motion-driver.js';
 import {parseColor} from './motion.mjs';
@@ -17,6 +18,8 @@ export class AttachedPanel {
         this._layout=null;
         this._progress=0;
         this._target=0;
+        this._glass=typeof glassSettings==='function'?glassSettings():null;
+        this._glassChanged=this._glass?.connect('changed',()=>{this._syncGlass();this._area?.queue_repaint();});
     }
     get open(){return this._target===1;}
     setColor(color){
@@ -31,6 +34,7 @@ export class AttachedPanel {
             this.reset();
             this._layout=layout;
             const b=layout.bounds;
+            this._blur=typeof blurRegion==='function'?blurRegion(this._root):null;
             this._area=new St.DrawingArea({reactive:false,can_focus:false});
             this._area.set_position(b.x,b.y);
             this._area.set_size(b.width,b.height);
@@ -40,7 +44,7 @@ export class AttachedPanel {
                     try{
                         cr.translate(-b.x,-b.y);
                         if(traceAttachment(cr,layout,this._progress)){
-                            cr.setSourceRGBA(...parseColor(this._color),1);
+                            cr.setSourceRGBA(...parseColor(this._color),typeof glassOpacity==='function'?glassOpacity(this._glass):1);
                             cr.fill();
                         }
                     }finally{cr.$dispose();}
@@ -64,6 +68,7 @@ export class AttachedPanel {
         const apply=value=>{
             this._progress=value;
             this._onProgress(value);
+            this._syncGlass();
             this._area?.queue_repaint();
         };
         const complete=()=>{
@@ -73,7 +78,16 @@ export class AttachedPanel {
         if(!this._motion.retarget(target,apply,'panel',complete))
             this._motion.animate(this._progress,target,apply,'panel',complete);
     }
+    _syncGlass(){
+        if(!this._blur||!this._layout)return;
+        // A rectangle inset on all sides avoids the concave join and rounded
+        // corners; blur is shown only once the contour is fully open.
+        const b=this._layout.bounds,pad=32;
+        placeBlur(this._blur,{x:b.x+pad,y:b.y+pad,width:b.width-2*pad,height:b.height-2*pad},
+            this._progress>=.99&&this._target===1&&this._glass?.get_boolean('frosted-glass'));
+    }
     reset(){
+        this._blur?.destroy();this._blur=null;
         this._motion?.dispose();
         this._motion=null;
         this._area?.destroy();
@@ -81,5 +95,5 @@ export class AttachedPanel {
         this._layout=null;
         this._progress=this._target=0;
     }
-    destroy(){this.reset();this._root=null;}
+    destroy(){if(this._glassChanged)this._glass?.disconnect(this._glassChanged);this.reset();this._root=null;}
 }

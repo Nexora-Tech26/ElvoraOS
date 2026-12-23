@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.elvora.shell.search" path="/org/elvora/shell/search/">
+    <key name="elvora-search" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;space']</default>
+      <summary>Open Elvora Search</summary>
+      <description>Search apps, settings and local files without web providers.</description>
+    </key>
+  </schema>
+</schemalist>

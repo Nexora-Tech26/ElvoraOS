@@ -1,4 +1,6 @@
-"""Fail-closed authorization for a new, empty virtio disk in a live VM."""
+"""Fail-closed authorization for explicitly selected, unused live install disks."""
+import hashlib
+import json
 import os
 import re
 import stat
@@ -15,8 +17,6 @@ def live_allowed():
     try:
         if not Path("/sys/firmware/efi").is_dir():
             return False
-        if command("systemd-detect-virt", "--vm") not in {"kvm", "qemu"}:
-            return False
         if "boot=casper" not in Path("/proc/cmdline").read_text().split():
             return False
         if not SOURCE.is_file() or SOURCE.is_symlink():
@@ -29,34 +29,64 @@ def live_allowed():
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
 
-def eligible(disk):
-    return bool(disk and re.fullmatch(r"/dev/vd[a-z]+", disk["path"])
-        and model.disk_block_reason(disk, "uefi") is None
-        and not disk["partitions"] and disk["partition_table"] == "unknown")
+def fingerprint(disk):
+    return hashlib.sha256(json.dumps([disk.get(k) for k in ("path","size_bytes","major_minor","serial","wwn")],
+                                     separators=(",",":")).encode()).hexdigest()
 
-def validate_target(target, expected_size):
+def eligible(disk):
+    if not disk or model.disk_block_reason(disk,"uefi") is not None:
+        return False
+    path=disk["path"]
+    if re.fullmatch(r"/dev/vd[a-z]+",path):
+        return True
+    internal=(re.fullmatch(r"/dev/nvme[0-9]+n[0-9]+",path) and disk.get("transport")=="nvme") or (
+        re.fullmatch(r"/dev/sd[a-z]+",path) and disk.get("transport") in {"sata","sas","ata"})
+    return bool(internal and disk.get("major_minor") and (disk.get("serial") or disk.get("wwn")))
+
+def validate_target(target, expected_size, expected_identity=None):
     if not live_allowed() or os.geteuid() != 0:
-        raise ValueError("Install only inside a UEFI QEMU/KVM live session with Secure Boot disabled")
+        raise ValueError("A UEFI live ISO with Secure Boot disabled is required")
     disks, error = model.read_disks()
     current = [disk for disk in disks if disk["path"] == target]
     if error or len(current) != 1 or not eligible(current[0]) or current[0]["size_bytes"] != expected_size:
-        raise ValueError("Target is not the selected empty virtio disk")
-    # The entire device must be blank: no signature, active holders, or mounted children.
+        raise ValueError("Target is not an eligible unused disk")
+    disk=current[0]
+    identity=fingerprint(disk)
+    if expected_identity is None:
+        if not re.fullmatch(r"/dev/vd[a-z]+",target) or disk["partitions"] or disk["partition_table"]!="unknown":
+            raise ValueError("Explicit disk identity required")
+    elif identity != expected_identity:
+        raise ValueError("Selected disk identity changed")
+    # Identify the live medium independently of the GUI.
+    source=command("findmnt","-n","-o","SOURCE","--target",str(SOURCE))
+    if not source.startswith("/dev/"):
+        raise ValueError("Cannot identify live medium")
+    backing=command("lsblk","-s","-nrpo","PATH",source).splitlines()
+    if not backing or target in backing or target==source:
+        raise ValueError("Live medium cannot be selected")
     info = os.stat(target, follow_symlinks=False)
     if not stat.S_ISBLK(info.st_mode):
         raise ValueError("Target must be a whole block device")
     sysdev = Path("/sys/dev/block")/f"{os.major(info.st_rdev)}:{os.minor(info.st_rdev)}"
+    if disk.get("major_minor") and disk["major_minor"] != sysdev.name:
+        raise ValueError("Device number changed")
     if (sysdev/"partition").exists() or any((sysdev/"holders").iterdir()):
         raise ValueError("Target is not an unused whole disk")
+    for child in sysdev.iterdir():
+        if (child/"partition").exists() and any((child/"holders").iterdir()):
+            raise ValueError("Active partition holder")
     if command("blockdev", "--getss", target) != "512":
         raise ValueError("Only 512-byte logical sectors are supported")
-    if command("wipefs", "--no-act", "--noheadings", "--output", "TYPE", target):
+    signatures=set(command("wipefs","--no-act","--noheadings","--output","TYPE",target).split())
+    if not signatures.issubset({"gpt","PMBR","dos"}):
+        raise ValueError("Unsupported existing disk signature")
+    if expected_identity is None and signatures:
         raise ValueError("Existing disk signature")
-    return f"{os.major(info.st_rdev)}:{os.minor(info.st_rdev)}"
+    return identity
 
 if __name__ == "__main__":
     import sys
     try:
-        print(validate_target(sys.argv[1], int(sys.argv[2])))
+        print(validate_target(sys.argv[1], int(sys.argv[2]), sys.argv[3] if len(sys.argv)==4 else None))
     except (ValueError, OSError, subprocess.SubprocessError):
-        raise SystemExit("EMPTY_VM_TARGET_REJECTED")
+        raise SystemExit("LIVE_TARGET_REJECTED")

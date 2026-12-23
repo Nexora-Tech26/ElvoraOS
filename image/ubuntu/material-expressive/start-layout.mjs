@@ -53,3 +53,13 @@ export function startGrid(width){
     const tile=Math.max(60,Math.floor((width-6*(columns-1)-8)/columns));
     return {columns,tile};
 }
+
+export function spotlightLayout(frame){
+    if(!frame||frame.width<560||frame.height<480)return null;
+    const i=frame.inner,length=Math.min(648,i.width-2*(frame.radius+28));
+    const spec={edge:'top',anchor:'center',length,depth:470,offset:Math.round((frame.width-length)/2-i.x)};
+    const panel=attachmentLayout(frame,spec);
+    if(!panel||panel.length<360||panel.depth<260)return null;
+    return {spec,panel,button:{x:0,y:0,width:1,height:1},
+        content:{x:panel.origin.x+16,y:panel.origin.y+16,width:panel.length-32,height:panel.depth-32}};
+}

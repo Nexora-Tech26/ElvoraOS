@@ -22,7 +22,7 @@ class Utilities(Adw.Application):
 
     def build(self):
         self.window = Adw.ApplicationWindow(application=self, title="Utilities",
-                                            default_width=740, default_height=560)
+                                            default_width=800, default_height=620)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         header = Adw.HeaderBar()
         stack = Adw.ViewStack()
@@ -32,6 +32,14 @@ class Utilities(Adw.Application):
         outer.append(stack)
         stack.set_vexpand(True)
         self.window.set_content(outer)
+        css=Gtk.CssProvider()
+        css.load_from_data(b"""
+            .elvora-utility-actions button { padding: 8px 18px; border-radius: 22px; }
+            .elvora-utility-actions button.suggested-action { border-radius: 22px 10px 22px 10px; }
+            .elvora-utility-result { border-radius: 24px; padding: 5px; background: @card_bg_color; }
+            .elvora-utility-result textview { background: transparent; }
+        """)
+        Gtk.StyleContext.add_provider_for_display(self.window.get_display(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.hardware, hbuttons = self.page(stack, "hardware", "Hardware", "computer-symbolic")
         self.files, fbuttons = self.page(stack, "files", "Files", "folder-symbolic")
         self.diff, dbuttons = self.page(stack, "compare", "Compare", "document-edit-symbolic")
@@ -56,18 +64,21 @@ class Utilities(Adw.Application):
                       margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         buttons = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                               max_children_per_line=4)
+        buttons.add_css_class("elvora-utility-actions")
         box.append(buttons)
         view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
                             left_margin=12, right_margin=12, top_margin=12, bottom_margin=12)
         scroller = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         scroller.set_child(view)
         scroller.add_css_class("card")
+        scroller.add_css_class("elvora-utility-result")
         box.append(scroller)
         stack.add_titled_with_icon(box, name, title, icon)
         return view, buttons
 
     def action(self, box, title, callback):
         button = Gtk.Button(label=title)
+        if title in ("Refresh","Choose files","Choose two files","Verify"):button.add_css_class("suggested-action")
         button.connect("clicked", lambda *_: callback())
         box.append(button)
 

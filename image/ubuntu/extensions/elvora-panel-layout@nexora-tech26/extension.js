@@ -1,4 +1,8 @@
+import {DesktopWidgets} from './desktop-widgets.js';
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import {FrameRenderer} from './frame-renderer.js';
 import {PaletteBridge} from './palette-bridge.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -28,6 +32,13 @@ export default class ElvoraPanelLayout extends Extension {
             this._frame = null;
             console.warn('[Elvora Frame] ' + error.message);
         }
+        try{
+            this._searchSettings=Gio.Settings.new('org.elvora.shell.search');
+            Main.wm.addKeybinding('elvora-search',this._searchSettings,Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL,()=>this._frame?.toggleSpotlight());
+            this._searchBinding=true;
+        }catch(e){console.warn('[Elvora Search] Shortcut unavailable: '+e.message);}
+        try{this._widgets=new DesktopWidgets();}catch(e){console.warn('[Elvora Widgets] '+e.message);}
         this._modeId = Main.sessionMode.connect('updated', () => this._queue());
         this._syncShellClasses();
         this._moveClock();
@@ -104,6 +115,9 @@ export default class ElvoraPanelLayout extends Extension {
     }
 
     disable() {
+        this._widgets?.destroy();this._widgets=null;
+        if(this._searchBinding){Main.wm.removeKeybinding('elvora-search');this._searchBinding=false;}
+        this._searchSettings=null;
         this._frame?.stop();
         this._frame = null;
         this._palette?.stop();

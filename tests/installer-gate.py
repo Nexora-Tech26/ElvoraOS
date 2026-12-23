@@ -67,12 +67,28 @@ class InstallerGate(unittest.TestCase):
         self.assertTrue(target.eligible(disk))
         for changes in ({"path":"/dev/sda"}, {"path":"/dev/nvme0n1"}, {"path":"/dev/loop0"},
                         {"mounted":True}, {"read_only":True}, {"removable":True},
-                        {"has_holders":True}, {"partitions":[{"path":"/dev/vda1"}]},
-                        {"partition_table":"gpt"}, {"disk_filesystem":"ext4"}):
+                        {"has_holders":True}, {"transport":"usb"}, {"disk_filesystem":"ext4"}):
             self.assertFalse(target.eligible({**disk, **changes}))
+        physical={**disk,"path":"/dev/nvme0n1","transport":"nvme","serial":"SERIAL","major_minor":"259:0","partition_table":"gpt","partitions":[{"path":"/dev/nvme0n1p1"}]}
+        self.assertTrue(target.eligible(physical))
+        self.assertTrue(target.eligible({**physical,"path":"/dev/sda","transport":"sata"}))
+        self.assertFalse(target.eligible({**physical,"serial":""}))
+        self.assertNotEqual(target.fingerprint(physical),target.fingerprint({**physical,"serial":"other"}))
         with patch.object(target,"live_allowed",return_value=False):
             with self.assertRaises(ValueError):
                 target.validate_target("/dev/vda", disk["size_bytes"])
+
+    def test_part117_map_and_application_catalog(self):
+        import elvora_regions as regions
+        import elvora_extra_apps as extras
+        world=regions.world()
+        self.assertGreaterEqual(len(world),170)
+        self.assertEqual(regions.country_at(world,52.23,21.01),"PL")
+        self.assertEqual(extras.validate(["vlc","vscode"]),["vlc","vscode"])
+        self.assertEqual(len(extras.APPS),15)
+        for bad in (["vlc","vlc"],["--help"],["not-a-package"],"vlc"):
+            with self.assertRaises(ValueError):
+                extras.validate(bad)
 
     def test_disk_inventory(self):
         payload = {"blockdevices": [
@@ -161,7 +177,7 @@ class InstallerGate(unittest.TestCase):
     def test_firefox_packaging(self):
         image = (ROOT / "build/ubuntu-live.sh").read_text()
         browser = (ROOT / "build/install-firefox.sh").read_text()
-        self.assertIn("part=116", image)
+        self.assertIn("part=117", image)
         self.assertIn("bash build/install-firefox.sh", image)
         self.assertIn("x-scheme-handler/https=firefox.desktop;", image)
         self.assertNotIn("epiphany-browser", image)
@@ -237,7 +253,7 @@ class InstallerGate(unittest.TestCase):
     def test_vm_engine_integration(self):
         engine = (ROOT / "image/ubuntu/installer/elvora-install-image").read_text()
         self.assertIn("--create-new-image", engine)
-        self.assertIn('sfdisk "$disk"', engine)
+        self.assertIn('sfdisk "${sfdisk_args[@]}" "$disk"', engine)
         self.assertIn('losetup --find --show --partscan "$disk"', engine)
         self.assertIn('ln -T -- "$disk" "$output"', engine)
         self.assertIn("ELVORA_INSTALLED_ROOT_OK", engine)

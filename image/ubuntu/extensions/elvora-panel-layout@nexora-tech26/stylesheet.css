@@ -322,3 +322,17 @@
 .elvora-power-connected .elvora-power-tile:last-child { border-radius: 8px 22px 22px 8px; }
 .elvora-power-connected .elvora-power-tile:checked { border-radius: 22px; }
 .elvora-global-menu-app { padding: 0 8px; }
+.elvora-global-menu-attached { spacing: 8px; padding: 4px; }
+.elvora-global-menu-heading { font-size: 16px; font-weight: bold; padding: 5px 8px; }
+.elvora-global-menu-list { spacing: 3px; }
+.elvora-global-menu-action { padding: 9px 10px; border-radius: 16px; }
+.elvora-global-menu-action:hover,.elvora-global-menu-action:focus { background-color: rgba(145,135,175,0.28); }
+.elvora-global-menu-entry { spacing: 10px; }
+.elvora-global-menu-accel { font-size: 11px; }
+.elvora-global-menu-divider { height: 1px; background-color: rgba(145,135,175,0.28); }
+
+.elvora-desktop-widgets { spacing: 12px; }
+.elvora-widget-base { padding: 18px 24px; color: #f9f2ff; background-color: rgba(35,29,49,0.86); font-weight: 600; }
+.elvora-widget-clock { border-radius: 40px 18px 40px 18px; font-size: 40px; }
+.elvora-widget-date { border-radius: 24px 44px 24px 44px; font-size: 20px; }
+.elvora-widget-system { border-radius: 30px; font-size: 14px; }

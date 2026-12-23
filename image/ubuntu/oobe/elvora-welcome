@@ -131,7 +131,7 @@ def main():
             self.launch_button(updates, "Open Software Updates", ["gnome-software", "--mode=updates"])
             self.launch_button(updates, "Browse optional apps", ["gnome-software"])
             self.launch_button(updates, "Hardware and drivers", ["elvora-utilities"])
-            office = Gtk.Label(label="LibreOffice is available separately. Install it from Software or run sudo elvora-install-office in Terminal.", wrap=True)
+            office = Gtk.Label(label="LibreOffice Writer, Calc and Impress are included. Optional apps selected during installation download in the background when online.", wrap=True)
             office.add_css_class("dim-label")
             updates.append(office)
             ready = self.page("Ready", "emblem-ok-symbolic", "Ready to explore",

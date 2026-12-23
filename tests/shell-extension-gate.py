@@ -13,7 +13,7 @@ def check_panel_css(css):
     # Do not allow arbitrary ancestor selectors or native Shell actors.
     owned = re.compile(
         r"(?:#elvora-frame-(?:dark|light)[ \t]+)?"
-        r"\.elvora-(?:control|notification|media|power|start|system-menu|global-menu|notch)"
+        r"\.elvora-(?:control|notification|media|power|start|system-menu|global-menu|notch|widget)"
         r"-[\w-]+(?:[:.][\w-]+)*"
     )
     for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):

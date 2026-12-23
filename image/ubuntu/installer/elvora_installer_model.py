@@ -82,7 +82,7 @@ KEYBOARDS = {
 }
 ARCHES = {"x86_64": "amd64", "aarch64": "arm64", "amd64": "amd64", "arm64": "arm64"}
 LSBLK = ("lsblk", "--json", "--bytes", "--output",
-         "NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,MOUNTPOINTS,PTTYPE,FSTYPE,PARTTYPE")
+         "NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,MOUNTPOINTS,PTTYPE,FSTYPE,PARTTYPE,MAJ:MIN,SERIAL,WWN")
 
 def timezones():
     return ["UTC"] + sorted(available_timezones() - {"UTC"})
@@ -135,6 +135,9 @@ def disk_inventory(payload):
             "path": path, "size_bytes": size,
             "model": str(node.get("model") or "Unknown model").strip(),
             "transport": str(node.get("tran") or "unknown"),
+            "major_minor": str(node.get("maj:min") or ""),
+            "serial": str(node.get("serial") or "").strip(),
+            "wwn": str(node.get("wwn") or "").strip(),
             "removable": bool(node.get("rm") in (True, 1, "1")),
             "read_only": bool(node.get("ro") in (True, 1, "1")),
             "mounted": contains_mount(node),

@@ -8,21 +8,23 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import {AttachedPanel} from './attached-panel.js';
 import {StartBackend} from './start-backend.js';
-import {startLayout,startButtonPosition,startGrid} from './start-layout.mjs';
+import {startLayout,startButtonPosition,startGrid,spotlightLayout} from './start-layout.mjs';
 import {parseColor} from './motion.mjs';
 
 export class StartPanel {
-    constructor(root,geometry,color,onFailure,onOpen=()=>{}){
-        this.layout=startLayout(geometry);if(!this.layout)throw new Error('Start does not fit');
+    constructor(root,geometry,color,onFailure,onOpen=()=>{},searchOnly=false){
+        this._searchOnly=searchOnly;
+        this.layout=searchOnly?spotlightLayout(geometry):startLayout(geometry);if(!this.layout)throw new Error('Start does not fit');
         this._root=root;this._onOpen=onOpen;this._generation=0;this._rows=[];this._grid=startGrid(this.layout.content.width);
         try{
             const b=this.layout.button;
             this._button=new St.Button({style_class:'elvora-start-trigger',can_focus:true,accessible_name:'Elvora Start'});
             this._button.set_child(new St.Icon({icon_name:'elvora-menu-symbolic',icon_size:22}));
             this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
+            if(searchOnly)this._button.hide();
             this._button.connect('clicked',()=>this.toggle());
             this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
-                const pos=startButtonPosition(this.layout,p);
+                const pos=this._searchOnly?this.layout.button:startButtonPosition(this.layout,p);
                 this._button.set_position(pos.x,pos.y);
                 this._root.set_child_above_sibling(this._button,null);
                 if(this._content){
@@ -55,7 +57,7 @@ export class StartPanel {
         this._content.connect('key-press-event',(_actor,event)=>{
             const key=event.get_key_symbol();
             if(![Clutter.KEY_Up,Clutter.KEY_Down,Clutter.KEY_Left,Clutter.KEY_Right,Clutter.KEY_Tab,Clutter.KEY_ISO_Left_Tab].includes(key))return Clutter.EVENT_PROPAGATE;
-            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,this._button];
+            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,...(this._searchOnly?[]:[this._button])];
             const index=rows.indexOf(focus);
             if((key===Clutter.KEY_Left||key===Clutter.KEY_Right)&&!focus?._elvoraGrid)return Clutter.EVENT_PROPAGATE;
             const back=key===Clutter.KEY_Up||key===Clutter.KEY_ISO_Left_Tab||(key===Clutter.KEY_Tab&&Boolean(event.get_state()&Clutter.ModifierType.SHIFT_MASK));
@@ -71,7 +73,7 @@ export class StartPanel {
     _group(title,items){
         if(!items.length)return;
         this._label(this._list,title,'elvora-start-group');
-        const grid=title==='Apps';
+        const grid=title==='Apps'&&!this._searchOnly;
         let parent=this._list;
         for(const [index,item] of items.entries()){
             if(grid&&index%this._grid.columns===0){
@@ -111,6 +113,10 @@ export class StartPanel {
         if(!this._open||generation!==this._generation)return;
         const cancel=new Gio.Cancellable();this._cancel=cancel;
         try{
+            if(this._searchOnly&&!query){
+                this._rows=[];this._list.destroy_all_children();
+                this._label(this._list,'Search apps, settings and local files','elvora-start-status');return;
+            }
             const applications=this._backend.applications(query),settings=this._backend.settings(query);
             this._rows=[];this._list.destroy_all_children();
             this._group('Apps',applications);this._group('Settings',settings);
@@ -156,7 +162,7 @@ export class StartPanel {
         this._list?.destroy_all_children();this._rows=[];
         if(immediate&&this._panel){
             this._panel.reset();this._panel.prime(this.layout.spec);
-            const pos=startButtonPosition(this.layout,0);
+            const pos=this._searchOnly?this.layout.button:startButtonPosition(this.layout,0);
             this._button.set_position(pos.x,pos.y);this._root.set_child_above_sibling(this._button,null);
         }else this._panel?.close();
     }

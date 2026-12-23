@@ -23,9 +23,16 @@ die() { echo "INSTALL_IMAGE_FAIL: $*" >&2; exit 1; }
 encrypted=0
 account_spec=
 regional_spec=
+apps_spec=
 raw_vm=0
 args=("$@")
 argc=${#args[@]}
+if (( argc >= 2 )) && [[ ${args[argc-2]} == --apps-spec ]]; then
+    apps_spec=${args[argc-1]}
+    args=("${args[@]:0:argc-2}")
+    argc=${#args[@]}
+    set -- "${args[@]}"
+fi
 if (( argc >= 2 )) && [[ ${args[argc-2]} == --regional-spec ]]; then
     regional_spec=${args[argc-1]}
     args=("${args[@]:0:argc-2}")
@@ -37,7 +44,7 @@ if (( argc >= 2 )) && [[ ${args[argc-2]} == --account-spec ]]; then
     set -- "${args[@]:0:argc-2}"
 fi
 case "${1:-}" in
-  --install-empty-vm-disk) [[ $# == 4 && -n $account_spec && -n $regional_spec ]] || die "Expected live VM target, size, account and region"; raw_vm=1 ;;
+  --install-empty-vm-disk) [[ $# == 5 && -n $account_spec && -n $regional_spec && -n $apps_spec && $5 =~ ^[0-9a-f]{64}$ ]] || die "Expected live VM target, size, account and region"; raw_vm=1 ;;
   --create-new-image) [[ $# == 3 ]] || die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img" ;;
   --create-encrypted-image) [[ $# == 5 ]] || die "Usage: $0 --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE"; encrypted=1 ;;
   *) die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img OR --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE" ;;
@@ -48,7 +55,8 @@ source_image=$(realpath -e -- "$2")
 if (( raw_vm )); then
     [[ $source_image == /cdrom/casper/filesystem.squashfs ]] || die "Expected mounted live ISO"
     [[ $4 =~ ^[0-9]+$ ]] || die "Expected target size"
-    target_identity=$(python3 -m elvora_vm_target "$3" "$4")
+    target_identity=$(python3 -m elvora_vm_target "$3" "$4" "$5")
+    python3 -c 'import json,sys; from elvora_extra_apps import validate; validate(json.load(open(sys.argv[1])))' "$apps_spec"
     output=$3
 else
     output=$(realpath -m -- "$3")
@@ -94,12 +102,14 @@ trap cleanup EXIT
 phase partition
 mkdir "$root"
 if (( raw_vm )); then
-    [[ $(python3 -m elvora_vm_target "$3" "$4") == "$target_identity" ]] || die "Disk identity changed"
+    [[ $(python3 -m elvora_vm_target "$3" "$4" "$5") == "$target_identity" ]] || die "Disk identity changed"
 else
     truncate -s 20G "$disk"
 fi
 # 1 MiB alignment, 1 GiB EFI and ext4 root filling the remainder.
-sfdisk "$disk" <<'GPT'
+sfdisk_args=()
+if (( raw_vm )); then sfdisk_args=(--wipe always --wipe-partitions always --lock=yes); fi
+sfdisk "${sfdisk_args[@]}" "$disk" <<'GPT'
 label: gpt
 unit: sectors
 
@@ -108,8 +118,7 @@ start=2099200, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="Elvora root"
 GPT
 if (( raw_vm )); then
     parent=$disk
-    esp="${disk}1"
-    rootdev="${disk}2"
+    if [[ $disk =~ [0-9]$ ]]; then esp="${disk}p1"; rootdev="${disk}p2"; else esp="${disk}1"; rootdev="${disk}2"; fi
 else
 loop=$(losetup --find --show --partscan "$disk")
 [[ $loop =~ ^/dev/loop[0-9]+$ ]] || die "Unexpected loop device"
@@ -125,6 +134,12 @@ for ((i=0;i<50;i++)); do
 done
 [[ -b $esp && -b $rootdev ]] || die "Partition devices missing"
 [[ $(lsblk -dnro PKNAME "$esp") == "${parent##*/}" && $(lsblk -dnro PKNAME "$rootdev") == "${parent##*/}" ]] || die "Unexpected partition parent"
+if (( raw_vm )); then
+    # Abort if udisks or another process claimed either new partition.
+    for device in "$esp" "$rootdev"; do
+        [[ -z $(lsblk -nr -o MOUNTPOINTS "$device") && $(lsblk -nr -o TYPE "$device") == part ]] || die "New partition is busy"
+    done
+fi
 mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
 volume="$rootdev"
 luks_uuid=
@@ -201,6 +216,14 @@ if [[ -n $account_spec ]]; then
 fi
 if [[ -n $regional_spec ]]; then
     PYTHONPATH="$(dirname "$(realpath "$0")"):${PYTHONPATH:-}" python3 -m elvora_region_apply "$root" "$regional_spec"
+fi
+if [[ -n $apps_spec ]]; then
+    python3 -c 'import json,sys; from elvora_extra_apps import validate; validate(json.load(open(sys.argv[1])))' "$apps_spec"
+    if [[ $(cat "$apps_spec") != '[]' ]]; then
+        install -Dm600 "$apps_spec" "$root/etc/elvora-selected-apps.json"
+        mkdir -p "$root/etc/systemd/system/multi-user.target.wants"
+        ln -sfn /usr/lib/systemd/system/elvora-selected-apps.service "$root/etc/systemd/system/multi-user.target.wants/elvora-selected-apps.service"
+    fi
 fi
 phase bootloader
 install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT/$fallback"

@@ -10,7 +10,7 @@ const freeze = value => {
 export const tokens = freeze({
     version: 1,
     geometry: {
-        frame: { left: 64, top: 40, right: 16, bottom: 12, innerRadius: 24 },
+        frame: { left: 64, top: 40, right: 16, bottom: 12, innerRadius: 18 },
         rightControls: { width: 40, size: 28, gap: 6, icon: 16 },
         panel: { radius: 28, join: 18, padding: 14 },
         button: { resting: 20, pressed: 10, selected: 14 },

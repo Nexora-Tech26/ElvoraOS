@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+"""Install explicitly selected optional applications after networking is available."""
+import json
+import os
+import subprocess
+from pathlib import Path
+from elvora_extra_apps import APPS, validate
+PENDING=Path("/etc/elvora-selected-apps.json")
+def run(*args):
+    return subprocess.run(args,timeout=1800,env={**os.environ,"DEBIAN_FRONTEND":"noninteractive"}).returncode==0
+def main():
+    if os.geteuid()!=0 or not PENDING.is_file() or PENDING.is_symlink():
+        return 1
+    apps=validate(json.loads(PENDING.read_text()))
+    apt_ready=not any(APPS[x][2]=="apt" for x in apps) or run("apt-get","-o","Acquire::Retries=1","-o","Acquire::http::Timeout=15","-o","Acquire::https::Timeout=15","update")
+    remaining=list(apps)
+    for key in apps:
+        _,_,source,package=APPS[key]
+        try:
+            ok=(apt_ready and run("apt-get","install","-y","--no-install-recommends",package)) if source=="apt" else (
+                run("flatpak","remote-add","--system","--if-not-exists","flathub","https://dl.flathub.org/repo/flathub.flatpakrepo")
+                and run("flatpak","install","--system","--noninteractive","-y","flathub",package))
+        except (OSError,subprocess.SubprocessError):
+            ok=False
+        if ok:
+            remaining.remove(key)
+            temp=PENDING.with_suffix(".tmp")
+            temp.write_text(json.dumps(remaining));temp.chmod(0o600);temp.replace(PENDING)
+    if not remaining:PENDING.unlink()
+    return int(bool(remaining))
+if __name__=="__main__":
+    raise SystemExit(main())

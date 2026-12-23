@@ -1,0 +1,13 @@
+[Unit]
+Description=Install user-selected Elvora applications
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/elvora-selected-apps.json
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/elvora-install-selected-apps
+RuntimeMaxSec=2h
+
+[Install]
+WantedBy=multi-user.target
