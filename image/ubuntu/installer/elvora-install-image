@@ -237,6 +237,10 @@ if (( encrypted )); then
     safe_extra=" cryptopts=target=elvora-root,source=UUID=$luks_uuid,luks$safe_extra"
 fi
 printf 'title ElvoraOS (safe graphics)\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=tty0 console=%s%s\n' "$root_uuid" "$serial" "$safe_extra" > "$root/boot/efi/loader/entries/elvora-safe.conf"
+# Reuse safe graphics and any encrypted-root parameters. Keep tty1 primary.
+printf 'title ElvoraOS (Recovery console)\nlinux /EFI/Elvora/vmlinuz\ninitrd /EFI/Elvora/initrd\noptions root=UUID=%s ro console=%s console=tty0%s systemd.unit=multi-user.target elvora.recovery=1\n' "$root_uuid" "$serial" "$safe_extra" > "$root/boot/efi/loader/entries/elvora-recovery.conf"
+test -x "$root/usr/local/bin/elvora-recovery"
+test -s "$root/boot/efi/loader/entries/elvora-recovery.conf"
 # No test account, secret files in installed root, EFI NVRAM or TPM mutations.
 rm -f "$root/etc/machine-id"
 touch "$root/etc/machine-id"

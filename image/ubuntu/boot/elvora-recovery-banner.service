@@ -1,0 +1,13 @@
+[Unit]
+Description=Elvora recovery sign-in instructions
+ConditionKernelCommandLine=elvora.recovery=1
+Before=getty-pre.target getty@tty1.service serial-getty@ttyS0.service serial-getty@ttyAMA0.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -ec "mkdir -p /run/issue.d; /usr/local/bin/elvora-recovery --banner > /run/issue.d/70-elvora.issue"
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

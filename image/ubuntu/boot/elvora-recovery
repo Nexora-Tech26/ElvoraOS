@@ -1,0 +1,28 @@
+#!/bin/sh
+# Read-only diagnostics after normal account login.
+set -eu
+export SYSTEMD_PAGER=cat SYSTEMD_COLORS=0
+case "${1:-}" in
+ --banner)
+    printf '%s\n' 'ElvoraOS | Recovery' 'Graphics disabled for this boot.' 'Sign in, then run elvora-recovery.' 'Restart to return to the normal boot menu.'
+    exit 0 ;;
+ '') ;;
+ *) exit 2 ;;
+esac
+while :; do
+    printf '\n%s\n' 'ElvoraOS  /  Recovery' '1  Failed services' '2  Boot errors (current boot)' '3  Boot errors (previous boot)' '4  Storage and free space' '5  Graphics and kernel' 'Q  Return to your shell' 'To restart, use systemctl reboot.'
+    printf '> '
+    read -r choice || exit 0
+    case "$choice" in
+      1) systemctl --failed --no-pager || : ;;
+      2|3) boot=0; if [ "$choice" = 3 ]; then boot=-1; fi
+           journalctl --no-pager -b "$boot" -p err -n 15 || printf '%s\n' 'Log unavailable for this account or boot.' ;;
+      4) lsblk -o NAME,SIZE,TYPE,FSTYPE || :; df -h / /boot/efi || : ;;
+      5) uname -srmo; for f in /sys/class/drm/card*-*/status; do
+           [ -r "$f" ] || continue
+           printf '%s ' "$(basename "$(dirname "$f")")"; cat "$f" || :
+         done ;;
+      q|Q) exit 0 ;;
+      *) printf '%s\n' 'Choose 1–5 or Q.' ;;
+    esac
+done

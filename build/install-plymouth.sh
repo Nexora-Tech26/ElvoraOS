@@ -8,9 +8,13 @@ base="$root/usr/share/plymouth/themes"
 theme="$base/elvora"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-rsvg-convert -o "$work/watermark.png" "$src/watermark.svg"
+rsvg-convert -w 72 -h 72 -o "$work/watermark.png" "$src/watermark.svg"
 python3 build/generate-plymouth-frames.py "$work/frames"
 sudo install -d "$theme"
+sudo install -Dm755 image/ubuntu/boot/elvora-recovery "$root/usr/local/bin/elvora-recovery"
+sudo install -Dm644 image/ubuntu/boot/elvora-recovery-banner.service "$root/usr/lib/systemd/system/elvora-recovery-banner.service"
+sudo chroot "$root" systemctl enable elvora-recovery-banner.service
+sudo chroot "$root" /usr/local/bin/elvora-recovery --banner | grep -F 'ElvoraOS | Recovery' 
 # Reuse the packaged GPL-compatible spinner assets, including entry fields,
 # lock icons and bullets for future encrypted-volume password prompts.
 sudo cp -a "$base/spinner/"*.png "$theme/"
