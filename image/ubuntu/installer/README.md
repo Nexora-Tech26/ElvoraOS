@@ -123,3 +123,33 @@ selection from Ubuntu's local trusted package cache. Results are private
 per-user state, no automatic package installation or arbitrary download.
 A cleaned ISO needs an explicit signed package index refresh before online
 driver recommendations are available.
+
+## Part 115 installer follow-up — regional setup and live VM installation
+
+The region page provides 61 locale variants, 34 keyboard layouts, an offline
+schematic world map with IANA city coordinates, country and time-zone search,
+and local time. Choosing a map marker selects its time zone and suggests a
+locale for the country where supported; the user may override either.
+The wizard chrome remains English. Installed application translations depend
+on the translation data supplied by the application's packages. Locale files
+are generated on the installed root, not in the live session.
+
+The existing image creation engine also accepts an optional final
+`--regional-spec FILE.json` argument (locale, timezone, keyboard). It generates
+the selected locale and configures timezone, keyboard and GNOME input sources.
+The ordinary AMD64 installed-image smoke test exercises this real regional
+configuration before guest authentication.
+
+The new graphical execution path is intentionally experimental: only a
+UEFI QEMU/KVM live ISO session with Secure Boot disabled, a blank whole
+virtio disk, automatic GPT and no encryption. It requires explicitly typing
+the disk path at Review; a root helper repeats target and live-media checks,
+rejects existing signatures, checks logical sector size, size and mount
+status, and runs the installer in a private mount namespace. Account data is
+sent on stdin, kept in a root-only temporary directory and removed afterward.
+No new sudo permission is granted; the existing live-session privilege model
+must allow sudo. The GUI displays actual engine stages and waits for exit.
+Physical disks, manual partitioning, nonempty disks and encrypted installation
+from the GUI remain preview-only; the previous encrypted image CLI stays
+available. No claim is made of end-to-end testing of the new raw virtio path
+or physical installation. Use a disposable VM and a new blank disk.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Part 83 experimental offline installation engine. Writes ONLY a newly
-# allocated VM disk image and its own loop device; no physical target supported.
+# allocated VM disk image or explicitly validated blank live QEMU/KVM virtio disk.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -22,13 +22,22 @@ phase validate
 die() { echo "INSTALL_IMAGE_FAIL: $*" >&2; exit 1; }
 encrypted=0
 account_spec=
+regional_spec=
+raw_vm=0
 args=("$@")
 argc=${#args[@]}
+if (( argc >= 2 )) && [[ ${args[argc-2]} == --regional-spec ]]; then
+    regional_spec=${args[argc-1]}
+    args=("${args[@]:0:argc-2}")
+    argc=${#args[@]}
+    set -- "${args[@]}"
+fi
 if (( argc >= 2 )) && [[ ${args[argc-2]} == --account-spec ]]; then
     account_spec=${args[argc-1]}
     set -- "${args[@]:0:argc-2}"
 fi
 case "${1:-}" in
+  --install-empty-vm-disk) [[ $# == 4 && -n $account_spec && -n $regional_spec ]] || die "Expected live VM target, size, account and region"; raw_vm=1 ;;
   --create-new-image) [[ $# == 3 ]] || die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img" ;;
   --create-encrypted-image) [[ $# == 5 ]] || die "Usage: $0 --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE"; encrypted=1 ;;
   *) die "Usage: $0 --create-new-image TRUSTED_SQUASHFS NEW.img OR --create-encrypted-image TRUSTED_SQUASHFS NEW.img PRIVATE_PASSPHRASE_FILE NEW_RECOVERY_FILE" ;;
@@ -36,8 +45,15 @@ esac
 [[ $EUID == 0 ]] || die "Run as root inside a private mount namespace"
 source_image=$(realpath -e -- "$2")
 [[ -f $source_image && ! -b $source_image ]] || die "Expected trusted regular SquashFS file"
-output=$(realpath -m -- "$3")
-[[ $output == *.img && ! -e $output && ! -L $3 ]] || die "Output must be a new .img file"
+if (( raw_vm )); then
+    [[ $source_image == /cdrom/casper/filesystem.squashfs ]] || die "Expected mounted live ISO"
+    [[ $4 =~ ^[0-9]+$ ]] || die "Expected target size"
+    target_identity=$(python3 -m elvora_vm_target "$3" "$4")
+    output=$3
+else
+    output=$(realpath -m -- "$3")
+    [[ $output == *.img && ! -e $output && ! -L $3 ]] || die "Output must be a new .img file"
+fi
 [[ $(readlink /proc/self/ns/mnt) != $(readlink /proc/1/ns/mnt) ]] || die "Run with unshare --mount --propagation private"
 unsquashfs -s "$source_image" >/dev/null
 if (( encrypted )); then
@@ -50,8 +66,13 @@ if (( encrypted )); then
     [[ ! -e /dev/mapper/elvora-root ]] || die "Mapper name already in use; no existing mapper will be modified"
 fi
 # mktemp underneath output parent enables atomic hard-link publication.
-work=$(mktemp -d -- "$(dirname "$output")/.elvora-install.XXXXXXXX")
-disk="$work/disk.img"
+if (( raw_vm )); then
+    work=$(mktemp -d /run/elvora-install.XXXXXXXX)
+    disk=$output
+else
+    work=$(mktemp -d -- "$(dirname "$output")/.elvora-install.XXXXXXXX")
+    disk="$work/disk.img"
+fi
 root="$work/root"
 loop=
 mapped=0
@@ -72,7 +93,11 @@ cleanup() {
 trap cleanup EXIT
 phase partition
 mkdir "$root"
-truncate -s 20G "$disk"
+if (( raw_vm )); then
+    [[ $(python3 -m elvora_vm_target "$3" "$4") == "$target_identity" ]] || die "Disk identity changed"
+else
+    truncate -s 20G "$disk"
+fi
 # 1 MiB alignment, 1 GiB EFI and ext4 root filling the remainder.
 sfdisk "$disk" <<'GPT'
 label: gpt
@@ -81,18 +106,25 @@ unit: sectors
 start=2048, size=2097152, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI System"
 start=2099200, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="Elvora root"
 GPT
+if (( raw_vm )); then
+    parent=$disk
+    esp="${disk}1"
+    rootdev="${disk}2"
+else
 loop=$(losetup --find --show --partscan "$disk")
 [[ $loop =~ ^/dev/loop[0-9]+$ ]] || die "Unexpected loop device"
 [[ $(losetup --noheadings --output BACK-FILE "$loop" | sed 's/^ *//;s/ *$//') == "$disk" ]] || die "Loop backing mismatch"
 esp="${loop}p1"
 rootdev="${loop}p2"
+parent=$loop
+fi
 udevadm settle || true
 for ((i=0;i<50;i++)); do
     [[ -b $esp && -b $rootdev ]] && break
     sleep .2
 done
 [[ -b $esp && -b $rootdev ]] || die "Partition devices missing"
-[[ $(lsblk -dnro PKNAME "$esp") == "${loop##*/}" && $(lsblk -dnro PKNAME "$rootdev") == "${loop##*/}" ]] || die "Unexpected partition parent"
+[[ $(lsblk -dnro PKNAME "$esp") == "${parent##*/}" && $(lsblk -dnro PKNAME "$rootdev") == "${parent##*/}" ]] || die "Unexpected partition parent"
 mkfs.vfat -F 32 -n ELVORA_EFI "$esp"
 volume="$rootdev"
 luks_uuid=
@@ -167,6 +199,9 @@ if [[ -n $account_spec ]]; then
     python3 "$helper" --root "$root" --spec "$account_spec"
     umount -R "$root/dev"
 fi
+if [[ -n $regional_spec ]]; then
+    PYTHONPATH="$(dirname "$(realpath "$0")"):${PYTHONPATH:-}" python3 -m elvora_region_apply "$root" "$regional_spec"
+fi
 phase bootloader
 install -Dm644 "$root/usr/lib/systemd/boot/efi/$binary" "$root/boot/efi/EFI/BOOT/$fallback"
 install -Dm644 "$kernel" "$root/boot/efi/EFI/Elvora/vmlinuz"
@@ -221,7 +256,7 @@ sync
 umount "$root/boot/efi"
 umount "$root"
 if (( mapped )); then cryptsetup close elvora-root; mapped=0; fi
-losetup -d "$loop"
+if [[ -n $loop ]]; then losetup -d "$loop"; fi
 loop=
 # Never overwrite an existing destination, even if it appeared mid-install.
 if (( encrypted )); then
@@ -239,5 +274,7 @@ for source, dest in zip(sys.argv[1::2], sys.argv[2::2]):
 PUBLISH
     echo "ELVORA_INSTALL_ENCRYPTION_OK luks2=1 recovery=1 header=1"
 fi
-ln -T -- "$disk" "$output"
+if (( ! raw_vm )); then
+    ln -T -- "$disk" "$output"
+fi
 published=1

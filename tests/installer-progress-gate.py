@@ -71,7 +71,8 @@ class ProgressGate(unittest.TestCase):
         for key in progress.INDEX:
             self.assertIn("phase " + key, engine)
         self.assertIn('report_exit "$rc"', engine)
-        self.assertIn('ln -T -- "$disk" "$output"\npublished=1', engine)
+        self.assertIn('ln -T -- "$disk" "$output"\nfi\npublished=1', engine)
+        self.assertIn("if (( ! raw_vm )); then", engine)
         self.assertIn("ELVORA_INSTALL_FAILED=%s", engine)
 
     def test_openbar_and_taskbar_defaults(self):

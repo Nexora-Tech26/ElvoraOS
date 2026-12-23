@@ -28,12 +28,51 @@ class InstallerGate(unittest.TestCase):
 
     def test_invalid_preferences(self):
         for settings in (
-            model.RegionalSettings(locale="pl_PL.UTF-8"),
+            model.RegionalSettings(locale="bad_LOCALE"),
             model.RegionalSettings(timezone="../../etc/shadow"),
             model.RegionalSettings(keyboard="us;format"),
         ):
             with self.assertRaises(ValueError):
                 settings.draft(model.sample_snapshot(), {"UTC"})
+
+    def test_global_regions(self):
+        import elvora_regions as regions
+        entries = regions.cities()
+        self.assertGreater(len(entries), 350)
+        self.assertGreater(len(regions.countries()), 200)
+        self.assertGreater(len(model.LOCALES), 50)
+        self.assertGreater(len(model.KEYBOARDS), 25)
+        for zone, country in (("Europe/Warsaw", "PL"), ("Asia/Shanghai", "CN"), ("America/New_York", "US"), ("Australia/Sydney", "AU")):
+            city = next(c for c in entries if c.zone == zone)
+            self.assertEqual(city.country, country)
+            x, y = regions.project(city.latitude,city.longitude,720,360)
+            self.assertEqual(regions.nearest([city],x,y,720,360),city)
+        self.assertIsNone(regions.nearest(entries,360,360,720,360,1))
+        self.assertAlmostEqual(regions.angle("+5215",2),52.25)
+        self.assertAlmostEqual(regions.angle("-0740030",3),-74.0083333)
+        for code in ("pl_PL.UTF-8","zh_CN.UTF-8","ja_JP.UTF-8","ar_EG.UTF-8"):
+            model.RegionalSettings(locale=code).validate()
+
+    def test_regional_settings_execution_validation(self):
+        from elvora_region_apply import parse
+        self.assertEqual(parse({"locale":"pl_PL.UTF-8","timezone":"Europe/Warsaw","keyboard":"pl"}).locale,"pl_PL.UTF-8")
+        for data in ({}, {"locale":"pl_PL.UTF-8","timezone":"../../etc/shadow","keyboard":"pl"},
+                     {"locale":"pl_PL.UTF-8","timezone":"UTC","keyboard":"pl;bad"}):
+            with self.assertRaises(ValueError):
+                parse(data)
+
+    def test_live_vm_target_restrictions(self):
+        import elvora_vm_target as target
+        disk = model.sample_snapshot()["disks"][0]
+        self.assertTrue(target.eligible(disk))
+        for changes in ({"path":"/dev/sda"}, {"path":"/dev/nvme0n1"}, {"path":"/dev/loop0"},
+                        {"mounted":True}, {"read_only":True}, {"removable":True},
+                        {"has_holders":True}, {"partitions":[{"path":"/dev/vda1"}]},
+                        {"partition_table":"gpt"}, {"disk_filesystem":"ext4"}):
+            self.assertFalse(target.eligible({**disk, **changes}))
+        with patch.object(target,"live_allowed",return_value=False):
+            with self.assertRaises(ValueError):
+                target.validate_target("/dev/vda", disk["size_bytes"])
 
     def test_disk_inventory(self):
         payload = {"blockdevices": [
@@ -218,7 +257,7 @@ class InstallerGate(unittest.TestCase):
         desktop = (ROOT / "image/ubuntu/installer/org.elvora.Installer.desktop").read_text()
         self.assertIn("Exec=elvora-installer", desktop)
         self.assertIn("Icon=system-software-install", desktop)
-        self.assertIn("(Preview)", desktop)
+        self.assertIn("Name=Elvora Installer", desktop)
 
 if __name__ == "__main__":
     unittest.main()

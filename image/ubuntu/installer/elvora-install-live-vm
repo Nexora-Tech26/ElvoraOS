@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+"""Root-only live VM installation entry point. Read a bounded request from stdin."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import elvora_account as account
+import elvora_region_apply as regional
+import elvora_vm_target as target
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 1 or not target.live_allowed():
+        raise ValueError("Live VM required")
+    data = json.loads(sys.stdin.buffer.read(16385))
+    if set(data) != {"target", "size", "confirmation", "account", "regional"}:
+        raise ValueError("Invalid request")
+    disk = data["target"]
+    size = data["size"]
+    if type(size) is not int or data["confirmation"] != disk:
+        raise ValueError("Confirmation mismatch")
+    if not isinstance(data["account"], dict) or set(data["account"]) != {"full_name", "username", "hostname", "password"}:
+        raise ValueError("Invalid account")
+    a = data["account"]
+    account.preview(a["full_name"], a["username"], a["hostname"], a["password"], a["password"])
+    regional.parse(data["regional"])
+    target.validate_target(disk, size)
+    with tempfile.TemporaryDirectory(prefix="elvora-install-", dir="/run") as tmp:
+        for name, value in (("account", a), ("regional", data["regional"])):
+            fd = os.open(Path(tmp)/name, os.O_CREAT|os.O_EXCL|os.O_WRONLY, 0o600)
+            with os.fdopen(fd, "w") as file:
+                json.dump(value, file)
+        return subprocess.call(["unshare", "--mount", "--propagation", "private",
+            "/usr/local/bin/elvora-install-image", "--install-empty-vm-disk", str(target.SOURCE),
+            disk, str(size), "--account-spec", tmp+"/account", "--regional-spec", tmp+"/regional"])
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError):
+        print("ELVORA_INSTALL_FAILED=validate", flush=True)
+        sys.exit(1)

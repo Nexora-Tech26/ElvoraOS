@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Elvora Installer (Preview)
-Comment=Prepare installation preferences and check hardware
+Name=Elvora Installer
+Comment=Set up ElvoraOS and install on a supported test VM
 Exec=elvora-installer
 Icon=system-software-install
 Terminal=false

@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-"""Native Elvora Installer preview; no privileged or destructive operations."""
+"""Native Elvora Installer, with opt-in installation to an empty live VM disk."""
 import json
 import os
 import sys
+import subprocess
+from dataclasses import asdict
 import threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_installer_model as model
+import elvora_regions as regions
+import elvora_vm_target as vm_target
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from gi.repository import Gdk
 import elvora_account as accounts
 import elvora_install_progress as progress
 
@@ -27,6 +34,9 @@ class Installer(Adw.Application):
     def __init__(self, testing=False, monitor_path=None):
         super().__init__(application_id="org.elvora.InstallMonitor" if monitor_path else "org.elvora.Installer")
         self.monitor_path = monitor_path
+        self.live_vm = not testing and not monitor_path and vm_target.live_allowed()
+        self.installing = False
+        self.real_install = False
         self.progress_source = 0
         self.testing = testing
         self.window = None
@@ -42,15 +52,15 @@ class Installer(Adw.Application):
 
     def build(self):
         self.window = Adw.ApplicationWindow(application=self, title="Install ElvoraOS",
-                                            default_width=820, default_height=620)
+                                            default_width=960, default_height=740)
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        title = Adw.WindowTitle(title="Install ElvoraOS", subtitle="Setup preview")
+        title = Adw.WindowTitle(title="Install ElvoraOS", subtitle="System setup")
         header.set_title_widget(title)
         toolbar.add_top_bar(header)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
-                               transition_duration=180, vexpand=True)
+                               transition_duration=240, vexpand=True)
         outer.append(self.stack)
         self.steps = Gtk.Label(label="", xalign=0)
         self.steps.add_css_class("dim-label")
@@ -69,19 +79,56 @@ class Installer(Adw.Application):
         toolbar.add_bottom_bar(footer)
         toolbar.set_content(outer)
         self.window.set_content(toolbar)
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            .installer-map { border-radius: 26px; padding: 8px; background: @card_bg_color; }
+            .installer-step { border-radius: 22px; background: alpha(@accent_color, .13); padding: 9px 16px; }
+            .installer-next { min-height: 38px; border-radius: 24px; padding: 0 22px; }
+            .installer-card { border-radius: 22px; }
+            .installer-footer { padding: 5px; }
+        """)
+        Gtk.StyleContext.add_provider_for_display(self.window.get_display(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.steps.add_css_class("installer-step")
+        self.next.add_css_class("installer-next")
+        self.back.add_css_class("installer-next")
+        footer.add_css_class("installer-footer")
 
         welcome = Adw.StatusPage(icon_name="elvora-menu-symbolic",
             title="Welcome to ElvoraOS",
             description="Prepare your regional preferences and check your computer before installation.")
         self.stack.add_named(welcome, PAGES[0])
 
-        region = self.page(PAGES[1], "Language and region", "These preferences are saved in the draft; the live session is not changed.")
+        region = self.page(PAGES[1], "Make it yours", "Select your country on the world map, then choose your system language and keyboard.")
+        self.cities = [city for city in regions.cities() if city.zone in self.zones]
+        self.country_names = regions.countries()
+        self.country_codes = [""] + sorted({city.country for city in self.cities}, key=lambda v: self.country_names.get(v, v))
+        self.country_sync = False
         group = Adw.PreferencesGroup()
-        self.locale = self.combo(group, "System language", list(model.LOCALES.values()), 0)
+        self.country = self.combo(group, "Country or territory", ["Worldwide"] + [self.country_names.get(code, code) for code in self.country_codes[1:]], 0, True)
+        self.locale = self.combo(group, "System language", list(model.LOCALES.values()), 0, True)
+        region.append(group)
+        mapbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        mapbox.add_css_class("installer-map")
+        self.map = Gtk.DrawingArea(content_width=640, content_height=270, hexpand=True)
+        self.map.set_draw_func(self.draw_world)
+        self.map.set_tooltip_text("Select a city marker to set country and time zone. The selectors below also work with the keyboard.")
+        gesture = Gtk.GestureClick()
+        gesture.connect("released", self.map_click)
+        self.map.add_controller(gesture)
+        mapbox.append(self.map)
+        self.map_status = label("", "heading")
+        self.map_status.set_margin_start(10)
+        mapbox.append(self.map_status)
+        region.append(mapbox)
+        group = Adw.PreferencesGroup()
         self.zone = self.combo(group, "Time zone", self.zones,
                                self.zones.index(model.current_timezone(self.zones)), True)
-        self.keyboard = self.combo(group, "Keyboard layout", list(model.KEYBOARDS.values()), 0)
+        self.keyboard = self.combo(group, "Keyboard layout", list(model.KEYBOARDS.values()), 0, True)
         region.append(group)
+        region.append(label("The map is schematic and works offline. The installer remains in English; installed applications use the selected locale where translations are available.", "dim-label"))
+        self.country.connect("notify::selected", self.country_changed)
+        self.zone.connect("notify::selected", self.zone_changed)
+        self.zone_changed()
 
         system = self.page(PAGES[2], "Your computer", "Review firmware, memory and detected disks. No disk is selected or modified.")
         self.status = label("Checking hardware…")
@@ -96,7 +143,7 @@ class Installer(Adw.Application):
         system.append(refresh)
         self.refresh = refresh
 
-        storage = self.page(PAGES[3], "Storage", "Plan a GPT layout. Existing partitions are shown for inspection. Nothing will be written.")
+        storage = self.page(PAGES[3], "Storage", "Inspect a proposed GPT layout. Actual installation is available only to a new empty virtio disk in a supported live VM.")
         group = Adw.PreferencesGroup()
         self.target = self.combo(group, "Target disk", ["Select a disk"], 0)
         self.mode = self.combo(group, "Partitioning", ["Automatic (whole disk)", "Manual (root size)"], 0)
@@ -149,12 +196,20 @@ class Installer(Adw.Application):
         self.account_plan = None
         for field in (self.full_name, self.username, self.hostname, self.password, self.confirm_password):
             field.connect("changed", self.account_changed)
-        self.window.connect("close-request", self.clear_passwords)
+        self.window.connect("close-request", self.guard_close)
 
-        review = self.page(PAGES[5], "Review installation plan",
-                           "This is a non-executable preview. Installation and disk writes are not available.")
+        review = self.page(PAGES[5], "Review installation",
+                           "Check your selections before continuing. An actual installation requires explicit confirmation.")
         self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         review.append(self.summary)
+        self.execution_info = label("")
+        review.append(self.execution_info)
+        self.confirm_disk = Adw.EntryRow(title="Type the exact disk path to confirm")
+        confirm_group = Adw.PreferencesGroup()
+        confirm_group.add(self.confirm_disk)
+        self.confirm_group = confirm_group
+        review.append(confirm_group)
+        self.confirm_disk.connect("changed", lambda *_: self.update_buttons())
         copy = Gtk.Button(label="Copy setup draft", halign=Gtk.Align.START)
         copy.connect("clicked", self.copy)
         review.append(copy)
@@ -162,7 +217,7 @@ class Installer(Adw.Application):
         review.append(self.copy_status)
         page = self.page(PAGES[6], "Installation progress",
                          "Read-only VM engine monitor." if self.monitor_path else
-                         "Simulation only — no files, accounts or disks will be changed.")
+                         "Progress is reported by the engine for real VM installations, otherwise this is a simulation.")
         self.progress_icon = Gtk.Image.new_from_icon_name("system-software-install-symbolic")
         self.progress_icon.set_pixel_size(64)
         page.append(self.progress_icon)
@@ -187,7 +242,15 @@ class Installer(Adw.Application):
         else:
             self.goto(0)
 
+    def guard_close(self, *_):
+        if self.installing:
+            return True
+        self.clear_passwords()
+        return False
+
     def stop_progress(self, *_):
+        if self.installing:
+            return True
         if self.progress_source:
             GLib.source_remove(self.progress_source)
             self.progress_source = 0
@@ -198,19 +261,20 @@ class Installer(Adw.Application):
         self.progress_bar.set_fraction(status.fraction)
         self.progress_bar.set_text("Complete" if status.state == "success" else
                                    f"Stage {progress.INDEX[status.phase]+1} of {len(progress.PHASES)}")
-        self.progress_title.set_text({"success": "Simulation complete" if not self.monitor_path else "VM image created",
+        self.progress_title.set_text({"success": "Installation complete" if self.real_install else "Simulation complete" if not self.monitor_path else "VM image created",
                                       "failed": "Installation error", "waiting": "Waiting for engine"}.get(status.state, status.title))
         self.progress_icon.set_from_icon_name("emblem-ok-symbolic" if status.state == "success" else
                                              "dialog-error-symbolic" if status.state == "failed" else
                                              "system-software-install-symbolic")
-        detail = ("No disk was modified." if not self.monitor_path else "The VM image is ready. Shut down the guest if running, detach the installation ISO, then boot the new image. Welcome opens after signing in. The host will not be restarted.") if status.state == "success" else dict((key, desc) for key, _, desc in progress.PHASES)[status.phase]
+        detail = ("ElvoraOS is installed on the selected VM disk. Shut down the VM, detach the ISO and boot the installed disk." if self.real_install else "No disk was modified." if not self.monitor_path else "The VM image is ready. Shut down the guest if running, detach the installation ISO, then boot the new image. Welcome opens after signing in. The host will not be restarted.") if status.state == "success" else dict((key, desc) for key, _, desc in progress.PHASES)[status.phase]
         self.progress_detail.set_text(detail)
         self.progress_error.set_text(status.hint if status.state == "failed" else "")
         self.progress_action.set_sensitive(terminal)
         self.progress_action.set_label("Retry simulation" if status.state == "failed" else "Preview a failure")
         self.next.set_label("Close" if self.monitor_path else "Done")
         self.next.set_sensitive(True if self.monitor_path else terminal)
-        self.back.set_sensitive(terminal and not self.monitor_path)
+        self.back.set_sensitive(terminal and not self.monitor_path and not self.real_install)
+        self.next.set_sensitive((terminal and not self.installing) or bool(self.monitor_path))
 
     def monitor_tick(self):
         try:
@@ -223,6 +287,7 @@ class Installer(Adw.Application):
         return GLib.SOURCE_CONTINUE
 
     def start_preview(self, fail=False):
+        self.real_install = False
         self.stop_progress()
         self.goto(6)
         events = progress.demo(encrypted=bool(self.plan and self.plan["encryption"]["enabled"]))
@@ -245,7 +310,7 @@ class Installer(Adw.Application):
                       margin_top=22, margin_bottom=22, margin_start=28, margin_end=28)
         box.append(label(title, "title-1"))
         box.append(label(description, "dim-label"))
-        clamp = Adw.Clamp(maximum_size=680)
+        clamp = Adw.Clamp(maximum_size=820)
         clamp.set_child(box)
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         scroll.set_child(clamp)
@@ -264,6 +329,75 @@ class Installer(Adw.Application):
         group.add(row)
         return row
 
+    def draw_world(self, area, cr, width, height):
+        dark = Adw.StyleManager.get_default().get_dark()
+        cr.set_source_rgb(*( (.10,.13,.20) if dark else (.88,.92,.99) ))
+        cr.paint()
+        cr.set_source_rgba(.40,.50,.70,.17)
+        cr.set_line_width(1)
+        for lon in range(-150, 180, 30):
+            x, _ = regions.project(0, lon, width, height)
+            cr.move_to(x,0); cr.line_to(x,height)
+        for lat in range(-60, 90, 30):
+            _, y = regions.project(lat, 0, width, height)
+            cr.move_to(0,y); cr.line_to(width,y)
+        cr.stroke()
+        cr.set_source_rgb(*( (.25,.32,.44) if dark else (.66,.76,.89) ))
+        for polygon in regions.LAND:
+            for i, (lon, lat) in enumerate(polygon):
+                x,y = regions.project(lat,lon,width,height)
+                (cr.move_to if i == 0 else cr.line_to)(x,y)
+            cr.close_path(); cr.fill()
+        selected = self.zones[self.zone.get_selected()]
+        country = self.country_codes[self.country.get_selected()]
+        for city in self.cities:
+            x,y = regions.project(city.latitude,city.longitude,width,height)
+            cr.set_source_rgba(.55,.65,.95,.8) if dark else cr.set_source_rgba(.22,.31,.64,.65)
+            cr.arc(x,y,1.25 if country and city.country != country else 2,0,6.284); cr.fill()
+        for city in self.cities:
+            if city.zone == selected:
+                x,y = regions.project(city.latitude,city.longitude,width,height)
+                cr.set_source_rgba(.38,.47,.97,.28); cr.arc(x,y,12,0,6.284); cr.fill()
+                cr.set_source_rgb(.32,.43,.93); cr.arc(x,y,6,0,6.284); cr.fill()
+                cr.set_source_rgb(1,1,1); cr.arc(x,y,2.4,0,6.284); cr.fill()
+                break
+
+    def choose_city(self, city):
+        # Recommend the first language variant for this country; user can override.
+        locales = list(model.LOCALES)
+        match = next((i for i, value in enumerate(locales) if value.split("_",1)[1].split(".")[0] == city.country), None)
+        if match is not None:
+            self.locale.set_selected(match)
+        self.zone.set_selected(self.zones.index(city.zone))
+        self.zone_changed()
+
+    def map_click(self, gesture, count, x, y):
+        # Country filter is for display; every map click can select a new country.
+        city = regions.nearest(self.cities, x, y, self.map.get_width(), self.map.get_height())
+        if city:
+            self.choose_city(city)
+        else:
+            self.map_status.set_text("Choose a nearby city marker or use the time zone selector.")
+
+    def country_changed(self, *_):
+        if self.country_sync:
+            return
+        code = self.country_codes[self.country.get_selected()]
+        matches = [city for city in self.cities if city.country == code]
+        if matches and not any(city.zone == self.zones[self.zone.get_selected()] for city in matches):
+            self.choose_city(matches[0])
+        self.map.queue_draw()
+
+    def zone_changed(self, *_):
+        zone = self.zones[self.zone.get_selected()]
+        city = next((city for city in self.cities if city.zone == zone), None)
+        self.country_sync = True
+        self.country.set_selected(self.country_codes.index(city.country) if city else 0)
+        self.country_sync = False
+        now = datetime.now(ZoneInfo(zone))
+        self.map_status.set_text(f"{self.country_names.get(city.country, city.country) + ' · ' if city else ''}{zone.replace('_',' ')} · {now:%H:%M} (UTC{now:%z})")
+        self.map.queue_draw()
+
     def regional(self):
         return model.RegionalSettings(
             list(model.LOCALES)[self.locale.get_selected()],
@@ -275,8 +409,12 @@ class Installer(Adw.Application):
             return
         if self.index == 5:
             if self.plan is not None and self.account_plan is not None:
-                self.clear_passwords()
-                self.start_preview()
+                if self.can_install():
+                    if self.confirm_disk.get_text() == self.plan["target_disk"]:
+                        self.start_install()
+                else:
+                    self.clear_passwords()
+                    self.start_preview()
             return
         if self.index == len(PAGES) - 1:
             self.window.close()
@@ -292,7 +430,7 @@ class Installer(Adw.Application):
         self.stack.set_visible_child_name(PAGES[index])
         self.steps.set_text(f"{index+1} of {len(PAGES)} · {PAGES[index]}")
         self.back.set_sensitive(index > 0)
-        self.next.set_label("Done" if index == 6 else "Preview progress" if index == 5 else "Continue")
+        self.next.set_label("Done" if index == 6 else "Install ElvoraOS" if index == 5 and self.can_install() else "Preview progress" if index == 5 else "Continue")
         if index == 2:
             if self.system is None:
                 self.scan()
@@ -309,7 +447,8 @@ class Installer(Adw.Application):
             return
         self.next.set_sensitive(not (self.index == 2 and self.scanning) and
                                 not (self.index == 3 and self.plan is None) and
-                                not (self.index in (4, 5) and self.account_plan is None))
+                                not (self.index in (4, 5) and self.account_plan is None) and
+                                not (self.index == 5 and self.can_install() and self.confirm_disk.get_text() != self.plan["target_disk"]))
         self.refresh.set_sensitive(not self.scanning)
 
     def scan(self):
@@ -353,6 +492,7 @@ class Installer(Adw.Application):
         line.append(value_label)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.add_css_class("card")
+        card.add_css_class("installer-card")
         card.append(line)
         box.append(card)
 
@@ -452,7 +592,7 @@ class Installer(Adw.Application):
                              f'{part["purpose"]} · {part.get("container") or part["filesystem"]} · {part["size_mib"]/1024:.2f} GiB',
                              part["size_mib"] * model.MIB, disk["size_bytes"])
                 self.preview.append(label(f'Unallocated: {self.plan["unallocated_mib"]/1024:.2f} GiB'))
-                self.storage_status.set_text("Preview ready. No changes will be made.")
+                self.storage_status.set_text("Empty VM disk eligible for installation after review." if self.can_install() else "Preview ready. This configuration will not write the disk.")
             except ValueError as error:
                 self.storage_status.set_text(str(error))
         self.update_buttons()
@@ -475,6 +615,7 @@ class Installer(Adw.Application):
     def render_review(self):
         draft = self.regional()
         self.clear(self.summary)
+        self.row(self.summary, "Region", self.country_names.get(self.country_codes[self.country.get_selected()], "Worldwide"), "mark-location-symbolic")
         self.row(self.summary, "Language", model.LOCALES[draft.locale], "preferences-desktop-locale-symbolic")
         self.row(self.summary, "Time zone", draft.timezone, "preferences-system-time-symbolic")
         self.row(self.summary, "Keyboard", model.KEYBOARDS[draft.keyboard], "input-keyboard-symbolic")
@@ -486,6 +627,67 @@ class Installer(Adw.Application):
             self.row(self.summary, "Administrator", self.account_plan["username"], "avatar-default-symbolic")
             self.row(self.summary, "Computer name", self.account_plan["hostname"], "computer-symbolic")
         self.copy_status.set_text("")
+        allowed = self.can_install()
+        self.confirm_group.set_visible(allowed)
+        self.confirm_disk.set_text("")
+        self.execution_info.set_text(
+            "Install to the empty VM disk " + self.plan["target_disk"] + ". This permanently writes a GPT layout and ElvoraOS to that device."
+            if allowed else "Preview only: real installation currently requires a blank virtio disk in a QEMU/KVM UEFI live session, Secure Boot off, automatic partitioning, encryption off.")
+        if allowed:
+            self.execution_info.add_css_class("warning")
+            self.next.add_css_class("destructive-action")
+        else:
+            self.execution_info.remove_css_class("warning")
+            self.next.remove_css_class("destructive-action")
+
+    def can_install(self):
+        return bool(self.live_vm and self.plan and self.mode.get_selected() == 0
+                    and not self.plan["encryption"]["enabled"] and vm_target.eligible(self.selected_disk()))
+
+    def start_install(self):
+        disk = self.selected_disk()
+        payload = {"target": disk["path"], "size": disk["size_bytes"],
+                   "confirmation": self.confirm_disk.get_text(), "regional": asdict(self.regional()),
+                   "account": {"full_name": self.full_name.get_text(), "username": self.username.get_text(),
+                               "hostname": self.hostname.get_text(), "password": self.password.get_text()}}
+        self.real_install = True
+        self.installing = True
+        self.clear_passwords()
+        self.goto(6)
+        self.back.set_sensitive(False)
+        self.progress_action.set_visible(False)
+        self.display_progress(progress.Progress())
+        def worker():
+            status = progress.Progress()
+            events = []
+            try:
+                # The live session's existing sudo policy is used; no new privilege rule.
+                with subprocess.Popen(["sudo", "-n", "/usr/local/bin/elvora-install-live-vm"],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, text=True) as child:
+                    child.stdin.write(json.dumps(payload))
+                    child.stdin.close()
+                    payload.clear()
+                    for line in child.stdout:
+                        event = line.strip()
+                        if event.startswith(("ELVORA_INSTALL_PHASE=", "ELVORA_INSTALL_FAILED=")) or event == "ELVORA_INSTALL_IMAGE_OK":
+                            events.append(event)
+                            status = progress.parse(events)
+                            if status.state != "success":
+                                GLib.idle_add(self.display_progress, status)
+                    rc = child.wait()
+                if rc or status.state != "success":
+                    status = progress.Progress(status.phase, "failed", status.seen)
+            except (OSError, ValueError):
+                status = progress.Progress(status.phase, "failed", status.seen)
+            GLib.idle_add(self.install_finished, status)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def install_finished(self, status):
+        self.installing = False
+        self.display_progress(status)
+        if status.state == "failed":
+            self.progress_error.set_text(status.hint + " Installation stopped; the VM disk may contain partial data. Shut down and replace the disposable disk before trying again.")
 
     def copy(self, *_):
         draft = self.regional().draft(self.system or {}, self.zones)
@@ -501,6 +703,12 @@ class Installer(Adw.Application):
         self.build()
         assert self.stack.get_visible_child_name() == "Welcome"
         self.goto(1)
+        self.locale.set_selected(1)
+        warsaw = next(c for c in self.cities if c.zone == "Europe/Warsaw")
+        self.choose_city(warsaw)
+        assert self.country_codes[self.country.get_selected()] == "PL"
+        assert self.regional().timezone == "Europe/Warsaw"
+        assert self.regional().locale == "pl_PL.UTF-8"
         self.locale.set_selected(1)
         self.keyboard.set_selected(2)
         assert self.regional().locale == "en_GB.UTF-8"

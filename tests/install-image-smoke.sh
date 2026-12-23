@@ -20,6 +20,7 @@ import json, secrets, sys
 with open(sys.argv[1], "w") as file:
     json.dump({"full_name": "Elvora VM Test", "username": "vmtester", "hostname": "elvora-vm", "password": secrets.token_hex(24)}, file)
 ACCOUNT
+printf '%s\n' '{"locale":"en_GB.UTF-8","timezone":"Europe/Warsaw","keyboard":"pl"}' > "$tmp/regional.json"
 xorriso -osirrox on -indev "$iso" -extract /casper/filesystem.squashfs "$tmp/root.squashfs"
 if [[ $mode == encrypted ]]; then
     python3 -c 'import secrets; print(secrets.token_hex(32), end="")' > "$tmp/password"
@@ -34,8 +35,9 @@ if [[ $mode == encrypted ]]; then
     qlog="$out/installed-encrypted-boot-qemu.log"
     serial_arg="unix:$tmp/serial.sock,server=on,wait=on"
 else
-    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-new-image "$tmp/root.squashfs" "$tmp/installed.img" --account-spec "$tmp/account.json" | tee "$out/installer-engine-gate.txt"
+    sudo unshare --mount --propagation private bash "$repo/image/ubuntu/installer/elvora-install-image" --create-new-image "$tmp/root.squashfs" "$tmp/installed.img" --account-spec "$tmp/account.json" --regional-spec "$tmp/regional.json" | tee "$out/installer-engine-gate.txt"
     gate="$out/installer-engine-gate.txt"
+    grep -Fx ELVORA_INSTALL_REGION_OK "$gate"
     serial="$out/installed-boot-serial.log"
     qlog="$out/installed-boot-qemu.log"
     serial_arg="unix:$tmp/serial.sock,server=on,wait=on"
