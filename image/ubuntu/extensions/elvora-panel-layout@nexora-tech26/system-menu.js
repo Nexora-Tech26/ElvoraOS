@@ -1,3 +1,4 @@
+import {smoothScroll} from './smooth-scroll.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
@@ -48,7 +49,7 @@ export class SystemMenu {
         this._content=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-system-menu-content',reactive:true,visible:false,clip_to_allocation:true});
         this._content.set_position(c.x,c.y);this._content.set_size(c.width,c.height);this._root.add_child(this._content);
         this._content.add_child(new St.Label({text:'ElvoraOS',style_class:'elvora-system-menu-title'}));
-        this._scroll=new St.ScrollView({x_expand:true,y_expand:true});this._content.add_child(this._scroll);
+        this._scroll=new St.ScrollView({x_expand:true,y_expand:true});smoothScroll(this._scroll);this._content.add_child(this._scroll);
         this._body=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-system-menu-content'});this._scroll.set_child(this._body);
         this._status=new St.Label({text:'',visible:false,style_class:'elvora-system-menu-heading'});this._content.add_child(this._status);
         this._content.connect('key-press-event',(_actor,event)=>{

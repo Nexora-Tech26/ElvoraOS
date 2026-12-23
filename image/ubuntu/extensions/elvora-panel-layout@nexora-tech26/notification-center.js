@@ -1,3 +1,4 @@
+import {smoothScroll} from './smooth-scroll.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -31,7 +32,7 @@ export class NotificationCenter {
             header.add_child(new St.Label({text:'Notifications',style_class:'elvora-notification-heading',x_expand:true,y_align:Clutter.ActorAlign.CENTER}));
             this._dnd=this._action(header,'Do not disturb',()=>this._settings.set_boolean('show-banners',!this._settings.get_boolean('show-banners')));
             this._content.add_child(header);
-            const scroll=new St.ScrollView({y_expand:true,x_expand:true});
+            const scroll=this._scroll=new St.ScrollView({y_expand:true,x_expand:true});smoothScroll(scroll);
             this._list=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-notification-list'});
             scroll.set_child(this._list);this._content.add_child(scroll);
             this._connect(this._signals,this._settings,'changed::show-banners',()=>this._syncDnd());
@@ -55,6 +56,7 @@ export class NotificationCenter {
         this._idle=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{this._idle=0;if(this._open)this._refresh();return GLib.SOURCE_REMOVE;});
     }
     _refresh(){
+        const position=this._scroll.vadjustment.value;
         this._disconnect(this._sourceSignals);this._list.destroy_all_children();
         const sources=Main.messageTray.getSources();
         for(const source of sources)for(const signal of ['notification-added','notification-removed'])
@@ -75,6 +77,8 @@ export class NotificationCenter {
                 this._connect(this._sourceSignals,n,'notify',()=>this._schedule());
             }
         }
+        if(this._scrollRestore)GLib.source_remove(this._scrollRestore);
+        this._scrollRestore=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{this._scrollRestore=0;if(this._open){const a=this._scroll.vadjustment;a.value=Math.max(a.lower,Math.min(position,a.upper-a.page_size));}return GLib.SOURCE_REMOVE;});
     }
     open(){
         if(this._open)return;
@@ -95,6 +99,7 @@ export class NotificationCenter {
     close(immediate=false){
         this._open=false;this._focus=false;
         if(this._idle){GLib.source_remove(this._idle);this._idle=0;}
+        if(this._scrollRestore){GLib.source_remove(this._scrollRestore);this._scrollRestore=0;}
         if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
         this._disconnect(this._sourceSignals);
         if(this._content)this._content.visible=false;

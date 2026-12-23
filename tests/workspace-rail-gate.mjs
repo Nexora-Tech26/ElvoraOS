@@ -51,7 +51,7 @@ rail._buttons[1].emit('clicked');assert.equal(manager.active,1);
 assert(rail._marker.y>0);assert.match(rail._buttons[1].accessible_name,/active/);
 manager.n_workspaces=9;manager.active=8;manager.emit('notify::n-workspaces');
 assert(rail._buttons.some(b=>b._workspaceIndex===8));
-rail._buttons.at(-1).emit('clicked');assert.equal(overview,1);
+assert(rail._buttons.every(b=>Number.isInteger(b._workspaceIndex)));assert.equal(overview,0);
 rail._step(-1);assert.equal(manager.active,7);
 rail.setColor('#E8DFF0');assert.match(rail._marker.style,/#574078/);
 rail.destroy();assert.equal(root.children.length,0);assert.equal(manager.handlers.size,0);

@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Shell from 'gi://Shell';
+import Pango from 'gi://Pango';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {AttachedPanel} from './attached-panel.js';
 import {PowerBackend} from './power-backend.js';
@@ -26,10 +27,12 @@ export class PowerPanel {
             this._panel.prime(this.layout.spec);root.set_child_above_sibling(this._button,null);
         }catch(e){this.destroy();throw e;}
     }
-    _action(parent,title,icon,callback){
-        const b=new St.Button({style_class:'elvora-power-action',can_focus:true,x_expand:true,accessible_name:title});
-        const row=new St.BoxLayout({style_class:'elvora-power-row'});
-        row.add_child(new St.Icon({icon_name:icon,icon_size:18}));row.add_child(new St.Label({text:title,y_align:Clutter.ActorAlign.CENTER}));
+    _action(parent,title,icon,callback,compact=false,label=title){
+        const b=new St.Button({style_class:'elvora-power-action'+(compact?' elvora-power-tile':''),can_focus:true,x_expand:true,accessible_name:title});
+        const row=new St.BoxLayout({style_class:'elvora-power-row',orientation:compact?Clutter.Orientation.VERTICAL:Clutter.Orientation.HORIZONTAL,x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
+        row.add_child(new St.Icon({icon_name:icon,icon_size:compact?19:18,x_align:Clutter.ActorAlign.CENTER}));
+        const text=new St.Label({text:label,y_align:Clutter.ActorAlign.CENTER,x_align:Clutter.ActorAlign.CENTER});
+        text.clutter_text.ellipsize=Pango.EllipsizeMode.END;row.add_child(text);
         b.set_child(row);b.connect('clicked',callback);parent.add_child(b);return b;
     }
     _heading(parent,text){parent.add_child(new St.Label({text,style_class:'elvora-power-heading-small'}));}
@@ -38,26 +41,26 @@ export class PowerPanel {
         this._content=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-power-content',reactive:true,visible:false,clip_to_allocation:true});
         this._content.set_position(c.x,c.y);this._content.set_size(c.width,c.height);this._root.add_child(this._content);
         this._content.add_child(new St.Label({text:'Power',style_class:'elvora-power-heading'}));
-        const scroll=new St.ScrollView({x_expand:true,y_expand:true});this._content.add_child(scroll);
-        const body=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-power-body'});scroll.set_child(body);
+        const body=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-power-body',y_expand:true});this._content.add_child(body);
         const battery=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-power-card'});body.add_child(battery);
         const row=new St.BoxLayout({style_class:'elvora-power-row'});battery.add_child(row);
         this._batteryIcon=new St.Icon({icon_name:'battery-symbolic',icon_size:25});row.add_child(this._batteryIcon);
         this._batteryText=new St.Label({text:'Battery unavailable',x_expand:true,y_align:Clutter.ActorAlign.CENTER});row.add_child(this._batteryText);
         this._batteryPercent=new St.Label({text:'',y_align:Clutter.ActorAlign.CENTER});row.add_child(this._batteryPercent);
         this._heading(body,'Power mode');
+        const modes=new St.BoxLayout({style_class:'elvora-power-row elvora-power-connected'});body.add_child(modes);
         for(const profile of POWER_PROFILES){
-            const b=this._action(body,profile.label,profile.icon,()=>this._backend?.setProfile(profile.id));
+            const b=this._action(modes,profile.label,profile.icon,()=>this._backend?.setProfile(profile.id),true,profile.id==='power-saver'?'Saver':profile.label);
             this._profileItems.set(profile.id,b);
         }
         this._status=new St.Label({text:'',visible:false,style_class:'elvora-power-status'});body.add_child(this._status);
         this._heading(body,'Session');
-        for(let i=0;i<SESSION_ACTIONS.length;i+=2){
+        for(let i=0;i<SESSION_ACTIONS.length;i+=3){
             const pair=new St.BoxLayout({style_class:'elvora-power-row'});body.add_child(pair);
-            for(const a of SESSION_ACTIONS.slice(i,i+2)){
+            for(const a of SESSION_ACTIONS.slice(i,i+3)){
                 const b=this._action(pair,a.label,a.icon,()=>{
                     if(this._backend?.activate(a.id))this.close(true);
-                });this._actionItems.set(a.id,b);
+                },true,a.label.replace('…',''));this._actionItems.set(a.id,b);
             }
         }
         this._settings=this._action(this._content,'Power settings','emblem-system-symbolic',()=>this._launch());

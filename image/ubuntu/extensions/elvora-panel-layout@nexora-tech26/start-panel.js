@@ -1,3 +1,4 @@
+import {smoothScroll} from './smooth-scroll.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -7,13 +8,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import {AttachedPanel} from './attached-panel.js';
 import {StartBackend} from './start-backend.js';
-import {startLayout,startButtonPosition} from './start-layout.mjs';
+import {startLayout,startButtonPosition,startGrid} from './start-layout.mjs';
 import {parseColor} from './motion.mjs';
 
 export class StartPanel {
     constructor(root,geometry,color,onFailure,onOpen=()=>{}){
         this.layout=startLayout(geometry);if(!this.layout)throw new Error('Start does not fit');
-        this._root=root;this._onOpen=onOpen;this._generation=0;this._rows=[];
+        this._root=root;this._onOpen=onOpen;this._generation=0;this._rows=[];this._grid=startGrid(this.layout.content.width);
         try{
             const b=this.layout.button;
             this._button=new St.Button({style_class:'elvora-start-trigger',can_focus:true,accessible_name:'Elvora Start'});
@@ -49,17 +50,20 @@ export class StartPanel {
         this._entry.clutter_text.connect('activate',()=>this._rows[0]?._elvoraActivate());
         const top=new St.BoxLayout({style_class:'elvora-start-row'});
         top.add_child(this._entry);this._content.add_child(top);
-        this._scroll=new St.ScrollView({x_expand:true,y_expand:true});this._content.add_child(this._scroll);
+        this._scroll=new St.ScrollView({x_expand:true,y_expand:true});smoothScroll(this._scroll);this._content.add_child(this._scroll);
         this._list=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-start-list'});this._scroll.set_child(this._list);
         this._content.connect('key-press-event',(_actor,event)=>{
             const key=event.get_key_symbol();
-            if(![Clutter.KEY_Up,Clutter.KEY_Down,Clutter.KEY_Tab,Clutter.KEY_ISO_Left_Tab].includes(key))return Clutter.EVENT_PROPAGATE;
+            if(![Clutter.KEY_Up,Clutter.KEY_Down,Clutter.KEY_Left,Clutter.KEY_Right,Clutter.KEY_Tab,Clutter.KEY_ISO_Left_Tab].includes(key))return Clutter.EVENT_PROPAGATE;
             const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,this._button];
             const index=rows.indexOf(focus);
+            if((key===Clutter.KEY_Left||key===Clutter.KEY_Right)&&!focus?._elvoraGrid)return Clutter.EVENT_PROPAGATE;
             const back=key===Clutter.KEY_Up||key===Clutter.KEY_ISO_Left_Tab||(key===Clutter.KEY_Tab&&Boolean(event.get_state()&Clutter.ModifierType.SHIFT_MASK));
-            const chosen=rows[(index<0?0:(index+(back?-1:1)+rows.length)%rows.length)];
+            const stride=focus?._elvoraGrid&&(key===Clutter.KEY_Up||key===Clutter.KEY_Down)?this._grid.columns:1;
+            const direction=back||key===Clutter.KEY_Left?-1:1;
+            const chosen=rows[(index<0?0:(index+direction*stride+rows.length*2)%rows.length)];
             chosen?.grab_key_focus();
-            if(this._list.contains(chosen))ensureActorVisibleInScrollView(this._scroll,chosen);
+            if(chosen&&this._list.contains(chosen))ensureActorVisibleInScrollView(this._scroll,chosen);
             return Clutter.EVENT_STOP;
         });
     }
@@ -67,17 +71,25 @@ export class StartPanel {
     _group(title,items){
         if(!items.length)return;
         this._label(this._list,title,'elvora-start-group');
-        for(const item of items){
-            const b=new St.Button({style_class:'elvora-start-result',can_focus:true,x_expand:true,accessible_name:item.name});
-            const row=new St.BoxLayout({style_class:'elvora-start-row'});
-            try{row.add_child(item.createIcon?.(28)??new St.Icon({gicon:item.icon??null,icon_name:item.icon?null:item.iconName??'application-x-executable-symbolic',icon_size:28}));}
-            catch(_){row.add_child(new St.Icon({icon_name:'application-x-executable-symbolic',icon_size:28}));}
+        const grid=title==='Apps';
+        let parent=this._list;
+        for(const [index,item] of items.entries()){
+            if(grid&&index%this._grid.columns===0){
+                parent=new St.BoxLayout({style_class:'elvora-start-grid-row'});this._list.add_child(parent);
+            }
+            const b=new St.Button({style_class:grid?'elvora-start-result elvora-start-grid-tile':'elvora-start-result',can_focus:true,x_expand:!grid,accessible_name:item.name});
+            if(grid){b.set_width(this._grid.tile);b.set_height(82);b._elvoraGrid=true;}
+            const row=new St.BoxLayout({style_class:grid?'elvora-start-grid-icon':'elvora-start-row',orientation:grid?Clutter.Orientation.VERTICAL:Clutter.Orientation.HORIZONTAL,x_align:grid?Clutter.ActorAlign.CENTER:Clutter.ActorAlign.FILL,y_align:Clutter.ActorAlign.CENTER});
+            const size=grid?35:28;
+            try{row.add_child(item.createIcon?.(size)??new St.Icon({gicon:item.icon??null,icon_name:item.icon?null:item.iconName??'application-x-executable-symbolic',icon_size:size,x_align:Clutter.ActorAlign.CENTER}));}
+            catch(_){row.add_child(new St.Icon({icon_name:'application-x-executable-symbolic',icon_size:size,x_align:Clutter.ActorAlign.CENTER}));}
             const labels=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,x_expand:true,y_align:Clutter.ActorAlign.CENTER});
-            this._label(labels,item.name,'elvora-start-title');
-            if(item.description)this._label(labels,item.description,'elvora-start-description');
+            const titleLabel=this._label(labels,item.name,grid?'elvora-start-grid-label':'elvora-start-title');
+            if(grid)titleLabel.set_width(this._grid.tile-14);
+            else if(item.description)this._label(labels,item.description,'elvora-start-description');
             row.add_child(labels);b.set_child(row);
             b._elvoraActivate=()=>{this.close(true);try{item.activate();}catch(e){console.warn('[Elvora Start] Activation: '+e.message);}};
-            b.connect('clicked',b._elvoraActivate);this._list.add_child(b);this._rows.push(b);
+            b.connect('clicked',b._elvoraActivate);parent.add_child(b);this._rows.push(b);
         }
     }
     _cancelSearch(){

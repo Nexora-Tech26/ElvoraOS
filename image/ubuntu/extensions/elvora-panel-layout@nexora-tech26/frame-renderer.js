@@ -186,7 +186,18 @@ class MonitorFrame {
     }
     sync(sessionActive,overview){
         this._reservation.sync(sessionActive);
-        this._root.visible=Boolean(sessionActive&&!overview&&!this._monitor.inFullscreen);
+        this._root.visible=Boolean(sessionActive&&(overview||!this._monitor.inFullscreen));
+        // Overview is a separate Shell actor above the window group. Keep our
+        // frame above it without disturbing modal dialogs or the screen shield.
+        const group=this._root.get_parent();
+        if(group?.set_child_above_sibling){
+            let layer=overview?Main.layoutManager.overviewGroup:global.window_group;
+            while(layer?.get_parent()&&layer.get_parent()!==group)layer=layer.get_parent();
+            if(layer&&layer!==group&&layer!==this._root&&layer.get_parent()===group)
+                group.set_child_above_sibling(this._root,layer);
+        }
+        if(overview&&!this._inOverview){this._workspaceTransition?.cancel();this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);}
+        this._inOverview=overview;
         this._systemMenu?.sync(this._root.visible);this._globalMenu?.sync(this._root.visible);
         if(!this._root.visible){
             this._motion.finish();this._workspaceTransition?.cancel();
@@ -244,7 +255,7 @@ export class FrameRenderer {
             try{this._connect(Main.panel._leftBox,signal,()=>this._syncKiwi());}catch(_){}
         }
         try{this._connect(Main.panel.statusArea.quickSettings.menu,'open-state-changed',()=>this._syncClock());}catch(_){}
-        this._connect(Main.overview,'showing',()=>{this._overview=true;this._syncVisibility();});
+        this._connect(Main.overview,'showing',()=>{this._overview=true;Main.panel?.statusArea?.quickSettings?.menu?.close();this._syncVisibility();});
         this._connect(Main.overview,'hidden',()=>{this._overview=false;this._syncVisibility();});
         this._connect(this._settings,'changed::color-scheme',()=>this._refreshColor());
         this._connect(this._sticky,'changed::stickykeys-enable',()=>this._publish());

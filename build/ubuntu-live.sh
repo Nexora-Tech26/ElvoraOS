@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=114
+part=115
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -93,7 +93,7 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/at
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/work-area-reservation.js"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/frame-state.mjs"
 sudo install -Dm644 image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/workspace-rail.js"
-for file in calendar-rail.js native-clock-lease.js control-center.js control-backend.js notification-center.js media-backend.js media-panel.js power-backend.js power-panel.js start-panel.js start-backend.js super-lease.js system-menu.js global-menu.js dynamic-notch.js notch-timer.js wave-slider.js workspace-transition.js; do
+for file in calendar-rail.js native-clock-lease.js control-center.js control-backend.js notification-center.js media-backend.js media-panel.js power-backend.js power-panel.js start-panel.js start-backend.js super-lease.js system-menu.js global-menu.js dynamic-notch.js notch-timer.js wave-slider.js workspace-transition.js smooth-scroll.js; do
   sudo install -Dm644 "image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 # Part 92: shared component contract and native Shell/GTK adapters.

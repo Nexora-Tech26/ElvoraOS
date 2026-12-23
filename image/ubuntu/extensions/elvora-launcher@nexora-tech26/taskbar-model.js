@@ -120,6 +120,13 @@ export function panelPalette(palette, dark) {
         [mode + '-bgcolor']: bg, [mode + '-iscolor']: bg, [mode + '-fgcolor']: fg};
 }
 
+// Frame rail uses all slots for app icons; scroll changes the page.
+export function selectPagedApps(favorites,running,focused,capacity,page=null){
+    const all=[...new Set([...favorites,...[...running].sort()])];
+    const slots=Math.max(1,capacity),pages=Math.max(1,Math.ceil(all.length/slots));
+    const selected=Number.isInteger(page)?Math.max(0,Math.min(pages-1,page)):Math.max(0,Math.floor(all.indexOf(focused)/slots));
+    return {ids:all.slice(selected*slots,(selected+1)*slots),overflow:all.length>slots,page:selected,pages};
+}
 export function selectApps(favorites, running, focused, capacity) {
     const pinned = new Set(favorites);
     const all = [...new Set([...favorites, ...running.filter(id => !pinned.has(id)).sort()])];

@@ -24,8 +24,8 @@ export const SETTINGS_PANELS=Object.freeze([
 export function startLayout(frame){
     if(!frame||frame.width<560||frame.height<480)return null;
     const i=frame.inner,center=frame.width/2;
-    const length=Math.min(560,i.width-2*(frame.radius+28));
-    const spec={edge:'bottom',anchor:'center',offset:Math.round(center-i.x-length/2),length,depth:520,restLength:72,restDepth:26};
+    const length=Math.min(640,i.width-2*(frame.radius+28));
+    const spec={edge:'bottom',anchor:'center',offset:Math.round(center-i.x-length/2),length,depth:580,restLength:72,restDepth:26};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<360||panel.depth<280)return null;
     const width=72,height=30;
@@ -45,4 +45,11 @@ export function rankItems(items,query,limit=12){
         if(!terms.every(t=>hay.includes(t)))return null;
         return {item,score:name===q?0:name.startsWith(q)?1:terms.every(t=>name.includes(t))?2:3};
     }).filter(Boolean).sort((a,b)=>a.score-b.score||a.item.name.localeCompare(b.item.name)).slice(0,limit).map(r=>r.item);
+}
+
+// Responsive icon grid, including narrow portrait and small logical displays.
+export function startGrid(width){
+    const columns=Math.max(2,Math.min(5,Math.floor((width+6)/108)));
+    const tile=Math.max(60,Math.floor((width-6*(columns-1)-8)/columns));
+    return {columns,tile};
 }

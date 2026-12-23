@@ -2,20 +2,28 @@ import {attachmentLayout} from './attachment.mjs';
 import {systemMenuLayout} from './system-menu-layout.mjs';
 
 export const ORBIT_UUID='global-menu@unmade.space';
-export function globalMenuLayout(frame){
-    const system=systemMenuLayout(frame);if(!system)return null;
-    const i=frame.inner;
-    const width=Math.min(340,Math.floor(frame.width*.43));
-    if(width<100||frame.width<480)return null;
-    const x=Math.floor((frame.width-width)/2);
+export function globalMenuLayout(frame,preferredWidth=0){
+    const system=systemMenuLayout(frame);if(!system||frame.width<480)return null;
+    const i=frame.inner, left=system.button.x+system.button.width+8;
+    const clipWidth=36,clipX=frame.width-clipWidth-8;
+    const appMin=Math.min(112,Math.floor(frame.width*.19));
+    const maxRight=clipX-appMin-12;
+    const maxWidth=maxRight-left;
+    if(maxWidth<100)return null;
+    const width=Math.min(maxWidth,Math.max(100,Math.ceil(preferredWidth||Math.min(340,frame.width*.43))));
+    const x=Math.max(left,Math.min(maxRight-width,Math.round((frame.width-width)/2)));
     const length=Math.min(420,i.width-2*(frame.radius+20));
     const spec={edge:'top',anchor:'center',offset:Math.round((frame.width-length)/2-i.x),length,depth:480};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<260||panel.depth<270)return null;
-    const appX=x+width+12, appRight=frame.width-12;
-    return {spec,panel,button:{x,y:system.button.y,width,height:system.button.height},
-        app:{x:appX,y:system.button.y,width:Math.max(1,appRight-appX),height:system.button.height},
+    const appX=x+width+12, appRight=clipX-8,y=system.button.y,height=system.button.height;
+    return {spec,panel,button:{x,y,width,height},maxWidth,
+        clipboard:{x:clipX,y,width:clipWidth,height},
+        app:{x:appX,y,width:Math.max(1,appRight-appX),height},
         content:{x:panel.origin.x+16,y:panel.origin.y+14,width:panel.length-32,height:panel.depth-30}};
+}
+export function clipboardIndicator(statusArea){
+    return Object.values(statusArea??{}).find(b=>b?._elvoraClipboardIndicator===true&&b.container)??null;
 }
 // The installed Orbit adapter tags every actual menu actor. Older images
 // also use orbit-* (not the extension UUID) status-area role names.

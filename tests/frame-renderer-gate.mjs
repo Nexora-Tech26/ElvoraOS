@@ -150,7 +150,7 @@ assert(previewArea.destroyed);assert.equal(frameLane(firstMonitor),null);
 mode.isLocked=false;mode.emit('updated');assert.equal(original.visible,true);
 assert.equal(tracked.size,4);
 const stableStruts=[...tracked.keys()];
-overview.visible=true;overview.emit('showing');assert.equal(original.visible,false);
+overview.visible=true;overview.emit('showing');assert.equal(original.visible,true);assert(!panel.visible);
 overview.visible=false;overview.emit('hidden');assert.equal(original.visible,true);
 layout.primaryMonitor.inFullscreen=true;display.emit('in-fullscreen-changed');assert.equal(original.visible,false);
 assert.deepEqual([...tracked.keys()],stableStruts);

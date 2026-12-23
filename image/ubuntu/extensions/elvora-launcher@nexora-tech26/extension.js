@@ -12,7 +12,7 @@ import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 
 import {WindowPreviews} from './window-previews.js';
 import {frameLane,subscribeFrameLanes,registerPreviewCloser} from '../elvora-panel-layout@nexora-tech26/frame-state.mjs';
-import {verticalGeometry,verticalBounds,geometry, selectApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, favoriteStep, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
+import {verticalGeometry,verticalBounds,geometry, selectApps, selectPagedApps, intersects, visibility, folderEntries, windowMenuEntries, thumbnailSize, reorderFavorites, favoriteStep, dropTarget, iconScale, APPEARANCE, themePalette, blurAllowed, surfaceStyle, panelPalette, shouldInspectWindows, islandVisibility, chooseMonitor, dockBounds} from './taskbar-model.js';
 
 export default class ElvoraTaskbar extends Extension {
     enable() {
@@ -66,6 +66,18 @@ export default class ElvoraTaskbar extends Extension {
         this._apps = this._island();
         this._right = this._island();
         this._apps.reactive = true;
+        this._apps.connect('scroll-event',(_actor,event)=>{
+            if(!this._vertical||!this._appPages||this._appPages<2)return Clutter.EVENT_PROPAGATE;
+            const d=event.get_scroll_direction();
+            let step=d===Clutter.ScrollDirection.UP?-1:d===Clutter.ScrollDirection.DOWN?1:0;
+            if(d===Clutter.ScrollDirection.SMOOTH){
+                const [,dy]=event.get_scroll_delta();this._appScroll=(this._appScroll??0)+dy;
+                if(Math.abs(this._appScroll)<1)return Clutter.EVENT_STOP;
+                step=Math.sign(this._appScroll);this._appScroll=0;
+            }
+            if(step){this._appPage=Math.max(0,Math.min(this._appPages-1,(this._appPage??this._selectedAppPage??0)+step));this._queueRefresh();}
+            return Clutter.EVENT_STOP;
+        });
         this._apps._delegate = {
             handleDragOver: (source, _actor, x, y) => this._dragOver(source, this._vertical?y:x),
             acceptDrop: (source, _actor, x, y) => this._drop(source, this._vertical?y:x),
@@ -88,7 +100,7 @@ export default class ElvoraTaskbar extends Extension {
         this._connect(this._favorites, 'changed', () => this._queueRefresh());
         this._connect(global.settings, 'writable-changed::favorite-apps', () => this._queueRefresh());
         this._connect(this._appSystem, 'installed-changed', () => this._queueRefresh());
-        this._connect(this._tracker, 'notify::focus-app', () => this._queueRefresh());
+        this._connect(this._tracker, 'notify::focus-app', () => {this._appPage=null;this._queueRefresh();});
         this._connect(this._interface, 'changed::color-scheme', () => this._queueTheme());
         this._connect(this._interface, 'changed::icon-theme', () => this._rebuild());
         this._connect(Main.sessionMode, 'updated', () => this._syncVisibility());
@@ -948,8 +960,10 @@ export default class ElvoraTaskbar extends Extension {
         const byId = new Map([...favorites, ...running].map(app => [app.get_id(), app]));
         const focused = this._tracker.focus_app?.get_id();
         const runningIds = new Set(running.map(app => app.get_id()));
-        const selection = this._shown.apps ? selectApps(favorites.map(app => app.get_id()),
-            [...runningIds], focused, this._geometry.capacity) : {ids: [], overflow: false};
+        const selection = this._shown.apps ? (this._vertical?
+            selectPagedApps(favorites.map(app=>app.get_id()),[...runningIds],focused,this._geometry.capacity,this._appPage):
+            selectApps(favorites.map(app=>app.get_id()),[...runningIds],focused,this._geometry.capacity)) : {ids:[],overflow:false};
+        this._selectedAppPage=selection.page??0;this._appPages=selection.pages??1;
         const key = JSON.stringify([selection, favorites.map(app => app.get_id()), global.settings.is_writable('favorite-apps')]);
         if (this._appKey !== key) {
             this._appKey = key;
@@ -975,7 +989,7 @@ export default class ElvoraTaskbar extends Extension {
                 this._appButtons.set(id, button);
                 this._apps.add_child(button);
             }
-            if (this._shown.apps && (selection.overflow || selection.ids.length === 0))
+            if (!this._vertical && this._shown.apps && (selection.overflow || selection.ids.length === 0))
                 this._apps.add_child(this._symbolic('Window overview', 'view-more-symbolic',
                     () => Main.overview.show()));
             if(restore)this._appButtons.get(restore)?.grab_key_focus();

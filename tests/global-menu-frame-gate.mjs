@@ -41,7 +41,7 @@ assert.equal(currentAction(snapshot,otherSource,[0,0],signature,win,win),null);
 leaf.enabled=false;assert.equal(currentAction(snapshot,source,[0,0],signature,win,win),null);
 leaf.enabled=true;leaf.key='file.close';assert.equal(currentAction(snapshot,source,[0,0],signature,win,win),null);
 const shell=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/global-menu.js','utf8');
-for(const contract of ['parent.remove_child(actor)','this._row.add_child(actor)','insert_child_at_index','open-state-changed','providerEntries(Main.panel.statusArea)','removeChrome','_stopTimer','this._release()'])assert(shell.includes(contract));
+for(const contract of ['parent.remove_child(actor)','target.add_child(actor)','insert_child_at_index','open-state-changed','providerEntries(Main.panel.statusArea)','removeChrome','_stopTimer','this._release()'])assert(shell.includes(contract));
 assert(!shell.includes('quickSettings'));
 const patch=fs.readFileSync('build/configure-global-menu-frame.py','utf8');
 assert(patch.includes('this._native.clear()')&&patch.includes('elvoraMenuSnapshot()')&&patch.includes('request !== String(this._request)'));

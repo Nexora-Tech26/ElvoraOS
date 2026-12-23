@@ -11,6 +11,7 @@ export default class ElvoraGreeter extends Extension {
     enable() {
         if (!Main.sessionMode.isGreeter)
             return;
+        this._weekKey=null;
         this._cancel = new Gio.Cancellable();
         this._proxies = [];
         this._box = new St.BoxLayout({style_class:'elvora-greeter-widget',
@@ -19,12 +20,19 @@ export default class ElvoraGreeter extends Extension {
         this._date=new St.Label({style_class:'elvora-greeter-date',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
         this._networkLabel=new St.Label({style_class:'elvora-greeter-status',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
         this._powerLabel=new St.Label({style_class:'elvora-greeter-status',x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER});
-        this._clockTile=this._tile(this._clock,'rosette',186,94,[.34,.24,.46]);
+        this._clockTile=this._tile(this._clock,'blossom',186,130,[.34,.24,.46]);
         this._dateTile=this._tile(this._date,'asymmetric',220,43,[.24,.31,.43]);
         this._networkTile=this._tile(this._networkLabel,'softDiamond',105,44,[.41,.27,.39]);
         this._powerTile=this._tile(this._powerLabel,'capsule',108,44,[.36,.27,.49]);
         const column=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-greeter-column'});
         column.add_child(this._dateTile);
+        // Calendar is date-only; no account, event, notification or clipboard
+        // access before authentication.
+        this._week=new St.BoxLayout({style_class:'elvora-greeter-week'});
+        this._week.set_size(220,36);
+        this._weekDays=Array.from({length:7},()=>new St.Label({style_class:'elvora-greeter-day',x_expand:true,y_align:Clutter.ActorAlign.CENTER}));
+        for(const day of this._weekDays)this._week.add_child(day);
+        column.add_child(this._week);
         const row=new St.BoxLayout({style_class:'elvora-greeter-connected'});
         row.add_child(this._networkTile);row.add_child(this._powerTile);column.add_child(row);
         this._box.add_child(this._clockTile);this._box.add_child(column);
@@ -119,6 +127,15 @@ export default class ElvoraGreeter extends Extension {
         const now = GLib.DateTime.new_now_local();
         this._clock.text = now.format('%H:%M');
         this._date.text = now.format('%A, %d %B');
+        const dateKey=now.format('%Y-%m-%d');
+        if(dateKey!==this._weekKey){
+            this._weekKey=dateKey;
+            const today=now.get_day_of_week()-1;
+            for(const [index,day] of this._weekDays.entries()){
+                day.text=now.add_days(index-today).format('%d');
+                day.set_style_class_name('elvora-greeter-day'+(index===today?' elvora-greeter-today':''));
+            }
+        }
         this._updateStatus();
     }
 
@@ -153,7 +170,7 @@ export default class ElvoraGreeter extends Extension {
         this._networkTile.visible=typeof state==='number';
         const percentage=this._value(this._power,'Percentage');
         const present=this._value(this._power,'IsPresent')===true&&this._value(this._power,'Type')===2&&Number.isFinite(percentage);
-        this._powerLabel.text=present?Math.round(Math.max(0,Math.min(100,percentage)))+'%':'';
+        this._powerLabel.text=present?(this._value(this._power,'State')===1?'⚡ ':'')+Math.round(Math.max(0,Math.min(100,percentage)))+'%':'';
         this._powerTile.visible=present;
     }
 

@@ -289,3 +289,29 @@
 .elvora-media-card { border-radius: 28px 14px 28px 20px; }
 .elvora-power-card { border-radius: 16px 30px 22px 30px; }
 .elvora-control-tile:active { border-radius: 16px 22px 12px 24px; }
+
+/* Part 115: live-width menu and clipboard provider in the same frame. */
+.elvora-global-menu-clipboard { padding: 0; }
+.elvora-global-menu-clipboard-button { border-radius: 16px 10px 16px 16px; padding: 2px 6px; background-color: transparent; }
+.elvora-global-menu-clipboard-button:hover { background-color: rgba(179,149,231,0.28); }
+.elvora-global-menu-host StScrollBar { width: 0; height: 0; }
+
+/* Compact Power: all session actions visible; app-grid Start preserves search. */
+.elvora-power-content { spacing: 5px; }
+.elvora-power-body { spacing: 5px; }
+.elvora-power-card { padding: 7px; }
+.elvora-power-heading { font-size: 18px; }
+.elvora-power-heading-small { font-size: 12px; }
+.elvora-power-tile { padding: 5px 4px; min-height: 46px; border-radius: 22px 10px 22px 22px; font-size: 11px; }
+.elvora-power-tile .elvora-power-row { spacing: 3px; }
+.elvora-power-connected { spacing: 2px; }
+.elvora-power-connected .elvora-power-tile:first-child { border-radius: 22px 8px 8px 22px; }
+.elvora-power-connected .elvora-power-tile:last-child { border-radius: 8px 22px 22px 8px; }
+.elvora-power-tile:checked { border-radius: 24px; }
+.elvora-power-tile:active { border-radius: 12px; }
+.elvora-start-grid-row { spacing: 6px; }
+.elvora-start-grid-icon { spacing: 5px; }
+.elvora-start-grid-tile { padding: 5px; border-radius: 24px 12px 24px 20px; }
+.elvora-start-grid-tile:hover { border-radius: 18px; }
+.elvora-start-grid-tile:active { border-radius: 10px 24px 10px 24px; }
+.elvora-start-grid-label { font-size: 11px; font-weight: 600; text-align:center; }

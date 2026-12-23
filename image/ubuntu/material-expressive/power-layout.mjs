@@ -17,7 +17,7 @@ export const SESSION_ACTIONS=Object.freeze([
 export function powerLayout(frame){
     const media=mediaLayout(frame);if(!media)return null;
     const i=frame.inner,width=26,height=48,y=media.button.y+media.button.height+8;
-    const spec={edge:'right',anchor:'center',length:440,depth:340,restLength:44,restDepth:14,restOffset:y+height/2-i.y,offset:y+height/2-i.y-440/2};
+    const spec={edge:'right',anchor:'center',length:440,depth:440,restLength:44,restDepth:14,restOffset:y+height/2-i.y,offset:y+height/2-i.y-440/2};
     const panel=attachmentLayout(frame,spec);
     if(!panel||panel.length<340||panel.depth<280||y+height>i.y+i.height-frame.radius)return null;
     return {spec,panel,button:{x:panel.origin.x-12,y,width,height},

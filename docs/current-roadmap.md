@@ -84,7 +84,7 @@ Preserve the historical [master engineering roadmap](master-engineering-roadmap.
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 114: **Part 115 — Expressive login clock, battery, calendar and safe widget privacy rules.**
+Next after Part 115: **Part 116 — Lock screen layout, animations and privacy-preserving widgets.**
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

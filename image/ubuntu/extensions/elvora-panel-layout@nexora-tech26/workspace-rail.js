@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import GLib from 'gi://GLib';
 import {ActorMotion} from './motion-driver.js';
 import {workspaceRailLayout,workspaceWindow,adjacentWorkspace} from './workspaces.mjs';
 import {parseColor} from './motion.mjs';
@@ -27,8 +27,18 @@ export class WorkspaceRail {
                 const d=event.get_scroll_direction();
                 const direction=[Clutter.ScrollDirection.UP,Clutter.ScrollDirection.LEFT].includes(d)?-1:
                     [Clutter.ScrollDirection.DOWN,Clutter.ScrollDirection.RIGHT].includes(d)?1:0;
+                if(d===Clutter.ScrollDirection.SMOOTH){
+                    const [dx,dy]=event.get_scroll_delta();
+                    const delta=Math.abs(dy)>=Math.abs(dx)?dy:dx;
+                    this._scrollDelta=(this._scrollDelta??0)+delta;
+                    const now=GLib.get_monotonic_time();
+                    if(Math.abs(this._scrollDelta)>=1&&now-(this._scrollAt??0)>180000){
+                        this._step(Math.sign(this._scrollDelta));this._scrollDelta=0;this._scrollAt=now;
+                    }
+                    return Clutter.EVENT_STOP;
+                }
                 if(!direction)return Clutter.EVENT_PROPAGATE;
-                this._step(direction);return Clutter.EVENT_STOP;
+                this._scrollDelta=0;this._step(direction);return Clutter.EVENT_STOP;
             });
             for(const signal of ['active-workspace-changed','notify::n-workspaces'])
                 this._signals.push(this._manager.connect(signal,()=>this._refresh()));
@@ -54,14 +64,14 @@ export class WorkspaceRail {
             this._buttons=[];
             this._motion.cancel();
             this._position=null;
-            for(const index of [...view.indices,...(view.overflow?[null]:[])]){
-                const b=new St.Button({label:index===null?'⋯':String(index+1),
-                    accessible_name:index===null?'All workspaces':'Workspace '+(index+1),
+            for(const index of view.indices){
+                const b=new St.Button({label:String(index+1),
+                    accessible_name:'Workspace '+(index+1),
                     style_class:'elvora-workspace-button',reactive:true,can_focus:true,track_hover:true});
                 b._workspaceIndex=index;
                 b.set_position(0,this._buttons.length*(l.size+l.gap));
                 b.set_size(l.size,l.size);
-                b.connect('clicked',()=>index===null?Main.overview.show():this._activate(index));
+                b.connect('clicked',()=>this._activate(index));
                 b.connect('key-press-event',(_actor,event)=>{
                     const key=event.get_key_symbol();
                     if(key===Clutter.KEY_Up||key===Clutter.KEY_Down){
@@ -96,8 +106,7 @@ export class WorkspaceRail {
             const active=b._workspaceIndex===current;
             const style='color: '+(active?onAccent:ink)+';';
             if(b._lastStyle!==style){b._lastStyle=style;b.set_style(style);}
-            b.accessible_name=b._workspaceIndex===null?'All workspaces':
-                'Workspace '+(b._workspaceIndex+1)+(active?', active':'');
+            b.accessible_name='Workspace '+(b._workspaceIndex+1)+(active?', active':'');
         }
     }
     setColor(color){if(this._color!==color){this._color=color;this._style(this._manager.get_active_workspace_index());}}

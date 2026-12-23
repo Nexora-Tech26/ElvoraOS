@@ -11,8 +11,8 @@ export function workspaceRailLayout(frame){
 export function workspaceWindow(count,active,capacity){
     if(!Number.isInteger(count)||count<=0||!Number.isInteger(capacity)||capacity<=0)return {indices:[],overflow:false};
     const current=Math.max(0,Math.min(count-1,Number.isInteger(active)?active:0));
-    const overflow=count>capacity;
-    const slots=overflow?Math.max(1,capacity-1):count;
+    const overflow=false; // page with the wheel or arrow keys; no overview shortcut
+    const slots=Math.min(count,capacity);
     const start=Math.max(0,Math.min(count-slots,current-Math.floor(slots/2)));
     return {indices:Array.from({length:slots},(_,i)=>start+i),overflow};
 }

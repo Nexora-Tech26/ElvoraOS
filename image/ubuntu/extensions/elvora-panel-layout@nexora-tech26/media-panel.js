@@ -1,3 +1,4 @@
+import {smoothScroll} from './smooth-scroll.js';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Shell from 'gi://Shell';
@@ -52,7 +53,7 @@ export class MediaPanel {
         [this._brightness,this._brightnessLabel]=this._row('Brightness','display-brightness-symbolic',v=>this._backend?.setBrightness(v));
         this._mute=this._action(this._content,'Mute',()=>{if(!this._backend?.toggleMute())this._sync();});
         this._content.add_child(new St.Label({text:'Sound output',style_class:'elvora-media-heading-small'}));
-        const scroll=new St.ScrollView({x_expand:true,y_expand:true});
+        const scroll=new St.ScrollView({x_expand:true,y_expand:true});smoothScroll(scroll);
         this._devices=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-devices'});
         scroll.set_child(this._devices);this._content.add_child(scroll);
         this._status=new St.Label({style_class:'elvora-media-status',text:'',visible:false});this._content.add_child(this._status);
