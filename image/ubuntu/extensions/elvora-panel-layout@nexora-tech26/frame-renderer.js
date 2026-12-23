@@ -221,6 +221,15 @@ class MonitorFrame {
             if(layer&&layer!==group&&layer!==this._root&&layer.get_parent()===group)
                 group.set_child_above_sibling(this._root,layer);
         }
+        if(this._root.visible&&!this._appeared&&!overview){
+            this._appeared=true;
+            if(this._root.ease&&St.Settings?.get?.()?.enable_animations){
+                this._root.opacity=0;
+                this._root.ease({opacity:255,duration:240,mode:Clutter.AnimationMode.EASE_OUT_CUBIC});
+            }
+            if(this._monitor.index===Main.layoutManager.primaryMonitor?.index&&GLib.get_monotonic_time)
+                console.log('ELVORA_FRAME_VISIBLE_US='+GLib.get_monotonic_time());
+        }
         if(overview&&!this._inOverview){this._workspaceTransition?.cancel();this._spotlight?.close(true);this._calendar?.close(true);this._control?.close(true);this._notifications?.close(true);this._media?.close(true);this._power?.close(true);this._start?.close(true);this._systemMenu?.close(true);this._globalMenu?.close(true);}
         this._inOverview=overview;
         this._systemMenu?.sync(this._root.visible);this._globalMenu?.sync(this._root.visible);

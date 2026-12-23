@@ -18,4 +18,7 @@ secure=unknown
 if dmesg 2>/dev/null | grep -qi 'secure boot enabled'; then secure=enabled
 elif dmesg 2>/dev/null | grep -qi 'secure boot disabled'; then secure=disabled
 fi
+if read -r elapsed idle < /proc/uptime; then
+    printf 'ELVORA_ROOT_UPTIME_S=%s\n' "$elapsed" > "$serial" || true
+fi
 printf 'ELVORA_LIVE_ROOT_OK firmware=%s secure_boot=%s\n' "$firmware" "$secure" > "$serial" || true

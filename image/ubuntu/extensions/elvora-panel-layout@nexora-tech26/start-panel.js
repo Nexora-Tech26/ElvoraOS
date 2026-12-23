@@ -52,12 +52,27 @@ export class StartPanel {
         this._entry.clutter_text.connect('activate',()=>this._rows[0]?._elvoraActivate());
         const top=new St.BoxLayout({style_class:'elvora-start-row'});
         top.add_child(this._entry);this._content.add_child(top);
+        this._tabs=[];this._tab='Apps';
+        if(!this._searchOnly){
+            this._strip=new St.BoxLayout({style_class:'elvora-start-tabs'});
+            this._content.add_child(this._strip);
+            for(const title of ['Apps','Favorites','Folders','Settings']){
+                const tab=new St.Button({label:title,style_class:'elvora-start-tab',x_expand:true,can_focus:true,accessible_name:title});
+                tab.checked=title===this._tab;
+                tab.connect('clicked',()=>{
+                    this._tab=title;
+                    for(const button of this._tabs)button.checked=button===tab;
+                    this._queueSearch();
+                });
+                this._strip.add_child(tab);this._tabs.push(tab);
+            }
+        }
         this._scroll=new St.ScrollView({x_expand:true,y_expand:true});smoothScroll(this._scroll);this._content.add_child(this._scroll);
         this._list=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-start-list'});this._scroll.set_child(this._list);
         this._content.connect('key-press-event',(_actor,event)=>{
             const key=event.get_key_symbol();
             if(![Clutter.KEY_Up,Clutter.KEY_Down,Clutter.KEY_Left,Clutter.KEY_Right,Clutter.KEY_Tab,Clutter.KEY_ISO_Left_Tab].includes(key))return Clutter.EVENT_PROPAGATE;
-            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...this._rows,...(this._searchOnly?[]:[this._button])];
+            const focus=global.stage.get_key_focus(),rows=[this._entry.clutter_text,...(this._strip?.visible?this._tabs:[]),...this._rows,...(this._searchOnly?[]:[this._button])];
             const index=rows.indexOf(focus);
             if((key===Clutter.KEY_Left||key===Clutter.KEY_Right)&&!focus?._elvoraGrid)return Clutter.EVENT_PROPAGATE;
             const back=key===Clutter.KEY_Up||key===Clutter.KEY_ISO_Left_Tab||(key===Clutter.KEY_Tab&&Boolean(event.get_state()&Clutter.ModifierType.SHIFT_MASK));
@@ -73,7 +88,7 @@ export class StartPanel {
     _group(title,items){
         if(!items.length)return;
         this._label(this._list,title,'elvora-start-group');
-        const grid=title==='Apps'&&!this._searchOnly;
+        const grid=(title==='Apps'||title==='Favorites')&&!this._searchOnly;
         let parent=this._list;
         for(const [index,item] of items.entries()){
             if(grid&&index%this._grid.columns===0){
@@ -103,6 +118,7 @@ export class StartPanel {
         this._cancelSearch();
         const generation=this._generation,query=this._entry.get_text().trim();
         this._rows=[];this._list.destroy_all_children();
+        if(this._strip)this._strip.visible=!query;
         this._scroll.vadjustment.value=0;
         this._label(this._list,'Searching…','elvora-start-status');
         this._debounce=GLib.timeout_add(GLib.PRIORITY_DEFAULT,100,()=>{
@@ -117,10 +133,17 @@ export class StartPanel {
                 this._rows=[];this._list.destroy_all_children();
                 this._label(this._list,'Search apps, settings and local files','elvora-start-status');return;
             }
+            if(!query){
+                this._rows=[];this._list.destroy_all_children();
+                const items=this._tab==='Favorites'?this._backend.favorites():this._tab==='Folders'?this._backend.folders():this._tab==='Settings'?this._backend.settings(''):this._backend.applications('');
+                this._group(this._tab,items);
+                if(!items.length)this._label(this._list,this._tab==='Favorites'?'No pinned apps':'Nothing available','elvora-start-status');
+                return;
+            }
             const applications=this._backend.applications(query),settings=this._backend.settings(query);
             this._rows=[];this._list.destroy_all_children();
             this._group('Apps',applications);this._group('Settings',settings);
-            if(!query){if(!this._rows.length)this._label(this._list,'No applications','elvora-start-status');return;}
+
             const progress=this._label(this._list,'Searching files…','elvora-start-status');
             const result=await this._backend.files(query,cancel);
             if(!this._open||generation!==this._generation||cancel.is_cancelled())return;

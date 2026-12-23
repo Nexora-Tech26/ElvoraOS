@@ -59,3 +59,15 @@ const old=panel._search('old',1);
 panel._cancelSearch();resolveOld({items:[{name:'stale'}],status:''});await old;
 assert.equal(groups.length,0);assert.equal(panel._cancel,null);
 console.log('ELVORA_START_GATE_OK');
+
+const tabs=Object.create(Panel.prototype);
+tabs._open=true;tabs._generation=1;
+tabs._list={destroy_all_children(){}};
+tabs._label=()=>{};
+tabs._backend={applications:()=>[1],favorites:()=>[2],folders:()=>[3],settings:()=>[4]};
+for(const [i,title] of ['Apps','Favorites','Folders','Settings'].entries()){
+ tabs._tab=title;let result;
+ tabs._group=(name,items)=>{result=[name,...items];};
+ await tabs._search('',1);
+ assert.deepEqual(result,[title,i+1]);
+}

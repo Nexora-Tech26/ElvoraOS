@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+"""A session-local welcome for Elvora live media."""
+import os
+import sys
+from pathlib import Path
+
+def live(cmdline):
+    return "boot=casper" in cmdline.split()
+
+TOUR = [
+    ("view-app-grid-symbolic", "Find what you need", "Press Super for Start. Browse your apps, favorites, folders and settings. Super + Alt + Space opens search directly."),
+    ("preferences-desktop-wallpaper-symbolic", "Make it yours", "Open Elvora Appearance to switch between light and dark, enable Frosted Glass or add desktop widgets. Enable Edit Widgets to move them."),
+    ("drive-harddisk-symbolic", "Ready to install?", "Try Elvora keeps you in the live session. Back up important files before installing. The installer asks for confirmation before replacing partitions.")
+]
+
+def main():
+    testing=sys.argv[1:]==["--self-test"]
+    auto=sys.argv[1:]==["--autostart"]
+    if not testing and not live(Path("/proc/cmdline").read_text()):
+        return 0
+    import gi
+    gi.require_version("Gtk","4.0")
+    gi.require_version("Adw","1")
+    from gi.repository import Adw,Gtk,Gio,GLib
+    marker=Path(GLib.get_user_runtime_dir())/("elvora-welcome-"+Path("/proc/sys/kernel/random/boot_id").read_text().strip())
+    if auto and marker.exists():return 0
+
+    class Welcome(Adw.Application):
+        window=None
+        def do_activate(self):
+            if self.window:
+                self.window.present()
+                return
+            self.window=Adw.ApplicationWindow(application=self,title="Welcome to Elvora",default_width=620,default_height=510)
+            view=Adw.ToolbarView()
+            view.add_top_bar(Adw.HeaderBar())
+            self.window.set_content(view)
+            self.stack=Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT,transition_duration=230)
+            view.set_content(self.stack)
+            pages=[("elvora-menu-symbolic","Welcome to Elvora","Explore the desktop from your live media or start the installer. Your live session settings may be lost after restarting.")]+TOUR
+            for index,(icon,title,description) in enumerate(pages):
+                page=Adw.StatusPage(icon_name=icon,title=title,description=description)
+                actions=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10,halign=Gtk.Align.CENTER)
+                page.set_child(actions)
+                def button(label,callback,primary=False):
+                    b=Gtk.Button(label=label,width_request=226)
+                    b.add_css_class("pill")
+                    if primary:b.add_css_class("suggested-action")
+                    b.connect("clicked",callback)
+                    actions.append(b)
+                if index==0:
+                    button("Try Elvora",lambda *_:self.quit(),True)
+                    button("Quick Tour",lambda *_:self.show_page(1))
+                    button("Install Elvora",self.install)
+                    self.error=Gtk.Label(wrap=True)
+                    self.error.add_css_class("error")
+                    actions.append(self.error)
+                else:
+                    button("Next" if index<len(TOUR) else "Finish tour",lambda _,n=index:self.show_page((n+1)%len(pages)),True)
+                    button("Back",lambda _,n=index:self.show_page(n-1))
+                    button("Skip tour",lambda *_:self.show_page(0))
+                self.stack.add_named(page,str(index))
+            self.window.present()
+            if not testing:
+                try:marker.touch(mode=0o600)
+                except OSError:pass
+
+        def show_page(self,n):
+            self.stack.set_visible_child_name(str(n))
+
+        def install(self,*_):
+            if testing:return
+            try:Gio.Subprocess.new(["/usr/local/bin/elvora-installer"],Gio.SubprocessFlags.NONE)
+            except GLib.Error:
+                self.error.set_text("Could not open the installer. Try opening Install ElvoraOS from Start.")
+                return
+            self.quit()
+
+    app=Welcome(application_id="org.elvora.LiveWelcome")
+    if testing:
+        app.register(None)
+        app.activate()
+        for i in [0,1,2,3,2,0]:
+            app.show_page(i)
+            assert app.stack.get_visible_child_name()==str(i)
+        app.window.destroy()
+        print("ELVORA_LIVE_WELCOME_OK")
+        return 0
+    return app.run([sys.argv[0]])
+
+if __name__=="__main__":sys.exit(main())

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Elvora
+Icon=elvora-menu-symbolic
+OnlyShowIn=GNOME;
+Exec=/usr/local/bin/elvora-live-welcome --autostart
+TryExec=/usr/local/bin/elvora-live-welcome
+Terminal=false
+NoDisplay=true

@@ -56,10 +56,11 @@ export default class ElvoraGreeter extends Extension {
         this._watch('org.freedesktop.NetworkManager', '/org/freedesktop/NetworkManager',
             'org.freedesktop.NetworkManager', '_network');
         if (St.Settings.get().enable_animations)
-            this._box.ease({opacity: 255, duration: 280, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            this._box.ease({opacity: 255, duration: 240, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         else
             this._box.opacity = 255;
         console.log('ELVORA_GDM_WIDGETS_READY');
+        console.log('ELVORA_GREETER_READY_US='+GLib.get_monotonic_time());
     }
 
     _position() {

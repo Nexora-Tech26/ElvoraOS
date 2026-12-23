@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=119
+part=120
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -214,6 +214,7 @@ sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory d
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-utilities --self-test | tee "$out/utilities-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-installer --self-test | tee "$out/installer-gui-gate.txt"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-welcome --self-test | tee "$out/oobe-gui-gate.txt"
+sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/bin/elvora-live-welcome --self-test | tee "$out/live-welcome-gate.txt"
 grep -Fx ELVORA_OOBE_GUI_OK "$out/oobe-gui-gate.txt"
 sudo chroot "$root" timeout 60 env GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=test GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/local/libexec/elvora/material-expressive/elvora-components --self-test 2>&1 | tee "$out/component-gallery-gate.txt"
 grep -Fx ELVORA_COMPONENT_GALLERY_GUI_OK "$out/component-gallery-gate.txt"
