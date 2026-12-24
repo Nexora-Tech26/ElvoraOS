@@ -1,0 +1,71 @@
+diff --git a/shell/cc-window.blp b/shell/cc-window.blp
+index 82d3c5c..349f706 100644
+--- a/shell/cc-window.blp
++++ b/shell/cc-window.blp
+@@ -7,5 +7,5 @@ template $CcWindow: Adw.ApplicationWindow {
+ 
+   Adw.Breakpoint break_point {
+-    condition ("max-width: 550sp")
++    condition ("max-width: 680sp")
+ 
+     setters {
+@@ -15,4 +15,7 @@ template $CcWindow: Adw.ApplicationWindow {
+ 
+   content: Adw.NavigationSplitView split_view {
++    min-sidebar-width: 240;
++    max-sidebar-width: 320;
++    sidebar-width-fraction: 0.30;
+     notify::collapsed => $on_split_view_collapsed_changed_cb(template);
+ 
+@@ -24,5 +27,9 @@ template $CcWindow: Adw.ApplicationWindow {
+         Adw.HeaderBar {
+           ToggleButton search_button {
+-            icon-name: "edit-find-symbolic";
++            styles ["elvora-find"]
++            child: Adw.ButtonContent {
++              icon-name: "edit-find-symbolic";
++              label: _("Search");
++            };
+ 
+             /* Translators: this is a verb. */
+@@ -44,4 +51,5 @@ template $CcWindow: Adw.ApplicationWindow {
+ 
+           SearchEntry search_entry {
++            styles ["elvora-query"]
+             hexpand: true;
+             placeholder-text: _("Search settings");
+@@ -58,4 +66,5 @@ template $CcWindow: Adw.ApplicationWindow {
+ 
+           $CcPanelList panel_list {
++            styles ["elvora-sections"]
+             search-mode: bind search_bar.search-mode-enabled no-sync-create bidirectional;
+             search-query: bind search_entry.text no-sync-create;
+diff --git a/shell/style.css b/shell/style.css
+index dc77f91..0df2c74 100644
+--- a/shell/style.css
++++ b/shell/style.css
+@@ -1,2 +1,24 @@
++.elvora-find, .elvora-query {
++  border-radius: 22px;
++  padding-left: 12px;
++  padding-right: 12px;
++}
++.elvora-sections row {
++  margin: 1px 5px;
++  min-height: 38px;
++  border-radius: 7px;
++  background-color: color-mix(in srgb, currentColor 5%, transparent);
++  transition: background-color 160ms ease-out, border-radius 200ms ease-out;
++}
++.elvora-sections row:first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
++.elvora-sections row:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
++.elvora-sections row:hover { background-color: color-mix(in srgb, var(--accent-bg-color) 15%, transparent); }
++.elvora-sections row:selected, .elvora-find:checked {
++  border-radius: 22px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-sections row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
++
+ .drag-handle {
+   color: color-mix(in srgb, var(--window-fg-color) 40%, transparent);

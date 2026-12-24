@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=127
+part=128
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -48,6 +48,9 @@ sudo chroot "$root" dpkg-query -W -f='${Version}\n' nautilus | tee "$out/files-v
 python3 tests/part125-gate.py "$root/usr/bin/nautilus" | tee "$out/files-ui.txt"
 python3 tests/part126-gate.py "$root/usr/bin/nautilus" | tee "$out/files-geometry.txt"
 sudo rm -r "$root/tmp/elvora-files"
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-settings/*.deb'
+sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-control-center | tee "$out/settings-version.txt" | grep -F '+elvora128'
+sudo rm -r "$root/tmp/elvora-settings"
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
   if sudo chroot "$root" apt-cache show "$pkg" >/dev/null 2>&1; then
@@ -224,9 +227,10 @@ sudo install -Dm755 tests/global-menu-daemon-gate.sh "$root/tmp/elvora-global-me
 sudo chroot "$root" timeout 45 dbus-run-session -- xvfb-run -a bash /tmp/elvora-global-menu-daemon-gate.sh | tee "$out/global-menu-daemon-gate.txt"
 sudo rm "$root/tmp/elvora-global-menu-daemon-gate.sh"
 sudo install -Dm644 tests/files-runtime.py "$root/tmp/files-runtime.py"
-sudo chroot "$root" timeout 90 env GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/bin/python3 /tmp/files-runtime.py | tee "$out/files-runtime.txt"
+sudo install -d -o 65534 -g 65534 -m700 "$root/tmp/files-session"
+sudo chroot "$root" timeout 90 runuser -u nobody -- env HOME=/tmp/files-session XDG_RUNTIME_DIR=/tmp/files-session GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/bin/python3 /tmp/files-runtime.py | tee "$out/files-runtime.txt"
 grep -Fx ELVORA_FILES_RUNTIME_OK "$out/files-runtime.txt"
-sudo rm "$root/tmp/files-runtime.py"
+sudo rm -r "$root/tmp/files-runtime.py" "$root/tmp/files-session"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"

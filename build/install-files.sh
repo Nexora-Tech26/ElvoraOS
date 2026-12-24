@@ -57,3 +57,19 @@ for deb in *.deb; do
   esac
 done
 test -f "$base"/tmp/elvora-files/nautilus_*.deb
+
+# Reuse the isolated Ubuntu root, keeping development packages out of the ISO.
+cd - >/dev/null
+install -m644 build/settings-source.sh "$stage/tmp/settings-source.sh"
+install -m644 patches/settings/50-navigation.patch "$stage/tmp/settings.patch"
+install -m644 tests/part128-gate.py "$stage/tmp/check-settings.py"
+chroot "$stage" bash /tmp/settings-source.sh
+cp "$stage/home/builder/settings-elvora-source.tar.gz" "$out/../"
+mkdir -p "$base/tmp/elvora-settings"
+for deb in "$stage"/home/builder/gnome-control-center*.deb; do
+  case "$(dpkg-deb -f "$deb" Package)" in
+    gnome-control-center|gnome-control-center-data|gnome-control-center-faces)
+      cp "$deb" "$base/tmp/elvora-settings/";;
+  esac
+done
+test -f "$base"/tmp/elvora-settings/gnome-control-center_*.deb

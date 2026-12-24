@@ -10,5 +10,13 @@
       "license": "GPL-2.0-or-later",
       "project": "GNOME/nautilus"
     }
+  ],
+  "settings": [
+    {
+      "file": "settings/50-navigation.patch",
+      "revision": "1cc97e799d7aa0591e2fc41cb606e74040eaf9cd",
+      "license": "GPL-2.0-or-later",
+      "project": "GNOME/gnome-control-center"
+    }
   ]
 }
