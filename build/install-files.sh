@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Native Ubuntu source rebuild. Run in a private mount namespace.
+set -euo pipefail
+base=$1
+stage=$2
+out=$3
+mkdir -p "$stage"
+cp -a "$base/." "$stage/"
+mount --rbind /dev "$stage/dev"
+mount -t proc proc "$stage/proc"
+mount -t sysfs sys "$stage/sys"
+sed -n 's/^deb /deb-src /p' "$stage/etc/apt/sources.list" > "$stage/etc/apt/sources.list.d/files.list"
+install -Dm644 patches/files/50-navigation.patch "$stage/tmp/navigation.patch"
+chroot "$stage" env DEBIAN_FRONTEND=noninteractive DEB_BUILD_OPTIONS="nocheck parallel=2" bash -eus <<'CHROOT'
+set -o pipefail
+apt-get update
+apt-get install -y --no-install-recommends build-essential fakeroot dpkg-dev patch
+apt-get build-dep -y --no-install-recommends nautilus
+useradd -m builder
+runuser -u builder -- bash -eus <<'BUILD'
+set -o pipefail
+cd /home/builder
+apt-get source nautilus
+cd nautilus-*/
+version=$(dpkg-parsechangelog -SVersion)
+case "${version#*:}" in 50.*) ;; *) echo "Unsupported Nautilus $version" >&2; exit 1;; esac
+patch --batch --forward --fuzz=0 -p1 < /tmp/navigation.patch
+grep -Fq 'elvora_navigation' src/resources/ui/nautilus-toolbar.blp
+grep -Fq 'action-name: "slot.up"' src/resources/ui/nautilus-window.blp
+for action in up reload; do
+  grep -Fq ".name = \"$action\"" src/nautilus-window-slot.c
+done
+{
+  echo "nautilus (${version}+elvora125) resolute; urgency=medium"
+  echo
+  echo '  * Elvora Files: adaptive navigation and split layout.'
+  echo
+  echo " -- ElvoraOS <build@elvora.invalid>  $(date -R)"
+  echo
+  cat debian/changelog
+} > debian/changelog.new
+mv debian/changelog.new debian/changelog
+tar -czf ../nautilus-elvora-source.tar.gz .
+dpkg-buildpackage -us -uc -b -j2
+BUILD
+CHROOT
+mkdir -p "$base/tmp/elvora-files"
+cd "$stage/home/builder"
+cp nautilus-elvora-source.tar.gz "$out/../nautilus-elvora-source.tar.gz"
+for deb in *.deb; do
+  case "$(dpkg-deb -f "$deb" Package)" in
+    nautilus|nautilus-data|libnautilus-extension[0-9]*|gir1.2-nautilus-*)
+      cp "$deb" "$base/tmp/elvora-files/";;
+  esac
+done
+test -f "$base"/tmp/elvora-files/nautilus_*.deb

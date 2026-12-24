@@ -3,5 +3,12 @@
   "mutter": [],
   "gtk": [],
   "libadwaita": [],
-  "apps": []
+  "apps": [
+    {
+      "file": "files/50-navigation.patch",
+      "revision": "b1618aa8d6b43c81f7aa2db4bc205f4a8fa508b9",
+      "license": "GPL-2.0-or-later",
+      "project": "GNOME/nautilus"
+    }
+  ]
 }

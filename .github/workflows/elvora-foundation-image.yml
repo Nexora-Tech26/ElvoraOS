@@ -14,6 +14,9 @@ on:
       - 'image/foundation/apps/**'
       - 'build/ubuntu-live.sh'
       - 'build/install-qt.sh'
+      - 'build/install-files.sh'
+      - 'patches/**'
+      - 'tests/part125-gate.py'
       - 'build/generate-expressive.mjs'
       - 'build/generate-shapes.mjs'
       - 'build/generate-components.mjs'
@@ -151,6 +154,8 @@ jobs:
           python3 tests/part120-gate.py
           python3 tests/part122-gate.py
           python3 tests/part124-gate.py
+          python3 tests/part125-gate.py
+          bash -n build/install-files.sh
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/glass-style.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/desktop-widgets.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-lock-screen@nexora-tech26/extension.js
@@ -236,7 +241,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=30 update
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=30 install -y debootstrap ubuntu-keyring squashfs-tools xorriso mtools dosfstools librsvg2-bin systemd-ukify sbsigntool openssl gettext libglib2.0-dev-bin make gnupg curl fdisk e2fsprogs cryptsetup-bin python3-cairo python3-gi gir1.2-gtk-3.0 xvfb xauth
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=30 install -y debootstrap ubuntu-keyring squashfs-tools xorriso mtools dosfstools librsvg2-bin systemd-ukify sbsigntool openssl gettext libglib2.0-dev-bin libglib2.0-bin make gnupg curl fdisk e2fsprogs cryptsetup-bin python3-cairo python3-gi gir1.2-gtk-3.0 xvfb xauth
           if [[ "$ELVORA_ARCH" == arm64 ]]; then
             sudo apt-get install -y qemu-system-arm qemu-efi-aarch64
           else
@@ -270,14 +275,20 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part124-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part125-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part124-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part125-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part124-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part125-AMD64.iso
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('nautilus-elvora-source.tar.gz') != ''
+        with:
+          name: Elvora-Files-source-${{ github.run_number }}
+          path: nautilus-elvora-source.tar.gz
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:

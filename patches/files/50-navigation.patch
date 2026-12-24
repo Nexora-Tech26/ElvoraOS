@@ -1,0 +1,92 @@
+diff --git a/src/resources/ui/nautilus-toolbar.blp b/src/resources/ui/nautilus-toolbar.blp
+index 21c7f96..d2e387d 100644
+--- a/src/resources/ui/nautilus-toolbar.blp
++++ b/src/resources/ui/nautilus-toolbar.blp
+@@ -87,4 +87,25 @@ template $NautilusToolbar: Adw.Bin {
+     }
+ 
++    [start]
++    Box elvora_navigation {
++      visible: bind template.show-history-controls;
++      valign: center;
++      styles [
++        "linked",
++      ]
++
++      Button {
++        icon-name: "go-up-symbolic";
++        action-name: "slot.up";
++        tooltip-text: _("Parent Folder");
++      }
++
++      Button {
++        icon-name: "view-refresh-symbolic";
++        action-name: "slot.reload";
++        tooltip-text: _("Reload");
++      }
++    }
++
+     [end]
+     $NautilusViewControls {
+diff --git a/src/resources/ui/nautilus-window.blp b/src/resources/ui/nautilus-window.blp
+index 98a51d9..cd0b558 100644
+--- a/src/resources/ui/nautilus-window.blp
++++ b/src/resources/ui/nautilus-window.blp
+@@ -33,4 +33,16 @@ menu app_menu {
+   }
+ 
++  section {
++    item {
++      label: _("_Parent Folder");
++      action: "slot.up";
++    }
++
++    item {
++      label: _("_Reload");
++      action: "slot.reload";
++    }
++  }
++
+   section {
+     item {
+@@ -115,7 +127,7 @@ template $NautilusWindow: Adw.ApplicationWindow {
+         enable-show-gesture: false;
+         enable-hide-gesture: false;
+-        max-sidebar-width: 240;
++        max-sidebar-width: 288;
+         sidebar-width-unit: px;
+-        sidebar-width-fraction: 0.2;
++        sidebar-width-fraction: 0.24;
+ 
+         sidebar: Adw.ToolbarView {
+@@ -190,4 +202,23 @@ template $NautilusWindow: Adw.ApplicationWindow {
+             }
+ 
++            [center]
++            Box {
++              styles [
++                "linked",
++              ]
++
++              Button {
++                icon-name: "go-up-symbolic";
++                action-name: "slot.up";
++                tooltip-text: _("Parent Folder");
++              }
++
++              Button {
++                icon-name: "view-refresh-symbolic";
++                action-name: "slot.reload";
++                tooltip-text: _("Reload");
++              }
++            }
++
+             [end]
+             $NautilusViewControls {
+@@ -201,5 +232,5 @@ template $NautilusWindow: Adw.ApplicationWindow {
+ 
+   Adw.Breakpoint {
+-    condition ("max-width: 682sp")
++    condition ("max-width: 760sp")
+ 
+     setters {
