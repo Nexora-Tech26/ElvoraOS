@@ -118,3 +118,41 @@ chroot "$stage" bash /tmp/gallery-source.sh
 cp "$stage/home/builder/gallery-elvora-source.tar.gz" "$out/../"
 mkdir -p "$base/tmp/elvora-gallery"
 cp "$stage"/home/builder/loupe_*.deb "$base/tmp/elvora-gallery/"
+
+# Part 137: keep build dependencies inside the source builder.
+install -m644 build/editor-controls.py tests/part137-gate.py "$stage/tmp/"
+mkdir -p "$base/tmp/elvora-137"
+for app in gnome-text-editor gnome-console; do
+  chroot "$stage" env DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends "$app"
+  chroot "$stage" runuser -u builder -- env DEB_BUILD_OPTIONS="nocheck parallel=2" bash -eus -- "$app" <<'BUILD'
+set -o pipefail
+app=$1
+cd /home/builder
+mkdir "src-$app"
+cd "src-$app"
+apt-get source "$app"
+cd "$app"-*/
+case "$app" in
+  gnome-console) ui=src/kgx-window.ui; kind=console ;;
+  gnome-text-editor) ui=src/editor-window.ui; kind=editor ;;
+esac
+cp "$ui" ../original.ui
+python3 /tmp/editor-controls.py "$ui"
+python3 /tmp/part137-gate.py ../original.ui "$ui" "$kind"
+version=$(dpkg-parsechangelog -SVersion)
+{
+  echo "$app (${version}+elvora137) resolute; urgency=medium"
+  echo
+  echo '  * Integrate Elvora Material header and tab controls.'
+  echo
+  echo " -- ElvoraOS <build@elvora.invalid>  $(date -R)"
+  echo
+  cat debian/changelog
+} > debian/changelog.new
+mv debian/changelog.new debian/changelog
+tar -czf "../$app-elvora-source.tar.gz" .
+dpkg-buildpackage -us -uc -b -j2
+BUILD
+  cp "$stage/home/builder/src-$app/$app-elvora-source.tar.gz" "$out/../"
+  cp "$stage/home/builder/src-$app/${app}_"*.deb "$base/tmp/elvora-137/"
+done

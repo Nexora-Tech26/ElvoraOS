@@ -68,3 +68,44 @@ mediacontrols scale highlight, .player-toolbar scale highlight {
   background-color: var(--accent-bg-color);
   border-radius: 12px;
 }
+
+/* Part 137: preserve native split views, editor margins and VTE cell metrics. */
+.org-gnome-TextEditor headerbar, .terminal-window headerbar {
+  padding: 4px 8px;
+}
+.org-gnome-TextEditor tabbar tab, .terminal-window tabbar tab {
+  margin: 3px 2px;
+  border-radius: 12px;
+  transition: background-color 170ms ease-out;
+}
+.org-gnome-TextEditor tabbar tab:selected, .terminal-window tabbar tab:selected {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, var(--headerbar-bg-color));
+}
+button.elvora-editor-new, button.elvora-console-new {
+  border-radius: 18px;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0 5px;
+}
+button.elvora-editor-new:hover, button.elvora-console-new:hover {
+  border-radius: 11px;
+}
+.elvora-editor-menu > button, .elvora-console-menu > button,
+button.elvora-editor-menu, button.elvora-console-search, button.elvora-editor-sidebar,
+button.elvora-editor-open { border-radius: 14px; }
+button.elvora-console-minus, button.elvora-console-plus {
+  background-color: var(--card-bg-color);
+  transition: background-color 170ms ease-out, border-radius 170ms ease-out;
+}
+button.elvora-console-minus:dir(ltr), button.elvora-console-plus:dir(rtl) {
+  border-radius: 18px 5px 5px 18px;
+}
+button.elvora-console-plus:dir(ltr), button.elvora-console-minus:dir(rtl) {
+  border-radius: 5px 18px 18px 5px;
+}
+button.elvora-console-plus:hover, button.elvora-console-minus:hover {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=136
+part=137
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -59,6 +59,11 @@ sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-clocks | tee "$out/clo
 sudo rm -r "$root/tmp/elvora-clocks"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-gallery/*.deb'
 sudo chroot "$root" dpkg-query -W -f='${Version}\n' loupe | tee "$out/gallery-version.txt" | grep -F '+elvora135'
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-137/*.deb'
+for app in gnome-console gnome-text-editor; do
+  sudo chroot "$root" dpkg-query -W -f='${Version}\n' "$app" | tee "$out/$app-version.txt" | grep -F '+elvora137'
+done
+sudo rm -r "$root/tmp/elvora-137"
 sudo rm -r "$root/tmp/elvora-gallery"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-weather/*.deb'
 sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-weather | tee "$out/weather-version.txt" | grep -F '+elvora133'
