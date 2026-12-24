@@ -58,5 +58,13 @@
       "license": "GPL-2.0-or-later",
       "project": "GNOME/gnome-contacts"
     }
+  ],
+  "gallery": [
+    {
+      "file": "gallery/50-controls.patch",
+      "revision": "61d50537d1b54eafc64e05f37cf52c71b818dd3c",
+      "license": "GPL-3.0-or-later",
+      "project": "GNOME/loupe"
+    }
   ]
 }

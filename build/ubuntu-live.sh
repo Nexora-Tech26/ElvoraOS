@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=134
+part=135
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -57,6 +57,9 @@ sudo rm -r "$root/tmp/elvora-calculator"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-clocks/*.deb'
 sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-clocks | tee "$out/clocks-version.txt" | grep -F '+elvora132'
 sudo rm -r "$root/tmp/elvora-clocks"
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-gallery/*.deb'
+sudo chroot "$root" dpkg-query -W -f='${Version}\n' loupe | tee "$out/gallery-version.txt" | grep -F '+elvora135'
+sudo rm -r "$root/tmp/elvora-gallery"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-weather/*.deb'
 sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-weather | tee "$out/weather-version.txt" | grep -F '+elvora133'
 sudo rm -r "$root/tmp/elvora-weather"

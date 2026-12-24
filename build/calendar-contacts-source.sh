@@ -9,7 +9,7 @@ for app in calendar contacts; do
   apt-get source "gnome-$app"
   cd gnome-"$app"-*/
   version=$(dpkg-parsechangelog -SVersion)
-  case "${version#*:}" in 50.*) ;; *) echo "Unsupported $app $version" >&2; exit 1;; esac
+  case "$app-${version#*:}" in calendar-50.*|contacts-49.*|contacts-50.*) ;; *) echo "Unsupported $app $version" >&2; exit 1;; esac
   case "$app" in
     calendar) ui=src/gui/gcal-window.blp;;
     contacts) ui=data/ui/contacts-main-window.blp;;

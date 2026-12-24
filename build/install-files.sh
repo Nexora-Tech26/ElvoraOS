@@ -110,3 +110,11 @@ for app in calendar contacts; do
   cp "$stage/home/builder/$app-elvora-source.tar.gz" "$out/../"
   cp "$stage/home/builder/gnome-${app}_"*.deb "$base/tmp/elvora-134/"
 done
+
+install -m644 build/gallery-source.sh "$stage/tmp/gallery-source.sh"
+install -m644 patches/gallery/50-controls.patch "$stage/tmp/gallery.patch"
+install -m644 tests/part135-gate.py "$stage/tmp/check-gallery.py"
+chroot "$stage" bash /tmp/gallery-source.sh
+cp "$stage/home/builder/gallery-elvora-source.tar.gz" "$out/../"
+mkdir -p "$base/tmp/elvora-gallery"
+cp "$stage"/home/builder/loupe_*.deb "$base/tmp/elvora-gallery/"

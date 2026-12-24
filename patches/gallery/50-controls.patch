@@ -1,0 +1,98 @@
+diff --git a/data/resources/style.css b/data/resources/style.css
+index ec09c72..3310139 100644
+--- a/data/resources/style.css
++++ b/data/resources/style.css
+@@ -13,4 +13,29 @@
+ 
+ /* Overlay controls for prev/next and zoom */
++.osd-box.elvora-gallery { border-radius: 24px; }
++.elvora-gallery button.elvora-leading,
++.elvora-gallery button.elvora-trailing {
++  background-color: color-mix(in srgb, currentColor 8%, transparent);
++  transition: background-color 140ms ease-out, border-radius 180ms ease-out;
++}
++.elvora-gallery .elvora-leading:dir(ltr), .elvora-gallery .elvora-trailing:dir(rtl) {
++  border-radius: 22px 6px 6px 22px;
++}
++.elvora-gallery .elvora-trailing:dir(ltr), .elvora-gallery .elvora-leading:dir(rtl) {
++  border-radius: 6px 22px 22px 6px;
++}
++.elvora-gallery button.flat:hover {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 25%, transparent);
++}
++.elvora-gallery button.flat:active {
++  border-radius: 10px;
++  color: var(--accent-fg-color);
++  background-color: var(--accent-bg-color);
++}
++.elvora-gallery button:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -3px;
++}
++
+ .osd-box {
+   border-radius: 12px;
+diff --git a/src/widgets/image_view.ui b/src/widgets/image_view.ui
+index ff1a064..0045caf 100644
+--- a/src/widgets/image_view.ui
++++ b/src/widgets/image_view.ui
+@@ -15,7 +15,8 @@
+             <property name="valign">end</property>
+             <property name="halign">start</property>
+-            <property name="spacing">6</property>
++            <property name="spacing">2</property>
+             <style>
+               <class name="osd-box" />
++              <class name="elvora-gallery" />
+             </style>
+             <child>
+@@ -26,4 +27,5 @@
+                 <property name="tooltip-text" translatable="yes">Previous Image</property>
+                 <style>
++                  <class name="elvora-leading" />
+                   <class name="flat" />
+                 </style>
+@@ -36,4 +38,5 @@
+                 <property name="tooltip-text" translatable="yes">Next Image</property>
+                 <style>
++                  <class name="elvora-trailing" />
+                   <class name="flat" />
+                 </style>
+@@ -51,4 +54,5 @@
+             <style>
+               <class name="osd-box" />
++              <class name="elvora-gallery" />
+             </style>
+ 
+@@ -57,7 +61,8 @@
+                 <property name="reveal-child" bind-source="LpImageView" bind-property="zoom-toggle-state" bind-flags="sync-create" />
+                 <property name="transition-type">slide-left</property>
++                <property name="transition-duration">190</property>
+                 <child>
+                   <object class="GtkBox">
+-                    <property name="spacing">6</property>
++                    <property name="spacing">2</property>
+                     <child>
+                       <object class="GtkButton" id="zoom_out">
+@@ -66,4 +71,5 @@
+                         <property name="tooltip-text" translatable="yes">Zoom Out</property>
+                         <style>
++                          <class name="elvora-leading" />
+                           <class name="flat" />
+                         </style>
+@@ -77,4 +83,5 @@
+                         <property name="tooltip-text" translatable="yes">Zoom In</property>
+                         <style>
++                          <class name="elvora-trailing" />
+                           <class name="flat" />
+                         </style>
+diff --git a/src/widgets/image_window.ui b/src/widgets/image_window.ui
+index 113dc0c..b5e526d 100644
+--- a/src/widgets/image_window.ui
++++ b/src/widgets/image_window.ui
+@@ -183,4 +183,5 @@
+                       <object class="GtkRevealer">
+                         <property name="transition-type">slide-up</property>
++                <property name="transition-duration">190</property>
+                         <property name="reveal-child" bind-source="properties_button" bind-property="active" bind-flags="bidirectional|sync-create" />
+                         <style>
