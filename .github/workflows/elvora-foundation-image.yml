@@ -22,6 +22,8 @@ on:
       - 'tests/part128-gate.py'
       - 'tests/part129-gate.py'
       - 'tests/part130-gate.py'
+      - 'tests/part131-gate.py'
+      - 'build/calculator-source.sh'
       - 'build/install-sweet.sh'
       - 'build/settings-source.sh'
       - 'tests/files-runtime.py'
@@ -168,6 +170,8 @@ jobs:
           python3 tests/part128-gate.py
           python3 tests/part129-gate.py
           python3 tests/part130-gate.py
+          python3 tests/part131-gate.py
+          bash -n build/calculator-source.sh
           bash -n build/install-sweet.sh
           bash -n build/settings-source.sh
           python3 -m py_compile tests/files-runtime.py
@@ -291,14 +295,14 @@ jobs:
       - name: Install and authenticate to disposable VM
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part130-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part131-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part130-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part131-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part130-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part131-AMD64.iso
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('nautilus-elvora-source.tar.gz') != ''
         with:

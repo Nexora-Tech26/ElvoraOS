@@ -74,3 +74,11 @@ for deb in "$stage"/home/builder/gnome-control-center*.deb; do
   esac
 done
 test -f "$base"/tmp/elvora-settings/gnome-control-center_*.deb
+
+install -m644 build/calculator-source.sh "$stage/tmp/calculator-source.sh"
+install -m644 patches/calculator/50-layout.patch "$stage/tmp/calculator.patch"
+install -m644 tests/part131-gate.py "$stage/tmp/check-calculator.py"
+chroot "$stage" bash /tmp/calculator-source.sh
+cp "$stage/home/builder/calculator-elvora-source.tar.gz" "$out/../"
+mkdir -p "$base/tmp/elvora-calculator"
+cp "$stage"/home/builder/gnome-calculator_*.deb "$base/tmp/elvora-calculator/"

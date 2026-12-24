@@ -18,5 +18,13 @@
       "license": "GPL-2.0-or-later",
       "project": "GNOME/gnome-control-center"
     }
+  ],
+  "calculator": [
+    {
+      "file": "calculator/50-layout.patch",
+      "revision": "d0694c1c308eae167606bffd688ce2eb8cb5bcbd",
+      "license": "GPL-3.0-or-later",
+      "project": "GNOME/gnome-calculator"
+    }
   ]
 }

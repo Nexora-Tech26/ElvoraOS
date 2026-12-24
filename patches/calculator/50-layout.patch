@@ -1,0 +1,53 @@
+diff --git a/src/ui/buttons-basic.blp b/src/ui/buttons-basic.blp
+index 9a4f893..1238703 100644
+--- a/src/ui/buttons-basic.blp
++++ b/src/ui/buttons-basic.blp
+@@ -5,4 +5,5 @@ template $BasicButtonPanel: Adw.Bin {
+   styles [
+     "math-buttons",
++    "elvora-basic",
+   ]
+ 
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 5c6ca17..b916c44 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -1,2 +1,38 @@
++/* Elvora Calculator */
++.display-container:not(.programming) { border-radius: 22px; }
++.elvora-basic.math-buttons grid.buttons { border-spacing: 4px 6px; }
++.elvora-basic grid.buttons > button {
++  border-radius: 14px;
++  transition: background-color 140ms ease-out, border-radius 180ms ease-out;
++}
++.elvora-basic grid.buttons > button.number-button,
++.elvora-basic grid.buttons > button.numeric-point-button {
++  border-radius: 28px;
++  background-color: color-mix(in srgb, currentColor 9%, transparent);
++}
++.elvora-basic grid.buttons > button.operator-button {
++  border-radius: 22px 9px;
++  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent);
++}
++.elvora-basic grid.buttons > button.clear-button {
++  border-radius: 9px 24px;
++  background-color: color-mix(in srgb, var(--destructive-bg-color) 18%, transparent);
++}
++.elvora-basic grid.buttons > button.suggested-action {
++  border-radius: 32px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-basic grid.buttons > button:hover { border-radius: 18px; }
++.elvora-basic grid.buttons > button:active,
++.elvora-basic grid.buttons > button.keyboard-activating {
++  border-radius: 7px;
++  transition-duration: 75ms;
++}
++.elvora-basic grid.buttons > button:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -4px;
++}
++
+ /* Display container */
+ 
