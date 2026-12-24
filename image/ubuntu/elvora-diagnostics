@@ -48,8 +48,8 @@ def evaluate(manifest, installed, configured, disabled, master_disabled,
         for uuid in sorted(active & DOCKS):
             issue("warning", "possible-duplicate-dock", uuid)
     if appearance:
-        if appearance.get("icon-theme") != "Hatter":
-            issue("warning", "icon-theme-differs-from-default", "Hatter")
+        if appearance.get("icon-theme") not in ("BeautySolar", "Hatter"):
+            issue("warning", "icon-theme-differs-from-default", "BeautySolar")
         for key in ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled"):
             if appearance.get(key) is False:
                 issue("warning", "material-theme-layer-disabled", key)

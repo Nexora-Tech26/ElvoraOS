@@ -35,3 +35,7 @@ for key in ("panel-blur", "applications-blur"):
     assert "possible-blur-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
     assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}
 print("ELVORA_DIAGNOSTICS_GATE_OK")
+
+for icons in ("BeautySolar", "Hatter", "Unknown"):
+    report = evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme": icons})
+    assert ("icon-theme-differs-from-default" in codes(report)) == (icons == "Unknown")
