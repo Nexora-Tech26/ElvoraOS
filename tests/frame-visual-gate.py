@@ -43,6 +43,19 @@ for f in fixtures:
             if edge in ("left","right"): y+=l["length"]/2;x+=(1 if edge=="left" else -1)*l["depth"]/2
             else: x+=l["length"]/2;y+=(1 if edge=="top" else -1)*l["depth"]/2
             assert pixel(result,x,y,scale)==255
+            # At three points along each attachment the contour must meet the
+            # frame across the entire seam, even at fractional device scales.
+            for fraction in (.25,.5,.75):
+                u=l["length"]*fraction
+                for inset in (-1,0,1,2):
+                    xx,yy=o["x"],o["y"]
+                    if edge in ("left","right"):
+                        xx+=inset if edge=="left" else -inset
+                        yy+=u
+                    else:
+                        yy+=inset if edge=="top" else -inset
+                        xx+=u
+                    assert max(pixel(whole,xx,yy,scale),pixel(result,xx,yy,scale))>=250, (panel.get("name",edge),scale,xx,yy)
 if len(sys.argv)>1:
     # Production contours, one panel per tile. The old diagnostic overlaid
     # every panel at once, giving a misleading impression of the desktop.

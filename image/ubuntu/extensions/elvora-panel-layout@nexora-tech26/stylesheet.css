@@ -65,18 +65,18 @@
 }
 .elvora-frame-preview:hover,
 .elvora-frame-preview:checked { border-width: 2px; }
-.elvora-frame-preview:focus { border: 2px solid #D6BDF7; }
+.elvora-frame-preview:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 
 /* Part 99: compact workspace rail; dynamic contrasting colors are owned
    by the rail itself, never the existing topbar. */
 .elvora-workspace-marker { border-radius: 12px; }
 .elvora-workspace-button { border-radius: 12px; padding: 0; font-size: 13px; font-weight: bold; }
-.elvora-workspace-button:focus { border: 2px solid #D6BDF7; }
+.elvora-workspace-button:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-workspace-button:hover { border: 1px solid rgba(145,145,145,0.8); }
 
 /* Part 100: framed clock and calendar, scoped from native DateMenu. */
 .elvora-frame-clock { border-radius: 14px; padding: 2px; font-size: 11px; font-weight: bold; }
-.elvora-frame-clock:focus { border: 2px solid #D6BDF7; }
+.elvora-frame-clock:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-frame-calendar { spacing: 6px; padding: 2px; }
 .elvora-frame-calendar-title { font-size: 18px; font-weight: bold; }
 .elvora-frame-calendar .calendar { border-radius: 18px; padding: 0; }
@@ -87,7 +87,7 @@
 /* Part 102: scoped Material Expressive control tiles. */
 .elvora-control-trigger { border-radius: 17px; padding: 3px; }
 .elvora-control-trigger:hover, .elvora-control-trigger:checked { background-color: rgba(145,145,145,0.22); }
-.elvora-control-trigger:focus { border: 2px solid -st-accent-color; }
+.elvora-control-trigger:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-control-content { spacing: 9px; padding: 3px; }
 .elvora-control-heading { font-size: 19px; font-weight: bold; padding: 4px; }
 .elvora-control-row { spacing: 8px; }
@@ -96,7 +96,7 @@
 .elvora-control-label { font-weight: bold; }
 .elvora-control-subtitle { font-size: 11px; }
 .elvora-control-active { border-radius: 30px; border: 2px solid -st-accent-color; background-color: rgba(145,145,145,0.30); }
-.elvora-control-tile:focus, .elvora-control-action:focus { border: 2px solid -st-accent-color; }
+.elvora-control-tile:focus, .elvora-control-action:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-control-tile:insensitive { opacity: 0.6; }
 .elvora-control-action { border-radius: 15px; padding: 8px; background-color: rgba(145,145,145,0.14); font-size: 12px; }
 .elvora-control-action:hover { background-color: rgba(145,145,145,0.25); }
@@ -117,7 +117,7 @@
 /* Part 104: scoped media/display surface and native accessible slider. */
 .elvora-media-trigger { border-radius: 16px 0 0 16px; padding: 2px; }
 .elvora-media-trigger:hover, .elvora-media-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-media-trigger:focus, .elvora-media-action:focus { border: 2px solid -st-accent-color; }
+.elvora-media-trigger:focus, .elvora-media-action:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-media-content { spacing: 7px; }
 .elvora-media-heading { font-size: 19px; font-weight: bold; }
 .elvora-media-heading-small { font-weight: bold; }
@@ -131,7 +131,7 @@
 /* Part 105: palette-owned power controls, no native Shell theme overrides. */
 .elvora-power-trigger { border-radius: 16px 0 0 16px; padding: 2px; }
 .elvora-power-trigger:hover, .elvora-power-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-power-trigger:focus, .elvora-power-action:focus { border: 2px solid -st-accent-color; }
+.elvora-power-trigger:focus, .elvora-power-action:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-power-content { spacing: 8px; }
 .elvora-power-body { spacing: 7px; }
 .elvora-power-heading { font-size: 19px; font-weight: bold; }
@@ -145,7 +145,7 @@
 /* Part 106: independently owned Start surfaces, not native app-grid styling. */
 .elvora-start-trigger { border-radius: 22px 22px 0 0; padding: 3px; }
 .elvora-start-trigger:hover, .elvora-start-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-start-trigger:focus, .elvora-start-result:focus { border: 2px solid -st-accent-color; }
+.elvora-start-trigger:focus, .elvora-start-result:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-start-content { spacing: 10px; }
 .elvora-start-search { border-radius: 25px; padding: 10px 14px; background-color: rgba(128,128,128,0.18); }
 .elvora-start-list { spacing: 5px; }
@@ -161,7 +161,7 @@
 
 .elvora-system-menu-trigger { border-radius: 0 0 18px 18px; padding: 3px 8px; }
 .elvora-system-menu-trigger:hover, .elvora-system-menu-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-system-menu-trigger:focus, .elvora-system-menu-item:focus { border: 2px solid -st-accent-color; }
+.elvora-system-menu-trigger:focus, .elvora-system-menu-item:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-system-menu-content { spacing: 6px; }
 .elvora-system-menu-title { font-size: 21px; font-weight: bold; padding: 4px 10px; }
 .elvora-system-menu-heading { font-size: 12px; font-weight: bold; padding: 5px 10px; }
@@ -171,7 +171,7 @@
 
 .elvora-global-menu-trigger { border-radius: 0 0 18px 18px; padding: 3px 12px; }
 .elvora-global-menu-trigger:hover, .elvora-global-menu-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-global-menu-trigger:focus, .elvora-global-menu-item:focus { border: 2px solid -st-accent-color; }
+.elvora-global-menu-trigger:focus, .elvora-global-menu-item:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-global-menu-content { spacing: 6px; }
 .elvora-global-menu-heading { font-size: 19px; font-weight: bold; padding: 6px 10px; }
 .elvora-global-menu-item { border-radius: 18px; padding: 8px 12px; background-color: rgba(128,128,128,0.13); }
@@ -182,7 +182,7 @@
 
 .elvora-notch-trigger { border-radius: 0 0 18px 18px; padding: 2px 6px; font-weight: bold; }
 .elvora-notch-trigger:hover, .elvora-notch-trigger:checked { box-shadow: inset 0 0 0 2px rgba(145,145,145,0.65); }
-.elvora-notch-trigger:focus, .elvora-notch-action:focus { border: 2px solid -st-accent-color; }
+.elvora-notch-trigger:focus, .elvora-notch-action:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
 .elvora-notch-content { spacing: 9px; }
 .elvora-notch-row { spacing: 6px; }
 .elvora-notch-heading { font-size: 15px; font-weight: bold; padding: 4px 8px; }

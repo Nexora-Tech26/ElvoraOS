@@ -55,6 +55,8 @@ Preserve existing functionality during migration.
 | 100 | Bottom-left frame clock and attached calendar with GNOME calendar-server events; native clock fallback |
 | 101 | Hover and grouped-window previews, keyboard focus navigation, favorite reordering and drag isolation |
 | 102 | Lower-left Control Center, animated bottom-right attachment, native Wi-Fi/Bluetooth and theme controls |
+| 103–141 | Material Expressive implementation and regression testing (see detailed UI roadmap) |
+| 142 | Final redesign checks, recovery, VM login and ISO size report |
 | 143 | Dynamic wallpapers, light and dark themes (original 88; consolidate with Part 89) |
 | 144 | System sounds and animation polish (original 89) |
 | 145 | Stabilization, optimization and regression testing (original 90) |

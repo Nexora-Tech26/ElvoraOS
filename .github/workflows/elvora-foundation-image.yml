@@ -28,6 +28,7 @@ on:
       - 'tests/part134-gate.py'
       - 'tests/part135-gate.py'
       - 'tests/part139-gate.py'
+      - 'tests/part142-gate.py'
       - 'tests/part141-session.mjs'
       - 'tests/part141-apps.py'
       - 'tests/part138-gate.py'
@@ -135,6 +136,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Preflight build sources
+        id: preflight
         run: |
           set -euo pipefail
           for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh build/install-meowterial.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
@@ -278,6 +280,7 @@ jobs:
           node tests/notifications-layout-gate.mjs
           node tests/session-lifecycle-gate.mjs
           node tests/part141-session.mjs
+          python3 tests/part142-gate.py
           python3 tests/diagnostics-gate.py
           python3 -m py_compile image/ubuntu/elvora_appearance_presets.py image/ubuntu/elvora-appearance build/configure-global-menu.py build/configure-kiwi.py build/generate-design-tokens.py ui/toolkit/elvora_ui.py ui/toolkit/elvora_geometry.py tests/toolkit-gate.py tests/shell-extension-gate.py
           python3 tests/shell-extension-gate.py --check-panel-css image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css
@@ -304,12 +307,16 @@ jobs:
       - name: Check GTK3 themes under Xvfb
         run: GSETTINGS_BACKEND=memory timeout 60s xvfb-run -a /usr/bin/python3 tests/part121-gate.py
       - name: Raster frame visual regression
+        id: visual
         run: /usr/bin/python3 tests/frame-visual-gate.py foundation-output/frame-preview.png
-      - run: |
+      - name: Build native image
+        id: build
+        run: |
           sudo ln -sf gutsy /usr/share/debootstrap/scripts/resolute
           bash -n build/ubuntu-live.sh
           bash build/ubuntu-live.sh
       - name: Verify ISO and boot
+        id: boot
         run: |
           set -euo pipefail
           cd foundation-output
@@ -324,16 +331,26 @@ jobs:
           fi
           python3 ../tests/boot-timing.py "$ELVORA_ARCH" > boot-timing.json
       - name: Install and authenticate to disposable VM
+        id: plain
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part141-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part142-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
+        id: encrypted
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part141-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part142-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
+        id: budget
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part141-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part142-AMD64.iso
+      - name: Check final redesign evidence
+        if: always()
+        run: |
+          python3 tests/part142-gate.py foundation-output \
+            preflight=${{ steps.preflight.outcome }} visual=${{ steps.visual.outcome }} \
+            build=${{ steps.build.outcome }} boot=${{ steps.boot.outcome }} \
+            plain=${{ steps.plain.outcome }} encrypted=${{ steps.encrypted.outcome }} budget=${{ steps.budget.outcome }}
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('nautilus-elvora-source.tar.gz') != ''
         with:
