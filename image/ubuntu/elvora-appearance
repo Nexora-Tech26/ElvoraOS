@@ -69,6 +69,20 @@ class Appearance(Adw.Application):
         if schema:
             self.shell=Gio.Settings.new("org.elvora.shell.appearance")
             glass=Adw.PreferencesGroup(title="Shell surfaces",description="Dynamic Material colors with optional translucent, blurred surfaces.")
+            self.profile=Adw.ComboRow(title="Material style",
+                model=Gtk.StringList.new(["Sweet Material", "Normal Material"]))
+            self.profile.set_selected(0 if self.shell.get_boolean("sweet-material") else 1)
+            def select_profile(row, *_):
+                sweet=row.get_selected()==0
+                self.interface.set_string("icon-theme","BeautySolar" if sweet else "Hatter")
+                self.interface.set_string("gtk-theme","Sweet-Dark" if sweet else "Elvora-Material")
+                if sweet:
+                    self.interface.set_string("color-scheme","prefer-dark")
+                    self.shell.set_double("frame-opacity",0.80)
+                self.shell.set_boolean("frosted-glass",sweet)
+                self.shell.set_boolean("sweet-material",sweet)
+            self.profile.connect("notify::selected",select_profile)
+            glass.add(self.profile)
             self.glass=Adw.SwitchRow(title="Frosted Glass",subtitle="Frame and attached panels")
             self.shell.bind("frosted-glass",self.glass,"active",Gio.SettingsBindFlags.DEFAULT)
             glass.add(self.glass)
@@ -139,6 +153,12 @@ class Appearance(Adw.Application):
         assert self.mode.get_selected() == 0
         assert self.interface.get_string("color-scheme") == "default"
         if hasattr(self,"shell"):
+            assert self.profile.get_selected()==0
+            self.profile.set_selected(1)
+            assert self.interface.get_string("icon-theme")=="Hatter" and not self.glass.get_active()
+            self.profile.set_selected(0)
+            assert self.interface.get_string("icon-theme")=="BeautySolar" and self.glass.get_active()
+            assert self.interface.get_string("gtk-theme")=="Sweet-Dark"
             self.glass.set_active(True)
             assert self.shell.get_boolean("frosted-glass")
             self.widget_rows["clock"].set_active(True)

@@ -113,6 +113,14 @@ def build_palette(seed, mode, defaults=None):
             "palettes":palettes, "active":palettes[mode]}
 
 
+def sweet_palette(mode):
+    result = build_palette("#A768FF", mode)
+    result["palettes"]["dark"].update(background="#161124", frame="#241832",
+        surface="#302040", primary="#D1A5FF", onPrimary="#28133F", text="#F8EEFF",
+        muted="#D3BCD9", outline="#AE87CE")
+    return result
+
+
 def accessible_palette(result):
     """Provide deterministic high contrast pairs for consumers including Qt."""
     palettes = {}

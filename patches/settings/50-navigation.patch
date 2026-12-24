@@ -86,10 +86,26 @@ index 82d3c5c..0fe57bd 100644
              search-mode: bind search_bar.search-mode-enabled no-sync-create bidirectional;
              search-query: bind search_entry.text no-sync-create;
 diff --git a/shell/style.css b/shell/style.css
-index dc77f91..b312fd5 100644
+index dc77f91..1c65bc0 100644
 --- a/shell/style.css
 +++ b/shell/style.css
-@@ -1,2 +1,68 @@
+@@ -1,2 +1,84 @@
++.elvora-settings .elvora-tabs button,
++.elvora-settings .boxed-list > row.activatable,
++.elvora-settings .elvora-speaker-test,
++.elvora-settings .elvora-find,
++.elvora-settings .elvora-query {
++  transition: background-color 160ms ease-out, color 160ms ease-out,
++              border-radius 220ms cubic-bezier(0.2, 0, 0, 1);
++}
++.elvora-settings .elvora-query:focus-within { border-radius: 12px; }
++.elvora-settings .elvora-tabs button:active,
++.elvora-settings .elvora-speaker-test:active,
++.elvora-settings .elvora-find:active {
++  border-radius: 8px;
++  transition-duration: 85ms;
++}
++
 +.elvora-settings .boxed-list {
 +  border-radius: 20px;
 +}

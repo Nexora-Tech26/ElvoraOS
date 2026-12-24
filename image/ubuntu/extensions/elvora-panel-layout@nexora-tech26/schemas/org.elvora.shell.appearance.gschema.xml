@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist><schema id="org.elvora.shell.appearance" path="/org/elvora/shell/appearance/">
-  <key name="frosted-glass" type="b"><default>false</default></key>
+  <key name="sweet-material" type="b"><default>true</default></key>
+  <key name="frosted-glass" type="b"><default>true</default></key>
   <key name="frame-opacity" type="d"><range min="0.55" max="0.95"/><default>0.80</default></key>
   <key name="desktop-widgets" type="as"><default>[]</default></key>
   <key name="widget-layout" type="s"><default>'{}'</default></key>

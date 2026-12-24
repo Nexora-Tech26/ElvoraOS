@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=129
+part=130
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -49,7 +49,7 @@ python3 tests/part125-gate.py "$root/usr/bin/nautilus" | tee "$out/files-ui.txt"
 python3 tests/part126-gate.py "$root/usr/bin/nautilus" | tee "$out/files-geometry.txt"
 sudo rm -r "$root/tmp/elvora-files"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-settings/*.deb'
-sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-control-center | tee "$out/settings-version.txt" | grep -F '+elvora129'
+sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-control-center | tee "$out/settings-version.txt" | grep -F '+elvora130'
 sudo rm -r "$root/tmp/elvora-settings"
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do
@@ -69,6 +69,7 @@ sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
 bash build/install-hatter.sh "$root" "$work"
+bash build/install-sweet.sh "$root" "$work"
 sudo test -s "$root/usr/share/icons/Hatter/scalable/apps/system-software-install.svg"
 bash build/install-blur.sh "$root" "$work" "$out"
 bash build/install-openbar.sh "$root" "$work" "$out"
@@ -171,7 +172,7 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 sudo chroot "$root" fc-match Inter | grep -i Inter
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "gtk-theme='Elvora-Material'" "icon-theme='Hatter'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "gtk-theme='Sweet-Dark'" "icon-theme='BeautySolar'" "font-name='Inter 11'" "show-battery-percentage=true" "document-font-name='Inter 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
@@ -198,7 +199,7 @@ bash build/install-gdm-theme.sh "$root" "$out"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
 sudo install -Dm755 image/ubuntu/elvora-diagnostics "$root/usr/local/bin/elvora-diagnostics"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory /usr/local/bin/elvora-diagnostics --installed-only --strict --json | tee "$out/desktop-diagnostics.json"
-sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'Hatter'"
+sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'BeautySolar'"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions | grep -F 'elvora-launcher@nexora-tech26'
 sudo chroot "$root" test -x /usr/bin/Xwayland
 sudo chroot "$root" dpkg-query -W xwayland gnome-shell

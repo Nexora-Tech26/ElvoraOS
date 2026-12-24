@@ -17,7 +17,7 @@ patch --batch --forward --fuzz=0 -p1 < /tmp/settings.patch
 python3 /tmp/check-settings.py ../original.blp shell/cc-window.blp
 python3 /tmp/check-components.py ../before-settings .
 {
-  echo "gnome-control-center (${version}+elvora129) resolute; urgency=medium"
+  echo "gnome-control-center (${version}+elvora130) resolute; urgency=medium"
   echo
   echo '  * Elvora Settings adaptive panels, cards and tabs.'
   echo

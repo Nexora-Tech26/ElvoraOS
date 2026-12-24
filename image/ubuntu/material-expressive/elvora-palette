@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 import tempfile
 from urllib.parse import urlparse, unquote
-from palette import accessible_palette, build_palette, wallpaper_seed, gtk_css, shell_css
+from palette import sweet_palette, accessible_palette, build_palette, wallpaper_seed, gtk_css, shell_css
 
 TOKENS = Path("/usr/share/elvora/material-expressive/tokens.json")
 MAX_FILE = 64 * 1024 * 1024
@@ -97,6 +97,7 @@ def run(watch):
             return
         interface=Gio.Settings.new("org.gnome.desktop.interface")
         background=Gio.Settings.new("org.gnome.desktop.background")
+        appearance=Gio.Settings.new("org.elvora.shell.appearance")
         accessibility=Gio.Settings.new("org.gnome.desktop.a11y.interface")
         pending=0
         def refresh():
@@ -109,7 +110,7 @@ def run(watch):
                 seed=sample_file(local_wallpaper(background.get_string(key)))
                 if seed:
                     break
-            result=build_palette(seed,mode,defaults())
+            result=sweet_palette(mode) if appearance.get_boolean("sweet-material") else build_palette(seed,mode,defaults())
             if accessibility.get_boolean("high-contrast"):
                 result=accessible_palette(result)
             publish(directory,result)
@@ -128,6 +129,7 @@ def run(watch):
         if watch:
             for key in ("picture-uri","picture-uri-dark"):
                 background.connect("changed::"+key,changed)
+            appearance.connect("changed::sweet-material",changed)
             accessibility.connect("changed::high-contrast",changed)
             interface.connect("changed::color-scheme",changed)
             interface.connect("changed::gtk-theme",changed)
