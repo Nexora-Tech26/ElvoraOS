@@ -31,3 +31,23 @@ headerbar button, actionbar button, .linked > button, button.pill {
 headerbar button.image-button:active, actionbar button.image-button:active {
   border-radius: 10px;
 }
+
+/* Shared surfaces and controls for Elvora windows only. */
+.elvora-app .boxed-list, .elvora-app .elvora-utility-result {
+  border-radius: 18px;
+}
+.elvora-app .boxed-list > row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.elvora-app button.suggested-action, .elvora-app button.destructive-action,
+.elvora-app .elvora-utility-actions button, .elvora-app button.installer-next {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 20px;
+  transition: background-color 170ms ease-out, border-radius 170ms ease-out;
+}
+.elvora-app button.suggested-action:active, .elvora-app button.destructive-action:active,
+.elvora-app .elvora-utility-actions button:active, .elvora-app button.installer-next:active {
+  border-radius: 12px;
+}

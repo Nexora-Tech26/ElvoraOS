@@ -61,6 +61,24 @@ class InstallerGate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse(data)
 
+    def test_installation_diagnostics(self):
+        import elvora_vm_target as target
+        disk = dict(model.sample_snapshot()["disks"][0], size_bytes=20_000_000_000)
+        self.assertEqual(target.install_blockers(None, disk, True, False), [])
+        issues = target.install_blockers("Missing UEFI", disk, False, True)
+        self.assertEqual(len(issues), 3)
+        self.assertIn("Missing UEFI", issues)
+        for changes, text in [({"size_bytes": 16 * 1024**3}, "too small"),
+                              ({"mounted": True}, "mounted"),
+                              ({"transport": "usb"}, "USB"),
+                              ({"path": "/dev/sda", "transport": "sata", "serial": "", "wwn": ""}, "identity")]:
+            result = target.install_blockers(None, {**disk, **changes}, True, False)
+            self.assertEqual(len(result), 1)
+            self.assertIn(text, result[0])
+        with patch.object(target.Path, "is_dir", return_value=False):
+            self.assertIn("UEFI", target.live_block_reason())
+            self.assertFalse(target.live_allowed())
+
     def test_live_vm_target_restrictions(self):
         import elvora_vm_target as target
         disk = model.sample_snapshot()["disks"][0]

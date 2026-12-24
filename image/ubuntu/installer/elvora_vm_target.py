@@ -13,21 +13,52 @@ SOURCE = Path("/cdrom/casper/filesystem.squashfs")
 def command(*args):
     return subprocess.check_output(args, text=True, timeout=8).strip()
 
-def live_allowed():
+def live_block_reason():
     try:
         if not Path("/sys/firmware/efi").is_dir():
-            return False
+            return "UEFI was not detected. Start the live image using UEFI firmware."
         if "boot=casper" not in Path("/proc/cmdline").read_text().split():
-            return False
+            return "This session was not started from the Elvora live ISO."
         if not SOURCE.is_file() or SOURCE.is_symlink():
-            return False
+            return "The original live system image is missing from /cdrom/casper."
         fstype, opts = command("findmnt", "-n", "-o", "FSTYPE,OPTIONS", "--target", str(SOURCE)).split(maxsplit=1)
         if fstype != "iso9660" or "ro" not in opts.split(","):
-            return False
+            return "The live image must be mounted as a read-only ISO."
         efivars = list(Path("/sys/firmware/efi/efivars").glob("SecureBoot-*"))
-        return len(efivars) == 1 and efivars[0].read_bytes()[4:5] == b"\x00"
+        if len(efivars) != 1:
+            return "Cannot verify Secure Boot. Check access to UEFI variables."
+        flag = efivars[0].read_bytes()[4:5]
+        if flag == b"\x01":
+            return "Secure Boot is enabled. This build cannot install with Secure Boot enabled."
+        if flag != b"\x00":
+            return "Cannot verify the Secure Boot state."
+        return None
     except (OSError, ValueError, subprocess.SubprocessError):
-        return False
+        return "Cannot verify the live media or firmware. Restart from the Elvora ISO."
+
+
+def live_allowed():
+    return live_block_reason() is None
+
+
+def install_blockers(session_error, disk, automatic, encrypted):
+    issues = [session_error] if session_error else []
+    if not disk:
+        issues.append("Choose a disk on the Storage page.")
+    elif not eligible(disk):
+        reason = model.disk_block_reason(disk, "uefi")
+        if not reason:
+            if disk.get("transport") not in {"nvme", "ata", "sata", "sas"}:
+                reason = "Unsupported disk connection. In a VM, use a dedicated VirtIO block disk."
+            else:
+                reason = "Cannot verify the disk identity. Check the device path, serial number or WWN."
+        issues.append(reason)
+    if not automatic:
+        issues.append("Manual partitioning is preview-only. Installation requires automatic partitioning.")
+    if encrypted:
+        issues.append("Encrypted installation is unavailable in this build. Continue only if an unencrypted disk is acceptable.")
+    return issues
+
 
 def fingerprint(disk):
     return hashlib.sha256(json.dumps([disk.get(k) for k in ("path","size_bytes","major_minor","serial","wwn")],

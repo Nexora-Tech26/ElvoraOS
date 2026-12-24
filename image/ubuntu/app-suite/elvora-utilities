@@ -36,9 +36,7 @@ class Utilities(Adw.Application):
         self.window.set_content(outer)
         css=Gtk.CssProvider()
         css.load_from_data(b"""
-            .elvora-utility-actions button { padding: 8px 18px; border-radius: 22px; }
-            .elvora-utility-actions button.suggested-action { border-radius: 22px 10px 22px 10px; }
-            .elvora-utility-result { border-radius: 24px; padding: 5px; background: @card_bg_color; }
+            .elvora-utility-result { padding: 5px; background: @card_bg_color; }
             .elvora-utility-result textview { background: transparent; }
         """)
         Gtk.StyleContext.add_provider_for_display(self.window.get_display(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -65,7 +63,7 @@ class Utilities(Adw.Application):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                       margin_top=16, margin_bottom=16, margin_start=16, margin_end=16)
         buttons = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
-                              max_children_per_line=4)
+                              min_children_per_line=1, max_children_per_line=4)
         buttons.add_css_class("elvora-utility-actions")
         box.append(buttons)
         view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
@@ -80,7 +78,7 @@ class Utilities(Adw.Application):
 
     def action(self, box, title, callback):
         button = Gtk.Button(label=title)
-        if title in ("Refresh","Choose files","Choose two files","Verify"):button.add_css_class("suggested-action")
+        if title in ("Refresh","Choose files","Choose two text files","Verify"):button.add_css_class("suggested-action")
         button.connect("clicked", lambda *_: callback())
         box.append(button)
 

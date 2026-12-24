@@ -9,7 +9,7 @@ import threading
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Gio, GLib
+from gi.repository import Pango, Adw, Gtk, Gio, GLib
 import elvora_installer_model as model
 import elvora_regions as regions
 import elvora_vm_target as vm_target
@@ -36,7 +36,8 @@ class Installer(Adw.Application):
     def __init__(self, testing=False, monitor_path=None):
         super().__init__(application_id="org.elvora.InstallMonitor" if monitor_path else "org.elvora.Installer")
         self.monitor_path = monitor_path
-        self.live_vm = not testing and not monitor_path and vm_target.live_allowed()
+        self.session_error = ("Preview mode cannot write to disks." if testing or monitor_path
+                              else vm_target.live_block_reason())
         self.installing = False
         self.real_install = False
         self.progress_source = 0
@@ -54,7 +55,7 @@ class Installer(Adw.Application):
 
     def build(self):
         self.window = Adw.ApplicationWindow(application=self, title="Install ElvoraOS",
-                                            default_width=1020, default_height=800)
+                                            default_width=960, default_height=680)
         from elvora_material.gtk4_theme import attach
         attach(self.window)
         toolbar = Adw.ToolbarView()
@@ -88,7 +89,11 @@ class Installer(Adw.Application):
             .installer-map { border-radius: 26px; padding: 8px; background: @card_bg_color; }
             .installer-step { border-radius: 22px; background: alpha(@accent_color, .13); padding: 9px 16px; }
             .installer-next { min-height: 38px; border-radius: 24px; padding: 0 22px; }
-            .installer-card { border-radius: 22px; }
+            .installer-card { border-radius: 16px; }
+            .installer-summary .installer-card { border-radius: 5px; box-shadow: none; }
+            .installer-summary .installer-card:first-child { border-radius: 18px 18px 5px 5px; }
+            .installer-summary .installer-card:last-child { border-radius: 5px 5px 18px 18px; }
+            .installer-notice { padding: 16px; border-radius: 18px; }
             .installer-footer { padding: 5px; }
         """)
         Gtk.StyleContext.add_provider_for_display(self.window.get_display(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -234,10 +239,19 @@ class Installer(Adw.Application):
         apps.append(label("CapCut is not offered as a verified native Linux package; Kdenlive and Shotcut are alternatives.", "dim-label"))
         review = self.page(PAGES[REVIEW], "Review installation",
                            "Check your selections before continuing. An actual installation requires explicit confirmation.")
-        self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        review.append(self.summary)
+        notice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        notice.add_css_class("card")
+        notice.add_css_class("installer-notice")
+        self.notice_title = label("", "heading")
         self.execution_info = label("")
-        review.append(self.execution_info)
+        notice.append(self.notice_title)
+        notice.append(self.execution_info)
+        self.review_description = review.get_last_child()
+        self.notice = notice
+        review.append(notice)
+        self.summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.summary.add_css_class("installer-summary")
+        review.append(self.summary)
         self.confirm_disk = Adw.EntryRow(title="Type ERASE followed by the exact disk path")
         confirm_group = Adw.PreferencesGroup()
         confirm_group.add(self.confirm_disk)
@@ -461,6 +475,9 @@ class Installer(Adw.Application):
             self.account_changed()
         elif index == REVIEW:
             self.render_review()
+        if index != REVIEW:
+            self.next.remove_css_class("destructive-action")
+            self.next.add_css_class("suggested-action")
         self.update_buttons()
 
     def update_buttons(self):
@@ -499,7 +516,7 @@ class Installer(Adw.Application):
     def row(self, box, title, value, icon=None, subtitle=None):
         # Plain Gtk.Label text: device strings cannot be interpreted as markup.
         line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
-                       margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+                       margin_top=11, margin_bottom=11, margin_start=16, margin_end=16)
         if icon:
             line.append(Gtk.Image.new_from_icon_name(icon))
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True)
@@ -509,7 +526,8 @@ class Installer(Adw.Application):
         line.append(content)
         value_label = label(str(value))
         value_label.set_xalign(1)
-        value_label.set_max_width_chars(28)
+        value_label.set_max_width_chars(26)
+        value_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         line.append(value_label)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.add_css_class("card")
@@ -613,7 +631,7 @@ class Installer(Adw.Application):
                              f'{part["purpose"]} · {part.get("container") or part["filesystem"]} · {part["size_mib"]/1024:.2f} GiB',
                              part["size_mib"] * model.MIB, disk["size_bytes"])
                 self.preview.append(label(f'Unallocated: {self.plan["unallocated_mib"]/1024:.2f} GiB'))
-                self.storage_status.set_text("Disk eligible for installation after explicit confirmation." if self.can_install() else "This configuration is not eligible for installation.")
+                self.storage_status.set_text("Disk eligible for installation after explicit confirmation." if self.can_install() else "\n".join(self.blockers()))
             except ValueError as error:
                 self.storage_status.set_text(str(error))
         self.update_buttons()
@@ -650,11 +668,14 @@ class Installer(Adw.Application):
         self.row(self.summary,"Optional applications",", ".join(extras.APPS[key][0] for key,row in self.app_checks.items() if row.get_active()) or "None","system-software-install-symbolic")
         self.copy_status.set_text("")
         allowed = self.can_install()
+        self.summary.get_parent().reorder_child_after(self.notice, self.summary if allowed else self.review_description)
         self.confirm_group.set_visible(allowed)
         self.confirm_disk.set_text("")
+        self.notice_title.set_text("Confirm disk erasure" if allowed else "Installation blocked")
         self.execution_info.set_text(
             "ALL DATA on " + self.plan["target_disk"] + " will be erased. This writes a new GPT layout and ElvoraOS. Type ERASE " + self.plan["target_disk"] + " to confirm."
-            if allowed else "Installation unavailable: boot the Elvora live ISO in UEFI mode with Secure Boot off, select an unused internal disk, and use automatic partitioning with encryption off.")
+            if allowed else "\n".join("• " + issue for issue in self.blockers()))
+        self.next.remove_css_class("suggested-action")
         if allowed:
             self.execution_info.add_css_class("warning")
             self.next.add_css_class("destructive-action")
@@ -662,9 +683,15 @@ class Installer(Adw.Application):
             self.execution_info.remove_css_class("warning")
             self.next.remove_css_class("destructive-action")
 
+    def blockers(self):
+        issues = vm_target.install_blockers(self.session_error, self.selected_disk(),
+            self.mode.get_selected() == 0, bool(self.plan and self.plan["encryption"]["enabled"]))
+        if not self.plan:
+            issues.append("Complete the storage plan before continuing.")
+        return issues
+
     def can_install(self):
-        return bool(self.live_vm and self.plan and self.mode.get_selected() == 0
-                    and not self.plan["encryption"]["enabled"] and vm_target.eligible(self.selected_disk()))
+        return not self.blockers()
 
     def start_install(self):
         disk = self.selected_disk()
@@ -768,6 +795,8 @@ class Installer(Adw.Application):
         self.app_checks["vlc"].set_active(True)
         self.goto(REVIEW)
         assert self.next.get_label() == "Install ElvoraOS" and not self.next.get_sensitive()
+        assert "Preview mode" in self.execution_info.get_text()
+        assert not self.confirm_group.get_visible()
         draft = self.regional().draft(self.system, self.zones)
         assert draft["target_disk"] is None and not draft["execution_permitted"]
         self.copy()

@@ -102,6 +102,8 @@ def install_scroll(widget):
 
 def attach(window):
     from gi.repository import Adw, Gio, GLib, Gtk
+    window.add_css_class("elvora-app")
+
     def mapped(view):
         view.disconnect(handler)
         install_scroll(view)
