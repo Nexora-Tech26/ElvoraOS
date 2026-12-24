@@ -51,3 +51,20 @@ headerbar button.image-button:active, actionbar button.image-button:active {
 .elvora-app .elvora-utility-actions button:active, .elvora-app button.installer-next:active {
   border-radius: 12px;
 }
+
+/* Playback controls keep native actions, keyboard focus and accessible names. */
+mediacontrols, .player-toolbar {
+  padding: 6px 10px;
+  border-radius: 22px;
+}
+mediacontrols button, .player-toolbar button.image-button {
+  border-radius: 18px;
+  transition: background-color 170ms ease-out, border-radius 170ms ease-out;
+}
+mediacontrols button:active, .player-toolbar button.image-button:active {
+  border-radius: 9px;
+}
+mediacontrols scale highlight, .player-toolbar scale highlight {
+  background-color: var(--accent-bg-color);
+  border-radius: 12px;
+}

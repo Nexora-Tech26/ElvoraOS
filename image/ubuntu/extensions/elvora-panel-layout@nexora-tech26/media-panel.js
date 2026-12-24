@@ -1,3 +1,4 @@
+import {PlayerControls} from './player-controls.js';
 import {smoothScroll} from './smooth-scroll.js';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
@@ -35,7 +36,7 @@ export class MediaPanel {
     }
     _row(title,icon,change){
         const block=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-card'});
-        this._content.add_child(block);
+        this._body.add_child(block);
         const row=new St.BoxLayout({style_class:'elvora-media-row'});block.add_child(row);
         row.add_child(new St.Icon({icon_name:icon,icon_size:18}));
         row.add_child(new St.Label({text:title,x_expand:true}));
@@ -44,20 +45,64 @@ export class MediaPanel {
         slider.connect('notify::value',()=>{if(!this._syncing&&this._open&&!change(slider.value))this._sync();});
         block.add_child(slider);return [slider,level,block];
     }
+    _buildPlayer(){
+        this._playerBox=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,
+            style_class:'elvora-media-card',visible:false});
+        this._body.add_child(this._playerBox);
+        this._track=new St.Label({x_expand:true});
+        this._track.clutter_text.ellipsize=Pango.EllipsizeMode.END;
+        this._playerBox.add_child(this._track);
+        const row=new St.BoxLayout({style_class:'elvora-media-row elvora-media-connected'});
+        this._playerBox.add_child(row);
+        this._transport={};
+        for(const [method,title,icon] of [['Previous','Previous track','skip-backward'],
+            ['PlayPause','Play','start'],['Next','Next track','skip-forward']]){
+            const button=new St.Button({can_focus:true,x_expand:true,accessible_name:title,
+                style_class:'elvora-media-action elvora-transport'});
+            button.set_child(new St.Icon({icon_name:'media-'+(method==='PlayPause'?'playback-':'')+icon+'-symbolic',icon_size:18}));
+            button.connect('clicked',()=>this._player?.action(method));
+            this._transport[method]=button;row.add_child(button);
+        }
+    }
+    _showPlayer(state){
+        this._playerBox.visible=Boolean(state);
+        if(!state)return;
+        this._track.text=[state.title,state.artist].filter(Boolean).join(' · ');
+        for(const [method,button] of Object.entries(this._transport)){
+            button.reactive=button.can_focus=state[method];
+            button.opacity=state[method]?255:100;
+        }
+        const play=this._transport.PlayPause;
+        play.checked=state.playing;
+        play.accessible_name=state.playing?'Pause':'Play';
+        play.get_child().icon_name=state.playing?'media-playback-pause-symbolic':'media-playback-start-symbolic';
+    }
     _build(){
         const c=this.layout.content;
         this._content=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-content',reactive:true,visible:false,clip_to_allocation:true});
         this._content.set_position(c.x,c.y);this._content.set_size(c.width,c.height);this._root.add_child(this._content);
-        this._content.add_child(new St.Label({text:'Media & Display',style_class:'elvora-media-heading'}));
+        if(c.height<455){
+            const compact=new St.ScrollView({x_expand:true,y_expand:true,hscrollbar_policy:St.PolicyType.NEVER});
+            smoothScroll(compact);
+            this._body=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-content'});
+            compact.set_child(this._body);
+            this._content.add_child(compact);
+        }else this._body=this._content;
+        this._body.add_child(new St.Label({text:'Media & Display',style_class:'elvora-media-heading'}));
+        this._buildPlayer();
         [this._volume,this._volumeLabel]=this._row('Volume','audio-volume-high-symbolic',v=>this._backend?.setVolume(v));
         [this._brightness,this._brightnessLabel]=this._row('Brightness','display-brightness-symbolic',v=>this._backend?.setBrightness(v));
-        this._mute=this._action(this._content,'Mute',()=>{if(!this._backend?.toggleMute())this._sync();});
-        this._content.add_child(new St.Label({text:'Sound output',style_class:'elvora-media-heading-small'}));
-        const scroll=new St.ScrollView({x_expand:true,y_expand:true});smoothScroll(scroll);
+        this._mute=this._action(this._body,'Mute',()=>{if(!this._backend?.toggleMute())this._sync();});
+        this._body.add_child(new St.Label({text:'Sound output',style_class:'elvora-media-heading-small'}));
         this._devices=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,style_class:'elvora-media-devices'});
-        scroll.set_child(this._devices);this._content.add_child(scroll);
-        this._status=new St.Label({style_class:'elvora-media-status',text:'',visible:false});this._content.add_child(this._status);
-        const row=new St.BoxLayout({style_class:'elvora-media-row elvora-media-connected'});this._content.add_child(row);
+        if(c.height<455)this._body.add_child(this._devices);
+        else{
+            const scroll=new St.ScrollView({x_expand:true,y_expand:true});
+            smoothScroll(scroll);
+            scroll.set_child(this._devices);this._body.add_child(scroll);
+        }
+        this._status=new St.Label({style_class:'elvora-media-status',text:'',visible:false});this._body.add_child(this._status);
+        const row=new St.BoxLayout({style_class:'elvora-media-row elvora-media-connected'});this._body.add_child(row);
         this._settingsButton=this._action(row,'Sound',()=>this._launch('gnome-sound-panel.desktop'));
         this._action(row,'Display',()=>this._launch('gnome-display-panel.desktop'));
     }
@@ -105,6 +150,11 @@ export class MediaPanel {
         if(!this._panel.show(this.layout.spec)){this._open=false;throw new Error('Media panel surface unavailable');}
         this._root.set_child_above_sibling(this._content,null);this._root.set_child_above_sibling(this._button,null);
         this._button.checked=true;
+        if(this._playerBox){
+            this._showPlayer(null);
+            try{this._player=new PlayerControls(state=>this._showPlayer(state));}
+            catch(e){console.warn('[Elvora Player] '+e.message);}
+        }
         // A missing GNOME audio/brightness backend must never replace our panel.
         const refresh=()=>{try{this._sync();}catch(e){this._showUnavailable();console.warn('[Elvora Media] Device refresh: '+e.message);}};
         try{this._backend=new MediaBackend(refresh);refresh();}
@@ -126,6 +176,7 @@ export class MediaPanel {
     close(immediate=false){
         this._open=false;this._focus=false;
         if(this._capture){global.stage.disconnect(this._capture);this._capture=0;}
+        this._player?.destroy();this._player=null;
         this._backend?.destroy();this._backend=null;this._deviceKey=null;
         if(this._content)this._content.visible=false;
         if(this._button)this._button.checked=false;

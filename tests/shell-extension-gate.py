@@ -93,7 +93,7 @@ assert "org.gnome.Nautilus.desktop" in Gio.Settings.new("org.gnome.shell").get_s
 assert "dash-to-dock@micxgx.gmail.com" not in enabled
 base = "org.gnome.shell.extensions.blur-my-shell"
 for child, expected in (("overview", True), ("appfolder", True), ("panel", False),
-                        ("popup", True), ("applications", False), ("lockscreen", False)):
+                        ("popup", True), ("applications", True), ("lockscreen", False)):
     assert Gio.Settings.new(base + "." + child).get_boolean("blur") == expected, child
 assert Gio.Settings.new(base + ".popup").get_boolean("preserve-shell-theme")
 assert Gio.Settings.new(base).get_boolean("power-saver")
@@ -175,7 +175,7 @@ assert "if (overview)" in js and "this._setVisible(true, true)" in js
 assert "get_background_color()" in js and "panelPalette(" in js
 panel_css = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/stylesheet.css").read_text()
 frame_dir = Path("/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26")
-for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js", "notification-layout.mjs", "notification-center.js", "media-layout.mjs", "media-backend.js", "media-panel.js", "power-layout.mjs", "power-backend.js", "power-panel.js", "start-layout.mjs", "start-panel.js", "start-backend.js", "super-lease.js", "system-menu-layout.mjs", "system-menu.js", "global-menu-layout.mjs", "global-menu.js", "notch-layout.mjs", "dynamic-notch.js", "notch-timer.js"):
+for module in ("frame.mjs", "frame-renderer.js", "attachment.mjs", "attached-panel.js", "work-area.mjs", "work-area-reservation.js", "monitor-layout.mjs", "frame-state.mjs", "workspaces.mjs", "workspace-rail.js", "calendar-layout.mjs", "calendar-rail.js", "native-clock-lease.js", "control-layout.mjs", "control-center.js", "control-backend.js", "notification-layout.mjs", "notification-center.js", "media-layout.mjs", "media-backend.js", "player-controls.js", "media-panel.js", "power-layout.mjs", "power-backend.js", "power-panel.js", "start-layout.mjs", "start-panel.js", "start-backend.js", "super-lease.js", "system-menu-layout.mjs", "system-menu.js", "global-menu-layout.mjs", "global-menu.js", "notch-layout.mjs", "dynamic-notch.js", "notch-timer.js"):
     assert (frame_dir / module).stat().st_size > 0, module
 assert "elvora-frame-preview" in panel_css
 assert "elvora-shell-overview" in panel_css and "elvora-calendar" in panel_css

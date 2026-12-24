@@ -69,6 +69,12 @@ class Appearance(Adw.Application):
         if schema:
             self.shell=Gio.Settings.new("org.elvora.shell.appearance")
             glass=Adw.PreferencesGroup(title="Shell surfaces",description="Dynamic Material colors with optional translucent, blurred surfaces.")
+            auto=Adw.SwitchRow(title="Match wallpaper brightness",
+                subtitle="Automatically choose light or dark mode from your wallpaper")
+            self.shell.bind("wallpaper-mode",auto,"active",Gio.SettingsBindFlags.DEFAULT)
+            auto.connect("notify::active",lambda *_: self.mode.set_sensitive(not auto.get_active()))
+            self.mode.set_sensitive(not auto.get_active())
+            glass.add(auto)
             self.profile=Adw.ComboRow(title="Material style",
                 model=Gtk.StringList.new(["Sweet Material", "Normal Material"]))
             self.profile.set_selected(0 if self.shell.get_boolean("sweet-material") else 1)
@@ -77,13 +83,12 @@ class Appearance(Adw.Application):
                 self.interface.set_string("icon-theme","BeautySolar" if sweet else "Hatter")
                 self.interface.set_string("gtk-theme","Sweet-Dark" if sweet else "Elvora-Material")
                 if sweet:
-                    self.interface.set_string("color-scheme","prefer-dark")
                     self.shell.set_double("frame-opacity",0.80)
                 self.shell.set_boolean("frosted-glass",sweet)
                 self.shell.set_boolean("sweet-material",sweet)
             self.profile.connect("notify::selected",select_profile)
             glass.add(self.profile)
-            self.glass=Adw.SwitchRow(title="Frosted Glass",subtitle="Frame and attached panels")
+            self.glass=Adw.SwitchRow(title="Frosted Glass",subtitle="Windows, frame and panels · full screen stays opaque")
             self.shell.bind("frosted-glass",self.glass,"active",Gio.SettingsBindFlags.DEFAULT)
             glass.add(self.glass)
             opacity=Adw.ActionRow(title="Surface opacity")

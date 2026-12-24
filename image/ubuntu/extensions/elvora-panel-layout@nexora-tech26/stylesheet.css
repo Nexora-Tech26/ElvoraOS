@@ -343,3 +343,9 @@
 #elvora-frame-light .elvora-start-tab { background-color: rgba(80,45,125,0.10); color: #30233e; }
 #elvora-frame-dark .elvora-start-tab:checked, #elvora-frame-dark .elvora-start-tab:focus { background-color: #dcc2ff; color: #35204b; border-radius: 24px; }
 #elvora-frame-light .elvora-start-tab:checked, #elvora-frame-light .elvora-start-tab:focus { background-color: #68458c; color: #ffffff; border-radius: 24px; }
+
+.elvora-media-connected .elvora-transport {
+    padding: 8px 12px; border-radius: 8px; transition-duration: 170ms;
+}
+.elvora-media-connected .elvora-transport:checked { border-radius: 22px; }
+.elvora-media-connected .elvora-transport:active { border-radius: 13px; }

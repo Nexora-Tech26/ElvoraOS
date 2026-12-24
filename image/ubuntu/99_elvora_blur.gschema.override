@@ -17,8 +17,12 @@ blur=true
 preserve-shell-theme=true
 
 [org.gnome.shell.extensions.blur-my-shell.applications]
-blur=false
+blur=true
+enable-all=true
+opacity=204
+dynamic-opacity=false
+unblur-when-fullscreen=true
+corner-radius=18
 
 [org.gnome.shell.extensions.blur-my-shell.lockscreen]
 blur=false
-

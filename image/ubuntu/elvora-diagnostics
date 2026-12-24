@@ -56,7 +56,7 @@ def evaluate(manifest, installed, configured, disabled, master_disabled,
         for key in ("apply-gtk", "apply-all-shell", "menustyle", "apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak", "transparent-panel"):
             if appearance.get(key) is True:
                 issue("warning", "possible-theme-overlap", key)
-        for key in ("panel-blur", "applications-blur"):
+        for key in ("panel-blur",):
             if appearance.get(key) is True:
                 issue("warning", "possible-blur-overlap", key)
         if appearance.get("bartype") not in (None, "Trilands"):
@@ -138,3 +138,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

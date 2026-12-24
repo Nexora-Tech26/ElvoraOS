@@ -35,7 +35,7 @@ def local_wallpaper(uri):
         return None
 
 
-def sample_file(path):
+def sample_file(path, with_mode=False):
     if not path:
         return None
     import gi
@@ -47,10 +47,56 @@ def sample_file(path):
             return None
         raw = pix.get_pixels()
         stride, channels = pix.get_rowstride(), pix.get_n_channels()
-        return wallpaper_seed(tuple(raw[y*stride+x*channels:y*stride+x*channels+channels])
-                              for y in range(pix.get_height()) for x in range(pix.get_width()))
+        pixels = [tuple(raw[y*stride+x*channels:y*stride+x*channels+channels])
+                  for y in range(pix.get_height()) for x in range(pix.get_width())]
+        seed = wallpaper_seed(pixels)
+        if not with_mode or not seed:
+            return seed
+        return seed, image_mode(pixels)
     except (GLib.Error, OSError, ValueError):
         return None
+
+
+def image_mode(pixels):
+    # Use the whole image for brightness, not the most saturated cluster.
+    levels = [(2126*r + 7152*g + 722*b)/10000 for r,g,b,*alpha in pixels
+              if not alpha or alpha[0] >= 128]
+    return "light" if levels and sum(levels)/len(levels) >= 140 else "dark"
+
+
+def choose_wallpaper(mode, samples, automatic):
+    current = samples.get(mode) or samples.get("light") or samples.get("dark")
+    if not current:
+        return None, mode
+    if automatic and current[1] != mode:
+        candidate = samples.get(current[1])
+        # Opposite light/dark variants must not trigger an endless switch.
+        if not candidate or candidate[1] == current[1]:
+            return (candidate or current)[0], current[1]
+    return current[0], mode
+
+
+def sync_gtk4(folder, css):
+    # Only update the exact factory import or our own unedited file.
+    from gtk3_theme import managed
+    path = folder/"gtk.css"
+    original = '@import url("file:///usr/share/elvora/material-expressive/gtk4.css");'
+    if folder.is_symlink() or path.is_symlink() or not path.is_file():
+        return
+    old = path.read_text()
+    if old.strip() != original and old != managed(old.partition("\n")[2]):
+        return
+    new = managed(original+"\n"+css+"\n")
+    if old == new:
+        return
+    fd, tmp = tempfile.mkstemp(dir=folder)
+    try:
+        with os.fdopen(fd,"w") as stream:
+            stream.write(new)
+        if path.read_text() == old:
+            os.replace(tmp,path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def publish(directory, result):
@@ -104,16 +150,29 @@ def run(watch):
             nonlocal pending
             pending=0
             mode="dark" if interface.get_string("color-scheme")=="prefer-dark" else "light"
-            keys=("picture-uri-dark","picture-uri") if mode=="dark" else ("picture-uri",)
-            seed=None
-            for key in keys:
-                seed=sample_file(local_wallpaper(background.get_string(key)))
-                if seed:
-                    break
-            result=sweet_palette(mode) if appearance.get_boolean("sweet-material") else build_palette(seed,mode,defaults())
-            if accessibility.get_boolean("high-contrast"):
+            samples={key:sample_file(local_wallpaper(background.get_string(uri)),True)
+                     for key,uri in (("dark","picture-uri-dark"),("light","picture-uri"))}
+            seed, desired=choose_wallpaper(mode,samples,appearance.get_boolean("wallpaper-mode"))
+            if desired != mode and interface.is_writable("color-scheme"):
+                if interface.set_string("color-scheme","prefer-"+desired):
+                    mode=desired
+            seed,_=choose_wallpaper(mode,samples,False)
+            result=build_palette(seed,mode,defaults()) if seed or not appearance.get_boolean("sweet-material") else sweet_palette(mode)
+            high=accessibility.get_boolean("high-contrast")
+            if high:
                 result=accessible_palette(result)
             publish(directory,result)
+            try:
+                from elvora_material.gtk4_theme import render
+                sync_gtk4(Path(GLib.get_user_config_dir())/"gtk-4.0",
+                          "" if high else render(result["active"], interface.get_boolean("enable-animations")))
+            except (OSError,ValueError,ImportError) as error:
+                print("GTK4 palette update skipped:",error,flush=True)
+            schema=Gio.SettingsSchemaSource.get_default().lookup("org.gnome.shell.extensions.blur-my-shell.applications",True)
+            if schema:
+                blur=Gio.Settings.new_full(schema,None,None)
+                blur.set_int("opacity",round(255*appearance.get_double("frame-opacity")))
+                blur.set_boolean("blur",appearance.get_boolean("frosted-glass") and not high)
             try:
                 from gtk3_theme import sync
                 sync(interface,Path(GLib.get_user_data_dir())/"themes",result)
@@ -129,7 +188,8 @@ def run(watch):
         if watch:
             for key in ("picture-uri","picture-uri-dark"):
                 background.connect("changed::"+key,changed)
-            appearance.connect("changed::sweet-material",changed)
+            for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity"):
+                appearance.connect("changed::"+key,changed)
             accessibility.connect("changed::high-contrast",changed)
             interface.connect("changed::color-scheme",changed)
             interface.connect("changed::gtk-theme",changed)

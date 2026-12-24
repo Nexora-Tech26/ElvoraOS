@@ -53,6 +53,14 @@ popover.background, menu { border-radius: 16px; }
 scale trough, scale highlight, progressbar trough, progressbar progress, switch, switch slider {
   border-radius: 20px;
 }
+actionbar button.image-button, .player-toolbar button, .osd button {
+  border-radius: 20px; padding: 8px;
+  transition: background-color 170ms ease-out, border-radius 170ms ease-out;
+}
+actionbar button.image-button:active, .player-toolbar button:active, .osd button:active {
+  border-radius: 10px;
+}
+.osd scale highlight, actionbar scale highlight { background-color: %(primary)s; }
 """ % colors
 
 
@@ -98,7 +106,7 @@ def write_theme(root, name, result):
 
 def sync(interface, root, result):
     current = interface.get_string("gtk-theme")
-    if current not in (BASE, *LEGACY, *SLOTS) or not interface.is_writable("gtk-theme"):
+    if current not in (BASE, "Sweet-Dark", *LEGACY, *SLOTS) or not interface.is_writable("gtk-theme"):
         return
     if current in SLOTS and not safe_slot(root, current):
         return
