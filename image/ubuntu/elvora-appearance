@@ -75,6 +75,10 @@ class Appearance(Adw.Application):
             auto.connect("notify::active",lambda *_: self.mode.set_sensitive(not auto.get_active()))
             self.mode.set_sensitive(not auto.get_active())
             glass.add(auto)
+            accent=Adw.SwitchRow(title="Match system accent to wallpaper",
+                subtitle="Use the closest GNOME accent in apps that follow system colors")
+            self.shell.bind("wallpaper-accent",accent,"active",Gio.SettingsBindFlags.DEFAULT)
+            glass.add(accent)
             self.profile=Adw.ComboRow(title="Material style",
                 model=Gtk.StringList.new(["Sweet Material", "Normal Material"]))
             self.profile.set_selected(0 if self.shell.get_boolean("sweet-material") else 1)

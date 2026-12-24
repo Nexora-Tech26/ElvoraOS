@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oor:data xmlns:oor="http://openoffice.org/2001/registry">
+  <dependency file="main"/>
+  <oor:component-data oor:name="Common" oor:package="org.openoffice.Office">
+    <node oor:name="Appearance">
+      <prop oor:name="ApplicationAppearance" oor:op="fuse"><value>0</value></prop>
+    </node>
+    <node oor:name="Misc">
+      <prop oor:name="SymbolStyle" oor:op="fuse"><value>auto</value></prop>
+    </node>
+  </oor:component-data>
+</oor:data>

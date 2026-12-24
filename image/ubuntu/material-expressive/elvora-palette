@@ -57,6 +57,33 @@ def sample_file(path, with_mode=False):
         return None
 
 
+def closest_accent(seed):
+    import colorsys
+    from palette import rgb
+    hue, light, saturation = colorsys.rgb_to_hls(*(v/255 for v in rgb(seed)))
+    if saturation < .15 or light < .04 or light > .96:
+        return "slate"
+    hues = dict(red=0, orange=26, yellow=50, green=135, teal=175,
+                blue=215, purple=275, pink=330)
+    return min(hues, key=lambda key: abs((hue*360-hues[key]+180)%360-180))
+
+
+def sync_accent(interface, appearance, seed, high):
+    if not seed or high or not appearance.get_boolean("wallpaper-accent"):
+        return
+    if not interface.is_writable("accent-color"):
+        return
+    current = interface.get_string("accent-color")
+    last = appearance.get_string("last-wallpaper-accent")
+    # Keep manual overrides, including choices made before first login.
+    if interface.get_user_value("accent-color") is not None and current != last:
+        appearance.set_boolean("wallpaper-accent", False)
+        return
+    desired = closest_accent(seed)
+    if current != desired and interface.set_string("accent-color", desired):
+        appearance.set_string("last-wallpaper-accent", desired)
+
+
 def image_mode(pixels):
     # Use the whole image for brightness, not the most saturated cluster.
     levels = [(2126*r + 7152*g + 722*b)/10000 for r,g,b,*alpha in pixels
@@ -161,6 +188,7 @@ def run(watch):
             high=accessibility.get_boolean("high-contrast")
             if high:
                 result=accessible_palette(result)
+            sync_accent(interface,appearance,seed,high)
             publish(directory,result)
             try:
                 from elvora_material.gtk4_theme import render
@@ -190,6 +218,12 @@ def run(watch):
                 background.connect("changed::"+key,changed)
             for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity"):
                 appearance.connect("changed::"+key,changed)
+            def toggle_accent(*_):
+                if appearance.get_boolean("wallpaper-accent"):
+                    appearance.set_string("last-wallpaper-accent",interface.get_string("accent-color"))
+                changed()
+            appearance.connect("changed::wallpaper-accent",toggle_accent)
+            interface.connect("changed::accent-color",changed)
             accessibility.connect("changed::high-contrast",changed)
             interface.connect("changed::color-scheme",changed)
             interface.connect("changed::gtk-theme",changed)

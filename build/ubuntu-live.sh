@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=138
+part=139
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -42,7 +42,7 @@ sudo mount --make-rslave "$root/dev"
 sudo mount -t proc proc "$root/proc"
 sudo mount -t sysfs sys "$root/sys"
 sudo chroot "$root" apt-get update
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata locales plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 upower power-profiles-daemon dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata locales plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 upower power-profiles-daemon dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-files/*.deb'
 sudo chroot "$root" dpkg-query -W -f='${Version}\n' nautilus | tee "$out/files-version.txt" | grep -F '+elvora127'
 python3 tests/part125-gate.py "$root/usr/bin/nautilus" | tee "$out/files-ui.txt"
@@ -85,6 +85,15 @@ for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-lo
   fi
 done
 bash build/install-firefox.sh "$root"
+# Part 139: system defaults only. Locate Mozilla's actual application directory.
+ff=$(sudo chroot "$root" dpkg-query -L firefox | awk '/^\/usr\/.*\/omni.ja$/ && !/\/browser\// {sub("/omni.ja$",""); print}')
+[[ "$ff" == /usr/*/firefox ]] && sudo test -f "$root$ff/omni.ja" || exit 1
+office=/usr/lib/libreoffice/share/registry
+sudo chroot "$root" test -s "$office/main.xcd"
+sudo install -Dm644 image/ubuntu/office/elvora.js "$root$ff/defaults/pref/elvora.js"
+sudo chroot "$root" tee "$office/elvora.xcd" < image/ubuntu/office/elvora.xcd >/dev/null
+sudo chroot "$root" cat "$office/elvora.xcd" | cmp - image/ubuntu/office/elvora.xcd
+sudo cmp "$root$ff/defaults/pref/elvora.js" image/ubuntu/office/elvora.js
 bash build/install-app-suite.sh "$root" "$out"
 bash build/install-installer.sh "$root"
 bash build/install-oobe.sh "$root"
