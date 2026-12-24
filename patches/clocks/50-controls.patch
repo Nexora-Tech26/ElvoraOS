@@ -1,0 +1,127 @@
+diff --git a/data/css/gnome-clocks.css b/data/css/gnome-clocks.css
+index d08447c..cf70452 100644
+--- a/data/css/gnome-clocks.css
++++ b/data/css/gnome-clocks.css
+@@ -1,2 +1,27 @@
++.elvora-alarm, .elvora-timer {
++  border-radius: 20px;
++  margin: 3px 4px;
++  background-color: color-mix(in srgb, currentColor 5%, transparent);
++  transition: background-color 160ms ease-out;
++}
++.elvora-alarm:hover { background-color: color-mix(in srgb, var(--accent-bg-color) 12%, transparent); }
++.elvora-alarm switch { border-radius: 20px; }
++.elvora-alarm switch:checked { background-color: var(--accent-bg-color); }
++.elvora-timer button {
++  min-width: 36px;
++  min-height: 36px;
++  padding: 5px;
++  transition: border-radius 180ms ease-out, background-color 150ms ease-out;
++}
++.elvora-timer button.elvora-start { border-radius: 26px; }
++.elvora-timer button.elvora-pause { border-radius: 14px; }
++.elvora-timer button.elvora-reset { border-radius: 20px 8px; }
++.elvora-timer button.elvora-delete { border-radius: 8px 20px; }
++.elvora-timer button:active { border-radius: 7px; }
++.elvora-timer button:focus-visible, .elvora-alarm switch:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -3px;
++}
++
+ /* Shared */
+ 
+diff --git a/data/ui/alarm-row.ui b/data/ui/alarm-row.ui
+index f33b27e..fee0940 100644
+--- a/data/ui/alarm-row.ui
++++ b/data/ui/alarm-row.ui
+@@ -4,4 +4,5 @@
+     <property name="activatable">True</property>
+     <property name="selectable">False</property>
++    <style><class name="elvora-alarm"/></style>
+     <child>
+       <object class="GtkBox">
+@@ -61,5 +62,5 @@
+         <child>
+           <object class="GtkBox">
+-            <property name="spacing">12</property>
++            <property name="spacing">8</property>
+             <child>
+               <object class="GtkSwitch" id="toggle">
+diff --git a/data/ui/timer-row.ui b/data/ui/timer-row.ui
+index 2d5fe37..333f226 100644
+--- a/data/ui/timer-row.ui
++++ b/data/ui/timer-row.ui
+@@ -3,9 +3,10 @@
+   <template class="ClocksTimerRow" parent="GtkListBoxRow">
+     <property name="activatable">False</property>
++    <style><class name="elvora-timer"/></style>
+     <child>
+       <object class="GtkBox">
+         <property name="valign">start</property>
+-        <property name="margin_top">24</property>
+-        <property name="margin_bottom">24</property>
++        <property name="margin_top">18</property>
++        <property name="margin_bottom">18</property>
+         <property name="orientation">vertical</property>
+         <property name="spacing">6</property>
+@@ -23,4 +24,6 @@
+             <child>
+               <object class="GtkStack" id="name_stack">
++                <property name="transition-type">crossfade</property>
++                <property name="transition-duration">160</property>
+                 <child>
+                   <object class="GtkStackPage">
+@@ -56,8 +59,10 @@
+           <object class="GtkGrid">
+             <property name="halign">center</property>
+-            <property name="column_spacing">18</property>
++            <property name="column_spacing">12</property>
+             <property name="column_homogeneous">True</property>
+             <child>
+               <object class="GtkStack" id="start_stack">
++                <property name="transition-type">crossfade</property>
++                <property name="transition-duration">160</property>
+                 <property name="halign">center</property>
+                 <property name="valign">center</property>
+@@ -75,5 +80,5 @@
+                         <signal name="clicked" handler="on_pause_button_clicked" swapped="no"/>
+                         <style>
+-                          <class name="circular"/>
++                          <class name="elvora-pause"/>
+                           <class name="large-button"/>
+                         </style>
+@@ -94,5 +99,5 @@
+                         <style>
+                           <class name="suggested-action"/>
+-                          <class name="circular"/>
++                          <class name="elvora-start"/>
+                           <class name="large-button"/>
+                         </style>
+@@ -109,4 +114,6 @@
+             <child>
+               <object class="GtkStack" id="reset_stack">
++                <property name="transition-type">crossfade</property>
++                <property name="transition-duration">160</property>
+                 <child>
+                   <object class="GtkStackPage">
+@@ -120,5 +127,5 @@
+                         <signal name="clicked" handler="on_reset_button_clicked" swapped="no"/>
+                         <style>
+-                          <class name="circular"/>
++                          <class name="elvora-reset"/>
+                         </style>
+                       </object>
+@@ -142,4 +149,6 @@
+             <child>
+               <object class="GtkStack" id="delete_stack">
++                <property name="transition-type">crossfade</property>
++                <property name="transition-duration">160</property>
+                 <child>
+                   <object class="GtkStackPage">
+@@ -152,5 +161,5 @@
+                         <property name="tooltip-text" translatable="yes">Delete</property>
+                         <style>
+-                          <class name="circular"/>
++                          <class name="elvora-delete"/>
+                         </style>
+                       </object>

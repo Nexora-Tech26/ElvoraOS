@@ -4,7 +4,7 @@ import argparse,json,pathlib,subprocess
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--component",choices=["gnome-shell","mutter","gtk","libadwaita","apps","settings","calculator"])
+    p.add_argument("--component",choices=["gnome-shell","mutter","gtk","libadwaita","apps","settings","calculator","clocks"])
     p.add_argument("--source",type=pathlib.Path)
     p.add_argument("--apply",action="store_true")
     a=p.parse_args()

@@ -82,3 +82,11 @@ chroot "$stage" bash /tmp/calculator-source.sh
 cp "$stage/home/builder/calculator-elvora-source.tar.gz" "$out/../"
 mkdir -p "$base/tmp/elvora-calculator"
 cp "$stage"/home/builder/gnome-calculator_*.deb "$base/tmp/elvora-calculator/"
+
+install -m644 build/clocks-source.sh "$stage/tmp/clocks-source.sh"
+install -m644 patches/clocks/50-controls.patch "$stage/tmp/clocks.patch"
+install -m644 tests/part132-gate.py "$stage/tmp/check-clocks.py"
+chroot "$stage" bash /tmp/clocks-source.sh
+cp "$stage/home/builder/clocks-elvora-source.tar.gz" "$out/../"
+mkdir -p "$base/tmp/elvora-clocks"
+cp "$stage"/home/builder/gnome-clocks_*.deb "$base/tmp/elvora-clocks/"

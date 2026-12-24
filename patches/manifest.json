@@ -26,5 +26,13 @@
       "license": "GPL-3.0-or-later",
       "project": "GNOME/gnome-calculator"
     }
+  ],
+  "clocks": [
+    {
+      "file": "clocks/50-controls.patch",
+      "revision": "80af20fc5dd72355aa4fc8f65535227d6b9ad209",
+      "license": "GPL-2.0-or-later",
+      "project": "GNOME/gnome-clocks"
+    }
   ]
 }
