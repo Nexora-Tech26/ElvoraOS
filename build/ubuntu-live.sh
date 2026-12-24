@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=128
+part=129
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -49,7 +49,7 @@ python3 tests/part125-gate.py "$root/usr/bin/nautilus" | tee "$out/files-ui.txt"
 python3 tests/part126-gate.py "$root/usr/bin/nautilus" | tee "$out/files-geometry.txt"
 sudo rm -r "$root/tmp/elvora-files"
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-settings/*.deb'
-sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-control-center | tee "$out/settings-version.txt" | grep -F '+elvora128'
+sudo chroot "$root" dpkg-query -W -f='${Version}\n' gnome-control-center | tee "$out/settings-version.txt" | grep -F '+elvora129'
 sudo rm -r "$root/tmp/elvora-settings"
 # Install available GNOME applications; report unavailable archive packages.
 for pkg in papers gnome-snapshot gnome-sound-recorder gnome-font-viewer gnome-logs baobab; do

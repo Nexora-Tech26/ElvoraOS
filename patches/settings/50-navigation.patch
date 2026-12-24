@@ -1,15 +1,60 @@
+diff --git a/panels/mouse/cc-mouse-panel.blp b/panels/mouse/cc-mouse-panel.blp
+index ff02b00..371e5bc 100644
+--- a/panels/mouse/cc-mouse-panel.blp
++++ b/panels/mouse/cc-mouse-panel.blp
+@@ -8,5 +8,5 @@ template $CcMousePanel: $CcPanel {
+ 
+     Adw.Breakpoint {
+-      condition ("max-width: 500sp")
++      condition ("max-width: 540sp")
+ 
+       setters {
+@@ -28,4 +28,5 @@ template $CcMousePanel: $CcPanel {
+ 
+             child: Adw.ViewSwitcher {
++              styles ["elvora-tabs"]
+               stack: stack;
+               policy: wide;
+@@ -45,4 +46,5 @@ template $CcMousePanel: $CcPanel {
+       [bottom]
+       Adw.ViewSwitcherBar view_switcher_bar {
++        styles ["elvora-tabs"]
+         stack: stack;
+       }
+diff --git a/panels/sound/cc-sound-panel.blp b/panels/sound/cc-sound-panel.blp
+index aa22d17..23fb1b0 100644
+--- a/panels/sound/cc-sound-panel.blp
++++ b/panels/sound/cc-sound-panel.blp
+@@ -17,5 +17,5 @@ template $CcSoundPanel: $CcPanel {
+ 
+           header-suffix: Box {
+-            spacing: 24;
++            spacing: 12;
+ 
+             $CcLevelBar output_level_bar {
+@@ -25,4 +25,5 @@ template $CcSoundPanel: $CcPanel {
+ 
+             Button {
++              styles ["elvora-speaker-test"]
+               label: _("_Test…");
+               use-underline: true;
 diff --git a/shell/cc-window.blp b/shell/cc-window.blp
-index 82d3c5c..349f706 100644
+index 82d3c5c..0fe57bd 100644
 --- a/shell/cc-window.blp
 +++ b/shell/cc-window.blp
-@@ -7,5 +7,5 @@ template $CcWindow: Adw.ApplicationWindow {
+@@ -3,9 +3,10 @@ using Adw 1;
+ 
+ template $CcWindow: Adw.ApplicationWindow {
++  styles ["elvora-settings"]
+   default-width: 980;
+   default-height: 640;
  
    Adw.Breakpoint break_point {
 -    condition ("max-width: 550sp")
 +    condition ("max-width: 680sp")
  
      setters {
-@@ -15,4 +15,7 @@ template $CcWindow: Adw.ApplicationWindow {
+@@ -15,4 +16,7 @@ template $CcWindow: Adw.ApplicationWindow {
  
    content: Adw.NavigationSplitView split_view {
 +    min-sidebar-width: 240;
@@ -17,7 +62,7 @@ index 82d3c5c..349f706 100644
 +    sidebar-width-fraction: 0.30;
      notify::collapsed => $on_split_view_collapsed_changed_cb(template);
  
-@@ -24,5 +27,9 @@ template $CcWindow: Adw.ApplicationWindow {
+@@ -24,5 +28,9 @@ template $CcWindow: Adw.ApplicationWindow {
          Adw.HeaderBar {
            ToggleButton search_button {
 -            icon-name: "edit-find-symbolic";
@@ -28,23 +73,67 @@ index 82d3c5c..349f706 100644
 +            };
  
              /* Translators: this is a verb. */
-@@ -44,4 +51,5 @@ template $CcWindow: Adw.ApplicationWindow {
+@@ -44,4 +52,5 @@ template $CcWindow: Adw.ApplicationWindow {
  
            SearchEntry search_entry {
 +            styles ["elvora-query"]
              hexpand: true;
              placeholder-text: _("Search settings");
-@@ -58,4 +66,5 @@ template $CcWindow: Adw.ApplicationWindow {
+@@ -58,4 +67,5 @@ template $CcWindow: Adw.ApplicationWindow {
  
            $CcPanelList panel_list {
 +            styles ["elvora-sections"]
              search-mode: bind search_bar.search-mode-enabled no-sync-create bidirectional;
              search-query: bind search_entry.text no-sync-create;
 diff --git a/shell/style.css b/shell/style.css
-index dc77f91..0df2c74 100644
+index dc77f91..b312fd5 100644
 --- a/shell/style.css
 +++ b/shell/style.css
-@@ -1,2 +1,24 @@
+@@ -1,2 +1,68 @@
++.elvora-settings .boxed-list {
++  border-radius: 20px;
++}
++.elvora-settings .boxed-list > row {
++  border-radius: 6px;
++  padding-top: 5px;
++  padding-bottom: 5px;
++}
++.elvora-settings .boxed-list > row:first-child {
++  border-top-left-radius: 20px;
++  border-top-right-radius: 20px;
++}
++.elvora-settings .boxed-list > row:last-child {
++  border-bottom-left-radius: 20px;
++  border-bottom-right-radius: 20px;
++}
++.elvora-settings .boxed-list > row.activatable:hover {
++  background-color: color-mix(in srgb, currentColor 8%, transparent);
++}
++.elvora-settings .elvora-tabs button {
++  border-radius: 8px;
++  margin: 2px;
++  background-color: color-mix(in srgb, currentColor 6%, transparent);
++}
++.elvora-settings .elvora-tabs button:hover {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 18%, transparent);
++}
++.elvora-settings .elvora-tabs button:checked {
++  border-radius: 22px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-settings .elvora-speaker-test {
++  border-radius: 18px;
++  padding: 6px 14px;
++}
++.elvora-settings .boxed-list switch { border-radius: 22px; }
++.elvora-settings .boxed-list scale highlight { border-radius: 8px; }
++.elvora-settings .elvora-tabs button:focus-visible,
++.elvora-settings .boxed-list > row:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -3px;
++}
++
 +.elvora-find, .elvora-query {
 +  border-radius: 22px;
 +  padding-left: 12px;

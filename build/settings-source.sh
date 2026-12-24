@@ -11,12 +11,15 @@ cd gnome-control-center-*/
 version=$(dpkg-parsechangelog -SVersion)
 case "${version#*:}" in 50.*) ;; *) echo "Unsupported Settings $version" >&2; exit 1;; esac
 cp shell/cc-window.blp ../original.blp
+mkdir -p ../before-settings/panels
+cp -r panels/mouse panels/sound ../before-settings/panels/
 patch --batch --forward --fuzz=0 -p1 < /tmp/settings.patch
 python3 /tmp/check-settings.py ../original.blp shell/cc-window.blp
+python3 /tmp/check-components.py ../before-settings .
 {
-  echo "gnome-control-center (${version}+elvora128) resolute; urgency=medium"
+  echo "gnome-control-center (${version}+elvora129) resolute; urgency=medium"
   echo
-  echo '  * Elvora Settings adaptive navigation and search.'
+  echo '  * Elvora Settings adaptive panels, cards and tabs.'
   echo
   echo " -- ElvoraOS <build@elvora.invalid>  $(date -R)"
   echo

@@ -63,6 +63,7 @@ cd - >/dev/null
 install -m644 build/settings-source.sh "$stage/tmp/settings-source.sh"
 install -m644 patches/settings/50-navigation.patch "$stage/tmp/settings.patch"
 install -m644 tests/part128-gate.py "$stage/tmp/check-settings.py"
+install -m644 tests/part129-gate.py "$stage/tmp/check-components.py"
 chroot "$stage" bash /tmp/settings-source.sh
 cp "$stage/home/builder/settings-elvora-source.tar.gz" "$out/../"
 mkdir -p "$base/tmp/elvora-settings"
