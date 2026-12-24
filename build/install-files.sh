@@ -11,6 +11,7 @@ mount -t proc proc "$stage/proc"
 mount -t sysfs sys "$stage/sys"
 sed -n 's/^deb /deb-src /p' "$stage/etc/apt/sources.list" > "$stage/etc/apt/sources.list.d/files.list"
 install -Dm644 patches/files/50-navigation.patch "$stage/tmp/navigation.patch"
+install -Dm644 tests/part127-gate.py "$stage/tmp/check-files.py"
 chroot "$stage" env DEBIAN_FRONTEND=noninteractive DEB_BUILD_OPTIONS="nocheck parallel=2" bash -eus <<'CHROOT'
 set -o pipefail
 apt-get update
@@ -24,14 +25,16 @@ apt-get source nautilus
 cd nautilus-*/
 version=$(dpkg-parsechangelog -SVersion)
 case "${version#*:}" in 50.*) ;; *) echo "Unsupported Nautilus $version" >&2; exit 1;; esac
+cp -r src/resources ../before-files
 patch --batch --forward --fuzz=0 -p1 < /tmp/navigation.patch
+python3 /tmp/check-files.py ../before-files src/resources
 grep -Fq 'elvora_navigation' src/resources/ui/nautilus-toolbar.blp
 grep -Fq 'action-name: "slot.up"' src/resources/ui/nautilus-window.blp
 for action in up reload; do
   grep -Fq ".name = \"$action\"" src/nautilus-window-slot.c
 done
 {
-  echo "nautilus (${version}+elvora126) resolute; urgency=medium"
+  echo "nautilus (${version}+elvora127) resolute; urgency=medium"
   echo
   echo '  * Elvora Files: adaptive navigation, connected controls and tabs.'
   echo

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=126
+part=127
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -44,7 +44,7 @@ sudo mount -t sysfs sys "$root/sys"
 sudo chroot "$root" apt-get update
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squashfs-tools xz-utils fdisk dosfstools e2fsprogs linux-image-generic linux-firmware casper tzdata locales plymouth plymouth-theme-spinner fonts-dejavu-core systemd-sysv systemd-boot-efi systemd-boot-tools tpm2-tools cryptsetup cryptsetup-initramfs systemd-cryptsetup gnome-shell gnome-session gdm3 upower power-profiles-daemon dconf-cli fonts-inter zenity curl ca-certificates network-manager bluez gnome-settings-daemon pipewire wireplumber python3-gi python3-gi-cairo python3-dbus gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme hicolor-icon-theme gtk-update-icon-cache sudo dbus-user-session xwayland x11-utils gnome-console nautilus gnome-control-center gnome-calculator gnome-calendar gnome-clocks gnome-text-editor gnome-weather gnome-system-monitor gnome-disk-utility gnome-software loupe file-roller gnome-characters gnome-contacts gnome-maps gnome-music totem flatpak gnome-software-plugin-flatpak gnome-shell-extension-manager libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-files/*.deb'
-sudo chroot "$root" dpkg-query -W -f='${Version}\n' nautilus | tee "$out/files-version.txt" | grep -F '+elvora126'
+sudo chroot "$root" dpkg-query -W -f='${Version}\n' nautilus | tee "$out/files-version.txt" | grep -F '+elvora127'
 python3 tests/part125-gate.py "$root/usr/bin/nautilus" | tee "$out/files-ui.txt"
 python3 tests/part126-gate.py "$root/usr/bin/nautilus" | tee "$out/files-geometry.txt"
 sudo rm -r "$root/tmp/elvora-files"
@@ -223,6 +223,10 @@ sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-i
 sudo install -Dm755 tests/global-menu-daemon-gate.sh "$root/tmp/elvora-global-menu-daemon-gate.sh"
 sudo chroot "$root" timeout 45 dbus-run-session -- xvfb-run -a bash /tmp/elvora-global-menu-daemon-gate.sh | tee "$out/global-menu-daemon-gate.txt"
 sudo rm "$root/tmp/elvora-global-menu-daemon-gate.sh"
+sudo install -Dm644 tests/files-runtime.py "$root/tmp/files-runtime.py"
+sudo chroot "$root" timeout 90 env GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/bin/python3 /tmp/files-runtime.py | tee "$out/files-runtime.txt"
+grep -Fx ELVORA_FILES_RUNTIME_OK "$out/files-runtime.txt"
+sudo rm "$root/tmp/files-runtime.py"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"
