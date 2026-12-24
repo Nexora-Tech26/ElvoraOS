@@ -1,0 +1,68 @@
+diff --git a/src/gui/gcal-window.blp b/src/gui/gcal-window.blp
+index ad8f58e..d1a79bf 100644
+--- a/src/gui/gcal-window.blp
++++ b/src/gui/gcal-window.blp
+@@ -4,5 +4,5 @@ using Adw 1;
+ template $GcalWindow: Adw.ApplicationWindow {
+   title: _("Calendar");
+-  default-width: 800;
++  default-width: 920;
+   default-height: 600;
+   width-request: 360;
+@@ -134,4 +134,6 @@ template $GcalWindow: Adw.ApplicationWindow {
+ 
+       child: Adw.OverlaySplitView split_view {
++        sidebar-width-fraction: 0.32;
++        max-sidebar-width: 340;
+         pin-sidebar: true;
+         show-sidebar: false;
+@@ -146,4 +148,5 @@ template $GcalWindow: Adw.ApplicationWindow {
+         styles [
+           "drop-target",
++          "elvora-calendar",
+         ]
+ 
+@@ -156,4 +159,5 @@ template $GcalWindow: Adw.ApplicationWindow {
+ 
+             $GcalDateChooser date_chooser {
++            styles ["elvora-dates"]
+               split-month-year: true;
+               vexpand: false;
+@@ -175,4 +179,5 @@ template $GcalWindow: Adw.ApplicationWindow {
+             [start]
+             ToggleButton sidebar_button {
++            styles ["elvora-toggle"]
+               icon-name: "sidebar-show-symbolic";
+               tooltip-text: _("Toggle Sidebar");
+diff --git a/src/theme/style.css b/src/theme/style.css
+index b33494c..d609b20 100644
+--- a/src/theme/style.css
++++ b/src/theme/style.css
+@@ -1,4 +1,27 @@
+ @import 'events.css';
+ 
++.elvora-calendar .elvora-dates {
++  margin: 6px;
++  border-radius: 22px;
++  background-color: color-mix(in srgb, currentColor 5%, transparent);
++}
++.elvora-calendar .elvora-dates button.day,
++.elvora-calendar monthcell .day-label,
++.elvora-calendar .elvora-toggle {
++  border-radius: 12px;
++  transition: background-color 160ms ease-out, border-radius 180ms ease-out;
++}
++.elvora-calendar monthcell.today label.day-label,
++.elvora-calendar .elvora-dates button.day:selected,
++.elvora-calendar .elvora-toggle:checked {
++  border-radius: 24px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-calendar .elvora-dates button.day:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -2px;
++}
++
+ :root {
+   --insensitive-fg-color: color-mix(in srgb, var(--window-fg-color) 50%, transparent);

@@ -1,0 +1,75 @@
+diff --git a/data/style.css b/data/style.css
+index 79203e2..cc1d8c5 100644
+--- a/data/style.css
++++ b/data/style.css
+@@ -5,4 +5,28 @@
+  */
+ 
++.elvora-find { border-radius: 24px; padding: 6px 12px; }
++.elvora-add, .elvora-edit, .elvora-people row, .elvora-find {
++  transition: background-color 160ms ease-out, border-radius 180ms ease-out;
++}
++.elvora-edit { border-radius: 14px; }
++.elvora-add, .elvora-people row:selected {
++  border-radius: 24px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-people row {
++  margin: 1px 4px;
++  border-radius: 8px;
++}
++.elvora-people row:not(:selected):hover {
++  background-color: color-mix(in srgb, currentColor 9%, transparent);
++  border-radius: 16px;
++}
++.elvora-add:active, .elvora-edit:active, .elvora-find:focus-within { border-radius: 10px; }
++.elvora-people row:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -3px;
++}
++
+ .contacts-avatar-popover .contact-display-name {
+   font-size: 20px;
+diff --git a/data/ui/contacts-main-window.blp b/data/ui/contacts-main-window.blp
+index c5610eb..ba59dd9 100644
+--- a/data/ui/contacts-main-window.blp
++++ b/data/ui/contacts-main-window.blp
+@@ -89,5 +89,5 @@ menu contact_hamburger_menu_popover {
+ 
+ template $ContactsMainWindow: Adw.ApplicationWindow {
+-  default-width: 800;
++  default-width: 920;
+   default-height: 600;
+   width-request: 360;
+@@ -126,5 +126,5 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
+   Adw.ToastOverlay toast_overlay {
+     Adw.NavigationSplitView content_box {
+-      sidebar-width-fraction: 0.3;
++      sidebar-width-fraction: 0.35;
+       min-sidebar-width: 260;
+       max-sidebar-width: 360;
+@@ -141,4 +141,5 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
+             [start]
+             Button add_button {
++                styles ["elvora-add"]
+               tooltip-text: _("Add New Contact");
+               icon-name: "list-add-symbolic";
+@@ -179,4 +180,5 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
+ 
+             child: SearchEntry filter_entry {
++                styles ["elvora-find"]
+               placeholder-text: _("Search contacts");
+               search-delay: 500;
+@@ -199,4 +201,5 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
+ 
+               Adw.Bin contacts_list_container {
++                styles ["elvora-people"]
+                 hexpand: true;
+                 vexpand: true;
+@@ -290,4 +293,5 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
+ 
+               Button edit_contact_button {
++                styles ["elvora-edit"]
+                 icon-name: "document-edit-symbolic";
+                 action-name: "win.edit-contact";

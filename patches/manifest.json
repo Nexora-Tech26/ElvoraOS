@@ -42,5 +42,21 @@
       "license": "GPL-2.0-or-later",
       "project": "GNOME/gnome-weather"
     }
+  ],
+  "calendar": [
+    {
+      "file": "calendar/50-layout.patch",
+      "revision": "ff4d7f7d59ef2413a10c6f4304cb069a5a3e81d2",
+      "license": "GPL-3.0-or-later",
+      "project": "GNOME/gnome-calendar"
+    }
+  ],
+  "contacts": [
+    {
+      "file": "contacts/50-layout.patch",
+      "revision": "b1d8c4242953214369fe63ee3a7a795ff450966c",
+      "license": "GPL-2.0-or-later",
+      "project": "GNOME/gnome-contacts"
+    }
   ]
 }

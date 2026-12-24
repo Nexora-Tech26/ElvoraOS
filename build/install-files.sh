@@ -98,3 +98,15 @@ chroot "$stage" bash /tmp/weather-source.sh
 cp "$stage/home/builder/weather-elvora-source.tar.gz" "$out/../"
 mkdir -p "$base/tmp/elvora-weather"
 cp "$stage"/home/builder/gnome-weather_*.deb "$base/tmp/elvora-weather/"
+
+install -m644 build/calendar-contacts-source.sh "$stage/tmp/calendar-contacts-source.sh"
+install -m644 tests/part134-gate.py "$stage/tmp/check-134.py"
+for app in calendar contacts; do
+  install -m644 "patches/$app/50-layout.patch" "$stage/tmp/$app.patch"
+done
+chroot "$stage" bash /tmp/calendar-contacts-source.sh
+mkdir -p "$base/tmp/elvora-134"
+for app in calendar contacts; do
+  cp "$stage/home/builder/$app-elvora-source.tar.gz" "$out/../"
+  cp "$stage/home/builder/gnome-${app}_"*.deb "$base/tmp/elvora-134/"
+done
