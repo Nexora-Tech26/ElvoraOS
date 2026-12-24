@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=140
+part=141
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -282,6 +282,7 @@ sudo chroot "$root" apt-get purge -y xvfb xauth
 bash build/install-encryption.sh "$root" "$out"
 bash build/install-plymouth.sh "$root" "$out"
 bash build/trim-iso.sh "$root" "$out" "$arch"
+sudo chroot "$root" python3 - "$arch" < tests/part141-apps.py | tee "$out/native-apps.txt"
 sudo chroot "$root" apt-get clean
 sudo rm -rf "$root/var/lib/apt/lists/"*
 sudo umount -R "$root/dev"

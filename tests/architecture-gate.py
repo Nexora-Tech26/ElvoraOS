@@ -11,6 +11,17 @@ stage=runpy.run_path(str(ROOT/"build/stage-efi.py"))
 class Gate(unittest.TestCase):
     def profile(self,arch):
         return subprocess.check_output(["bash","-ec",'source build/architecture.sh; printf "%s|%s|%s|%s|%s" "$arch" "$efi_arch" "$fallback" "$host_machine" "$mirror"'],cwd=ROOT,env={**os.environ,"ELVORA_ARCH":arch},text=True)
+    def test_native_app_inventory(self):
+        apps=runpy.run_path(str(ROOT/"tests/part141-apps.py"))
+        for arch,other in [('amd64','arm64'),('arm64','amd64')]:
+            records=[f"{pkg}|{arch}|installed" for pkg in apps['PACKAGES']]
+            records[-1]=records[-1].replace(arch,'all')
+            apps['check'](arch,'\n'.join(records))
+            for invalid in [records[1:], [r.replace(arch,other) for r in records],
+                            [r.replace('installed','unpacked') for r in records]]:
+                with self.assertRaises(ValueError):
+                    apps['check'](arch,'\n'.join(invalid))
+
     def test_profiles(self):
         self.assertEqual(self.profile("amd64"),"amd64|x64|BOOTX64.EFI|x86_64|http://archive.ubuntu.com/ubuntu")
         self.assertEqual(self.profile("arm64"),"arm64|aa64|BOOTAA64.EFI|aarch64|http://ports.ubuntu.com/ubuntu-ports")
