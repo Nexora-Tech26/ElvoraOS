@@ -61,6 +61,10 @@ actionbar button.image-button:active, .player-toolbar button:active, .osd button
   border-radius: 10px;
 }
 .osd scale highlight, actionbar scale highlight { background-color: %(primary)s; }
+.elvora-disks headerbar, .elvora-monitor headerbar { padding: 4px 8px; }
+.elvora-disks .sidebar row:selected, .elvora-monitor stackswitcher button:checked {
+  border-radius: 18px; background-color: %(primary)s; color: %(onPrimary)s;
+}
 """ % colors
 
 

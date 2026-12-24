@@ -109,3 +109,32 @@ button.elvora-console-plus:hover, button.elvora-console-minus:hover {
   background-color: var(--accent-bg-color);
   color: var(--accent-fg-color);
 }
+
+/* Part 138. Leave destructive actions, chart colors and map tiles alone. */
+.elvora-monitor headerbar, .elvora-disks headerbar,
+.elvora-characters headerbar, .elvora-maps headerbar {
+  padding: 4px 8px;
+}
+.elvora-monitor viewswitcher button, .elvora-disks .navigation-sidebar row,
+.elvora-characters .navigation-sidebar row, .elvora-maps .navigation-sidebar row {
+  border-radius: 8px;
+  margin: 2px;
+  transition: background-color 170ms ease-out, border-radius 170ms ease-out;
+}
+.elvora-monitor viewswitcher button:checked, .elvora-disks .navigation-sidebar row:selected,
+.elvora-characters .navigation-sidebar row:selected, .elvora-maps .navigation-sidebar row:selected {
+  border-radius: 20px;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+.elvora-monitor columnview header button {
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+.elvora-monitor columnview row:selected { border-radius: 10px; }
+.elvora-disks .boxed-list, .elvora-maps .boxed-list { border-radius: 18px; }
+.elvora-characters flowboxchild, .elvora-characters gridview child {
+  border-radius: 14px;
+  transition: background-color 170ms ease-out;
+}
+.elvora-maps .osd button.image-button { border-radius: 18px; }

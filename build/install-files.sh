@@ -120,9 +120,9 @@ mkdir -p "$base/tmp/elvora-gallery"
 cp "$stage"/home/builder/loupe_*.deb "$base/tmp/elvora-gallery/"
 
 # Part 137: keep build dependencies inside the source builder.
-install -m644 build/editor-controls.py tests/part137-gate.py "$stage/tmp/"
+install -m644 build/utility-layout.py tests/part138-gate.py build/editor-controls.py tests/part137-gate.py "$stage/tmp/"
 mkdir -p "$base/tmp/elvora-137"
-for app in gnome-text-editor gnome-console; do
+for app in gnome-text-editor gnome-console gnome-system-monitor gnome-disk-utility gnome-characters gnome-maps; do
   chroot "$stage" env DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends "$app"
   chroot "$stage" runuser -u builder -- env DEB_BUILD_OPTIONS="nocheck parallel=2" bash -eus -- "$app" <<'BUILD'
 set -o pipefail
@@ -132,16 +132,24 @@ mkdir "src-$app"
 cd "src-$app"
 apt-get source "$app"
 cd "$app"-*/
+revision=137
 case "$app" in
+  gnome-system-monitor|gnome-disk-utility|gnome-characters|gnome-maps)
+    revision=138
+    python3 /tmp/utility-layout.py "$app"
+    python3 /tmp/part138-gate.py "$app"
+    ;;
   gnome-console) ui=src/kgx-window.ui; kind=console ;;
   gnome-text-editor) ui=src/editor-window.ui; kind=editor ;;
 esac
-cp "$ui" ../original.ui
-python3 /tmp/editor-controls.py "$ui"
-python3 /tmp/part137-gate.py ../original.ui "$ui" "$kind"
+if [[ $revision == 137 ]]; then
+  cp "$ui" ../original.ui
+  python3 /tmp/editor-controls.py "$ui"
+  python3 /tmp/part137-gate.py ../original.ui "$ui" "$kind"
+fi
 version=$(dpkg-parsechangelog -SVersion)
 {
-  echo "$app (${version}+elvora137) resolute; urgency=medium"
+  echo "$app (${version}+elvora$revision) resolute; urgency=medium"
   echo
   echo '  * Integrate Elvora Material header and tab controls.'
   echo

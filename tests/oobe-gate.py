@@ -53,7 +53,7 @@ class OobeGate(unittest.TestCase):
 
     def test_image_integration(self):
         build = (ROOT / "build/ubuntu-live.sh").read_text()
-        self.assertIn('part=137', build)
+        self.assertIn('part=138', build)
         self.assertIn('bash build/install-oobe.sh "$root"', build)
         self.assertLess(build.index("elvora-welcome --self-test"), build.index("apt-get purge -y xvfb xauth"))
         desktop = (ROOT / "image/ubuntu/oobe/elvora-first-login.desktop").read_text()

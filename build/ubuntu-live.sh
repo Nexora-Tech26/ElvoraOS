@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=137
+part=138
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -62,6 +62,9 @@ sudo chroot "$root" dpkg-query -W -f='${Version}\n' loupe | tee "$out/gallery-ve
 sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive bash -ec 'apt-get install -y --no-install-recommends /tmp/elvora-137/*.deb'
 for app in gnome-console gnome-text-editor; do
   sudo chroot "$root" dpkg-query -W -f='${Version}\n' "$app" | tee "$out/$app-version.txt" | grep -F '+elvora137'
+done
+for app in gnome-system-monitor gnome-disk-utility gnome-characters gnome-maps; do
+  sudo chroot "$root" dpkg-query -W -f='${Version}\n' "$app" | tee "$out/$app-version.txt" | grep -F '+elvora138'
 done
 sudo rm -r "$root/tmp/elvora-137"
 sudo rm -r "$root/tmp/elvora-gallery"
