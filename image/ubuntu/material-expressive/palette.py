@@ -113,6 +113,19 @@ def build_palette(seed, mode, defaults=None):
             "palettes":palettes, "active":palettes[mode]}
 
 
+def accessible_palette(result):
+    """Provide deterministic high contrast pairs for consumers including Qt."""
+    palettes = {}
+    for mode in ("light", "dark"):
+        dark = mode == "dark"
+        bg, fg = ("#000000", "#FFFFFF") if dark else ("#FFFFFF", "#000000")
+        accent = "#FFFF00" if dark else "#000080"
+        palettes[mode] = dict(background=bg, surface=bg, frame=bg, text=fg,
+                              outline=fg, muted=fg, primary=accent, secondary=accent,
+                              tertiary=accent, onPrimary=bg, onSecondary=bg, onTertiary=bg)
+    return dict(result, palettes=palettes, active=palettes[result["mode"]])
+
+
 def gtk_css(p):
     roles = {"window_bg_color":"background", "window_fg_color":"text",
              "view_bg_color":"surface", "view_fg_color":"text",

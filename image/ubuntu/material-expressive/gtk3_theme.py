@@ -1,11 +1,13 @@
 """GTK3-only Adwaita overlays for the Elvora palette service."""
+import hashlib
 import os
 import tempfile
 from pathlib import Path
 from palette import build_palette, rgb
 
 BASE = "Elvora-Material"
-SLOTS = (BASE+"-A", BASE+"-B")
+LEGACY = (BASE+"-A", BASE+"-B")
+SLOTS = (BASE+"-v2-A", BASE+"-v2-B")
 
 
 def render(result, dark_variant=False):
@@ -54,6 +56,32 @@ scale trough, scale highlight, progressbar trough, progressbar progress, switch,
 """ % colors
 
 
+def managed(css):
+    digest = hashlib.sha256(css.encode()).hexdigest()
+    return f"/* Elvora v2 {digest} */\n" + css
+
+
+def safe_slot(root, name):
+    theme = Path(root)/name
+    folder = theme/"gtk-3.0"
+    if theme.is_symlink() or folder.is_symlink():
+        return False
+    for filename in ("gtk.css", "gtk-dark.css"):
+        path = folder/filename
+        if path.is_symlink():
+            return False
+        if path.exists():
+            if not path.is_file():
+                return False
+            try:
+                content = path.read_text()
+            except (OSError, UnicodeError):
+                return False
+            if content != managed(content.partition("\n")[2]):
+                return False
+    return True
+
+
 def write_theme(root, name, result):
     folder = Path(root)/name/"gtk-3.0"
     folder.mkdir(parents=True, exist_ok=True)
@@ -61,7 +89,7 @@ def write_theme(root, name, result):
         fd, tmp = tempfile.mkstemp(dir=folder)
         try:
             with os.fdopen(fd, "w") as stream:
-                stream.write(render(result, dark))
+                stream.write(managed(render(result, dark)))
             os.chmod(tmp, 0o644)
             os.replace(tmp, folder/filename)
         finally:
@@ -70,17 +98,21 @@ def write_theme(root, name, result):
 
 def sync(interface, root, result):
     current = interface.get_string("gtk-theme")
-    if current not in (BASE, *SLOTS) or not interface.is_writable("gtk-theme"):
+    if current not in (BASE, *LEGACY, *SLOTS) or not interface.is_writable("gtk-theme"):
+        return
+    if current in SLOTS and not safe_slot(root, current):
         return
     if current in SLOTS:
         folder = Path(root)/current/"gtk-3.0"
         try:
-            if (folder/"gtk.css").read_text() == render(result) and (folder/"gtk-dark.css").read_text() == render(result, True):
+            if (folder/"gtk.css").read_text() == managed(render(result)) and (folder/"gtk-dark.css").read_text() == managed(render(result, True)):
                 return
         except (OSError, UnicodeError):
             pass
     # Switch after both files are complete so GTK reloads the provider.
     slot = SLOTS[1] if current == SLOTS[0] else SLOTS[0]
+    if not safe_slot(root, slot):
+        return
     write_theme(root, slot, result)
     if interface.get_string("gtk-theme") == current:
         interface.set_string("gtk-theme", slot)

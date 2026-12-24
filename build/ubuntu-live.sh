@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=123
+part=124
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -108,8 +108,8 @@ for file in __init__.py widgets.py style.py containers.py layout_model.py feedba
 done
 sudo cp -a "$work/qt-stage/usr/." "$root/usr/"
 sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/usr/share/elvora/material-expressive/gtk4.css"
-if ! sudo test -e "$root/etc/skel/.config/gtk-4.0/gtk.css"; then
-  sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/etc/skel/.config/gtk-4.0/gtk.css"
+if ! sudo test -e "$root/etc/skel/.config/gtk-4.0/gtk.css" && ! sudo test -L "$root/etc/skel/.config/gtk-4.0/gtk.css"; then
+  sudo install -Dm644 image/ubuntu/material-expressive/gtk4-import.css "$root/etc/skel/.config/gtk-4.0/gtk.css"
 fi
 for file in gtk_model.py palette.py gtk4_theme.py; do
   sudo install -Dm644 "image/ubuntu/material-expressive/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
