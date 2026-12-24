@@ -90,3 +90,11 @@ chroot "$stage" bash /tmp/clocks-source.sh
 cp "$stage/home/builder/clocks-elvora-source.tar.gz" "$out/../"
 mkdir -p "$base/tmp/elvora-clocks"
 cp "$stage"/home/builder/gnome-clocks_*.deb "$base/tmp/elvora-clocks/"
+
+install -m644 build/weather-source.sh "$stage/tmp/weather-source.sh"
+install -m644 patches/weather/50-forecast.patch "$stage/tmp/weather.patch"
+install -m644 tests/part133-gate.py "$stage/tmp/check-weather.py"
+chroot "$stage" bash /tmp/weather-source.sh
+cp "$stage/home/builder/weather-elvora-source.tar.gz" "$out/../"
+mkdir -p "$base/tmp/elvora-weather"
+cp "$stage"/home/builder/gnome-weather_*.deb "$base/tmp/elvora-weather/"

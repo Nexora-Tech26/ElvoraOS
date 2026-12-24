@@ -34,5 +34,13 @@
       "license": "GPL-2.0-or-later",
       "project": "GNOME/gnome-clocks"
     }
+  ],
+  "weather": [
+    {
+      "file": "weather/50-forecast.patch",
+      "revision": "ddf0ce4305c4e3ca3704d2af58519076349429a8",
+      "license": "GPL-2.0-or-later",
+      "project": "GNOME/gnome-weather"
+    }
   ]
 }

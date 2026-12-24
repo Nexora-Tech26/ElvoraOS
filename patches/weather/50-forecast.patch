@@ -1,0 +1,78 @@
+diff --git a/data/day-entry.ui b/data/day-entry.ui
+index 610560f..e89da35 100644
+--- a/data/day-entry.ui
++++ b/data/day-entry.ui
+@@ -242,4 +242,5 @@
+   </object>
+   <template class="Gjs_DayEntry" parent="AdwBin">
++    <style><class name="elvora-day"/></style>
+     <property name="width_request">100</property>
+     <property name="height_request">200</property>
+diff --git a/data/hour-entry.ui b/data/hour-entry.ui
+index f9bed81..6f484fb 100644
+--- a/data/hour-entry.ui
++++ b/data/hour-entry.ui
+@@ -3,4 +3,5 @@
+   <requires lib="gtk" version="4.0" />
+   <template class="Gjs_HourEntry" parent="AdwBin">
++    <style><class name="elvora-hour"/></style>
+     <property name="width_request">75</property>
+     <property name="height_request">200</property>
+diff --git a/data/style.css b/data/style.css
+index 019b48c..c1b4801 100644
+--- a/data/style.css
++++ b/data/style.css
+@@ -32,5 +32,22 @@
+ 
+ .forecast-card {
+-    transition: border-radius 100ms ease-out;
++    transition: border-radius 200ms ease-out;
++}
++
++.forecast-card.elvora-hourly { border-radius: 28px 28px 16px 16px; }
++.forecast-card.elvora-daily { border-radius: 16px 16px 28px 28px; }
++.elvora-hour, .elvora-day {
++    background-color: color-mix(in srgb, currentColor 4%, transparent);
++    transition: background-color 160ms ease-out, border-radius 200ms ease-out;
++}
++.elvora-hour { border-radius: 32px; }
++.elvora-day { border-radius: 20px; }
++.elvora-day:hover, .elvora-day:focus-within, .elvora-hour:hover {
++    background-color: color-mix(in srgb, var(--accent-bg-color) 12%, transparent);
++    border-radius: 14px;
++}
++.elvora-day .forecast-button:focus-visible {
++    outline: 2px solid currentColor;
++    outline-offset: -3px;
+ }
+ 
+@@ -48,5 +65,5 @@
+     margin-left: 0;
+     margin-right: 0;
+-    border-radius: 0;
++    border-radius: 12px;
+ }
+ 
+diff --git a/data/weather-widget.ui b/data/weather-widget.ui
+index c343a78..36013bc 100644
+--- a/data/weather-widget.ui
++++ b/data/weather-widget.ui
+@@ -87,4 +87,6 @@
+             <property name="child">
+               <object class="AdwViewStack" id="forecastStack">
++                <property name="enable-transitions">True</property>
++                <property name="transition-duration">220</property>
+                 <child>
+                   <object class="AdwViewStackPage">
+@@ -96,4 +98,5 @@
+                       <object class="GtkScrolledWindow" id="forecastHourlyScrollWindow">
+                         <style>
++                          <class name="elvora-hourly"/>
+                           <class name="forecast-card"/>
+                           <class name="card"/>
+@@ -128,4 +131,5 @@
+                       <object class="GtkScrolledWindow" id="forecastDailyScrollWindow">
+                         <style>
++                          <class name="elvora-daily"/>
+                           <class name="forecast-card"/>
+                           <class name="card"/>
