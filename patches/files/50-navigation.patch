@@ -1,8 +1,109 @@
+diff --git a/src/resources/style.css b/src/resources/style.css
+index cd70831..774a401 100644
+--- a/src/resources/style.css
++++ b/src/resources/style.css
+@@ -1,2 +1,74 @@
++/* Elvora Files: only style controls in the browser window. */
++.elvora-places .elvora-place {
++  margin: 1px 5px;
++  min-height: 36px;
++  border-radius: 6px;
++  background-color: color-mix(in srgb, currentColor 5%, transparent);
++}
++.elvora-places .elvora-place:first-child {
++  border-top-left-radius: 18px;
++  border-top-right-radius: 18px;
++}
++.elvora-places .elvora-place:last-child {
++  border-bottom-left-radius: 18px;
++  border-bottom-right-radius: 18px;
++}
++.elvora-places .elvora-place:hover,
++.elvora-tabs tab:hover {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 14%, transparent);
++}
++.elvora-places .elvora-place:selected,
++.elvora-tabs tab:selected {
++  border-radius: 20px;
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-tabs tab {
++  border-radius: 12px;
++  background-color: color-mix(in srgb, currentColor 6%, transparent);
++}
++.elvora-tabs .elvora-add-tab,
++.elvora-tools .elvora-search {
++  min-width: 32px;
++  min-height: 32px;
++  padding: 0;
++  border-radius: 18px;
++  background-color: color-mix(in srgb, var(--accent-bg-color) 14%, transparent);
++}
++.elvora-tools .elvora-create {
++  border-radius: 12px;
++}
++.elvora-nav.linked > button {
++  min-height: 32px;
++  min-width: 34px;
++  padding: 0;
++  background-color: color-mix(in srgb, currentColor 7%, transparent);
++}
++.elvora-nav.linked > button:first-child:dir(ltr),
++.elvora-nav.linked > button:last-child:dir(rtl) {
++  border-radius: 18px 5px 5px 18px;
++}
++.elvora-nav.linked > button:last-child:dir(ltr),
++.elvora-nav.linked > button:first-child:dir(rtl) {
++  border-radius: 5px 18px 18px 5px;
++}
++.elvora-nav.linked > button:hover,
++.elvora-tabs .elvora-add-tab:hover,
++.elvora-tools .elvora-search:hover {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 25%, transparent);
++}
++.elvora-tools .elvora-search:checked,
++.elvora-nav.linked > button:active,
++.elvora-tabs .elvora-add-tab:active {
++  background-color: var(--accent-bg-color);
++  color: var(--accent-fg-color);
++}
++.elvora-nav > button:focus-visible,
++.elvora-tabs tab:focus-visible,
++.elvora-places .elvora-place:focus-visible {
++  outline: 2px solid currentColor;
++  outline-offset: -3px;
++}
++
+ /* Toolbar */
+ 
+diff --git a/src/resources/ui/nautilus-sidebar-row.blp b/src/resources/ui/nautilus-sidebar-row.blp
+index 2563030..5d492c7 100644
+--- a/src/resources/ui/nautilus-sidebar-row.blp
++++ b/src/resources/ui/nautilus-sidebar-row.blp
+@@ -4,4 +4,5 @@ using Adw 1;
+ template $NautilusSidebarRow: ListBoxRow {
+   focus-on-click: false;
++  styles ["elvora-place"]
+ 
+   child: Revealer revealer {
 diff --git a/src/resources/ui/nautilus-toolbar.blp b/src/resources/ui/nautilus-toolbar.blp
-index 21c7f96..d2e387d 100644
+index 21c7f96..c620c8c 100644
 --- a/src/resources/ui/nautilus-toolbar.blp
 +++ b/src/resources/ui/nautilus-toolbar.blp
-@@ -87,4 +87,25 @@ template $NautilusToolbar: Adw.Bin {
+@@ -4,4 +4,5 @@ using Adw 1;
+ template $NautilusToolbar: Adw.Bin {
+   Adw.HeaderBar {
++    styles ["elvora-tools"]
+     [title]
+     Box header_toolbar {
+@@ -54,4 +55,5 @@ template $NautilusToolbar: Adw.Bin {
+ 
+         ToggleButton search_button {
++          styles ["elvora-search"]
+           tooltip-text: _("Search Current Folder");
+           halign: center;
+@@ -87,4 +89,26 @@ template $NautilusToolbar: Adw.Bin {
      }
  
 +    [start]
@@ -11,6 +112,7 @@ index 21c7f96..d2e387d 100644
 +      valign: center;
 +      styles [
 +        "linked",
++        "elvora-nav",
 +      ]
 +
 +      Button {
@@ -28,8 +130,14 @@ index 21c7f96..d2e387d 100644
 +
      [end]
      $NautilusViewControls {
+@@ -95,4 +119,5 @@ template $NautilusToolbar: Adw.Bin {
+     [end]
+     Button new_folder_button {
++      styles ["elvora-create"]
+       visible: bind template.show-new-folder-button;
+       icon-name: "folder-new-symbolic";
 diff --git a/src/resources/ui/nautilus-window.blp b/src/resources/ui/nautilus-window.blp
-index 98a51d9..cd0b558 100644
+index 98a51d9..e051ba2 100644
 --- a/src/resources/ui/nautilus-window.blp
 +++ b/src/resources/ui/nautilus-window.blp
 @@ -33,4 +33,16 @@ menu app_menu {
@@ -59,13 +167,35 @@ index 98a51d9..cd0b558 100644
 +        sidebar-width-fraction: 0.24;
  
          sidebar: Adw.ToolbarView {
-@@ -190,4 +202,23 @@ template $NautilusWindow: Adw.ApplicationWindow {
+@@ -153,4 +165,5 @@ template $NautilusWindow: Adw.ApplicationWindow {
+ 
+           content: $NautilusSidebar places_sidebar {
++            styles ["elvora-places"]
+             vexpand: true;
+             window-slot: bind template.active-slot;
+@@ -169,4 +182,14 @@ template $NautilusWindow: Adw.ApplicationWindow {
+           [top]
+           Adw.TabBar tab_bar {
++            styles ["inline", "elvora-tabs"]
++            autohide: false;
++            expand-tabs: false;
++            end-action-widget: Button {
++              styles ["flat", "elvora-add-tab"]
++              action-name: "win.new-tab";
++              icon-name: "tab-new-symbolic";
++              tooltip-text: _("New Tab");
++              valign: center;
++            };
+             view: tab_view;
+           }
+@@ -190,4 +213,24 @@ template $NautilusWindow: Adw.ApplicationWindow {
              }
  
 +            [center]
 +            Box {
 +              styles [
 +                "linked",
++                "elvora-nav",
 +              ]
 +
 +              Button {
@@ -83,10 +213,16 @@ index 98a51d9..cd0b558 100644
 +
              [end]
              $NautilusViewControls {
-@@ -201,5 +232,5 @@ template $NautilusWindow: Adw.ApplicationWindow {
+@@ -201,5 +244,5 @@ template $NautilusWindow: Adw.ApplicationWindow {
  
    Adw.Breakpoint {
 -    condition ("max-width: 682sp")
 +    condition ("max-width: 760sp")
  
      setters {
+@@ -210,4 +253,5 @@ template $NautilusWindow: Adw.ApplicationWindow {
+       toolbar.show-view-controls: false;
+       toolbar.show-history-controls: false;
++      tab_bar.autohide: true;
+       action_bar.revealed: true;
+       progress_indicator.popover-position: 2;

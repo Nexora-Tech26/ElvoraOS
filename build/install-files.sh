@@ -31,9 +31,9 @@ for action in up reload; do
   grep -Fq ".name = \"$action\"" src/nautilus-window-slot.c
 done
 {
-  echo "nautilus (${version}+elvora125) resolute; urgency=medium"
+  echo "nautilus (${version}+elvora126) resolute; urgency=medium"
   echo
-  echo '  * Elvora Files: adaptive navigation and split layout.'
+  echo '  * Elvora Files: adaptive navigation, connected controls and tabs.'
   echo
   echo " -- ElvoraOS <build@elvora.invalid>  $(date -R)"
   echo
