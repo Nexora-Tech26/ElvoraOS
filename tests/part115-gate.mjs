@@ -22,7 +22,7 @@ for(const [w,h] of [[640,480],[800,600],[1366,768],[1920,1080],[1080,1920],[3840
 }
 for(let active=0;active<12;active++){const view=workspaceWindow(12,active,4);assert(!view.overflow);assert.equal(view.indices.length,4);assert(view.indices.includes(active));}
 const page=selectPagedApps(['a','b','c'],['d','e'],'e',2);
-assert.deepEqual(page.ids,['e']);assert.equal(page.pages,3);
+assert.deepEqual(page.ids,['d','e']);assert.equal(page.pages,3);
 assert.deepEqual(selectPagedApps(['a','b','c'],['d','e'],'e',2,1).ids,['c','d']);
 const prefix='image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/';
 const source=fs.readFileSync(prefix+'smooth-scroll.js','utf8').replace(/^import .*;$/gm,'').replace('export function','function');

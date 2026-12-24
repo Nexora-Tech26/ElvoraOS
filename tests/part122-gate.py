@@ -26,6 +26,21 @@ class Theme(unittest.TestCase):
             path.write_text(json.dumps(data))
             self.assertEqual(colors(path, True), build_palette(None, 'dark')['active'])
 
+    def test_wheel(self):
+        from unittest.mock import Mock
+        from elvora_material.gtk4_theme import wheel_target
+        adj = Mock()
+        adj.get_lower.return_value = 0
+        adj.get_upper.return_value = 500
+        adj.get_page_size.return_value = 160
+        adj.get_step_increment.return_value = 48
+        first = wheel_target(adj, 0, 1)
+        self.assertEqual(wheel_target(adj, first, 1), 96)
+        self.assertEqual(wheel_target(adj, 330, 1), 340)
+        self.assertEqual(wheel_target(adj, 20, -1), 0)
+        adj.get_page_size.return_value = 540
+        self.assertEqual(wheel_target(adj, 0, 1), 0)
+
     def test_geometry(self):
         css = (root/'gtk4.css').read_text()
         self.assertIn('.navigation-sidebar > row:selected', css)

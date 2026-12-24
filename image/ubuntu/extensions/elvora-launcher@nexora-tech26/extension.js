@@ -273,7 +273,8 @@ export default class ElvoraTaskbar extends Extension {
 
     _symbolic(name, icon, action) {
         return this._button(name, new St.Icon({
-            icon_name: icon, icon_size: Math.max(16, Math.round(this._geometry.icon * 0.8)),
+            icon_name: icon, icon_size: Math.round(Math.max(16, this._geometry.icon * 0.8) /
+                (this._vertical ? St.ThemeContext.get_for_stage(global.stage).scale_factor : 1)),
         }), action);
     }
 
@@ -341,7 +342,7 @@ export default class ElvoraTaskbar extends Extension {
         const style = surfaceStyle(this._geometry, this._appearanceValues(),
             this._palette ?? themePalette(null, null), this._blurEnabled, this._highContrast);
         for (const island of [this._left, this._apps, this._right])
-            island.set_style(this._vertical?`spacing: ${this._geometry.gap}px; padding: 0; border: 0; background-color: transparent; box-shadow: none;`:style);
+            island.set_style(this._vertical?`spacing: ${this._geometry.gap / St.ThemeContext.get_for_stage(global.stage).scale_factor}px; padding: 0; border: 0; background-color: transparent; box-shadow: none;`:style);
         const inset = this._geometry.blurInset;
         for (const layer of this._blurLayers) {
             layer.margin_top = layer.margin_bottom = layer.margin_left = layer.margin_right = inset;
@@ -389,7 +390,7 @@ export default class ElvoraTaskbar extends Extension {
             [this._apps, this._shown.apps], [this._right, this._shown.folders]])
             island.get_parent().visible = visible;
         let vertical=verticalGeometry(this._lane,this._appearanceValues(),this._shown);
-        if(this._lane&&!vertical&&this._shown.folders&&this._shown.apps){
+        if(this._lane&&(!vertical||vertical.capacity<4)&&this._shown.folders&&this._shown.apps){
             // Preserve a usable icon rail on compact monitors; folders remain
             // searchable from Start and available in Files.
             this._shown.folders=false;this._right.get_parent().visible=false;
@@ -411,7 +412,7 @@ export default class ElvoraTaskbar extends Extension {
         if(this._vertical)this._root.add_style_class_name('elvora-taskbar-vertical');
         else this._root.remove_style_class_name('elvora-taskbar-vertical');
         const {islandGap,height}=this._geometry;
-        this._root.set_style(`spacing: ${islandGap}px; padding-bottom: ${this._vertical?0:10}px;`);
+        this._root.set_style(`spacing: ${this._vertical ? islandGap / St.ThemeContext.get_for_stage(global.stage).scale_factor : islandGap}px; padding-bottom: ${this._vertical?0:10}px;`);
         this._root.set_width(this._vertical?this._geometry.width:-1);
         this._root.clip_to_allocation=this._vertical;
         this._root.set_height(this._vertical?-1:height);
@@ -984,7 +985,13 @@ export default class ElvoraTaskbar extends Extension {
                 const app = byId.get(id);
                 const content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_align: Clutter.ActorAlign.CENTER,
                     y_align: Clutter.ActorAlign.CENTER, style_class: 'elvora-taskbar-app-content'});
-                const icon = app.create_icon_texture(this._geometry.icon);
+                // Shell textures use logical pixels, actor allocations use stage units.
+                const scale = this._vertical ? St.ThemeContext.get_for_stage(global.stage).scale_factor : 1;
+                const icon = app.create_icon_texture(Math.ceil(this._geometry.icon / scale));
+                if (this._vertical) {
+                    icon.set_size(this._geometry.icon, this._geometry.icon);
+                    content.set_style('spacing: 0;');
+                }
                 content.add_child(icon);
                 const indicator = new St.Widget({style_class: 'elvora-taskbar-indicator',
                     x_align: Clutter.ActorAlign.CENTER});

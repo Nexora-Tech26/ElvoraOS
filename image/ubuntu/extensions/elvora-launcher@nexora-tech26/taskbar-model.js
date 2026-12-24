@@ -125,7 +125,8 @@ export function selectPagedApps(favorites,running,focused,capacity,page=null){
     const all=[...new Set([...favorites,...[...running].sort()])];
     const slots=Math.max(1,capacity),pages=Math.max(1,Math.ceil(all.length/slots));
     const selected=Number.isInteger(page)?Math.max(0,Math.min(pages-1,page)):Math.max(0,Math.floor(all.indexOf(focused)/slots));
-    return {ids:all.slice(selected*slots,(selected+1)*slots),overflow:all.length>slots,page:selected,pages};
+    const start=Math.min(selected*slots,Math.max(0,all.length-slots));
+    return {ids:all.slice(start,start+slots),overflow:all.length>slots,page:selected,pages};
 }
 export function selectApps(favorites, running, focused, capacity) {
     const pinned = new Set(favorites);
@@ -206,9 +207,13 @@ export function verticalGeometry(lane,values={},islands={}){
     const bottomMargin=Math.max(margin,(lane.calendarReserved??0)+8,(lane.controlReserved??0)+8,(lane.notificationReserved??0)+8);
     const available=lane.innerHeight-topMargin-bottomMargin;
     const width=Math.min(52,lane.left-8);
-    const button=Math.min(width-4,settings['icon-size']+10);
+    // Budget for the seven default pins before paging, keeping folder shortcuts.
+    const count=7*Number(shown.apps)+Number(shown.launcher)+3*Number(shown.folders);
+    const compact=shown.apps && available<count*(settings['icon-size']+16);
+    const fit=Math.floor((available-2*Math.max(0,count-1))/Math.max(1,count));
+    const button=Math.min(width-4,settings['icon-size']+10,compact?Math.max(30,fit):Infinity);
     const icon=Math.max(16,Math.min(settings['icon-size'],button-12));
-    const gap=Math.min(6,settings['icon-spacing']),islandGap=Math.min(8,settings['island-spacing']);
+    const gap=Math.min(compact?2:6,settings['icon-spacing']),islandGap=Math.min(compact?2:8,settings['island-spacing']);
     const side=Number(shown.launcher)+3*Number(shown.folders);
     const groups=Number(shown.launcher)+Number(shown.apps)+Number(shown.folders);
     const heightFor=n=>(side+n)*button+(2*Number(shown.folders)+Math.max(0,n-1))*gap+Math.max(0,groups-1)*islandGap;

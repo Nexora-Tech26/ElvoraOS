@@ -18,3 +18,16 @@
 .horizontal.linked > button:first-child { border-radius: 18px 5px 5px 18px; }
 .horizontal.linked > button:last-child { border-radius: 5px 18px 18px 5px; }
 .horizontal.linked > button:only-child, button.suggested-action { border-radius: 22px; }
+
+/* Shared geometry for native GTK4 and libadwaita controls. */
+headerbar button.image-button, actionbar button.image-button {
+  border-radius: 18px;
+}
+.boxed-list > row, .navigation-sidebar > row, placessidebar row,
+headerbar button, actionbar button, .linked > button, button.pill {
+  transition: background-color 170ms ease-out, color 170ms ease-out,
+              border-radius 170ms ease-out;
+}
+headerbar button.image-button:active, actionbar button.image-button:active {
+  border-radius: 10px;
+}

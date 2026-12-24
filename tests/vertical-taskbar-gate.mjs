@@ -25,3 +25,8 @@ assert(src.includes('this._vertical?button.y+button.height/2'));
 assert(src.includes('this._laneUnsubscribe?.()'));
 assert(src.includes('vertical??geometry('));
 console.log('ELVORA_VERTICAL_TASKBAR_GATE_OK');
+for(const innerHeight of [668,716,848,1028]){
+    const rail=verticalGeometry({left:64,radius:20,innerHeight,workspaceReserved:152,notificationReserved:182},{},{launcher:false,apps:true,folders:true});
+    assert(rail.capacity>=7 && rail.height<=rail.available);
+    assert(rail.icon+6<=rail.button);
+}
