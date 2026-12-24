@@ -59,15 +59,21 @@ export class ActorMotion {
     }
     _begin() {
         const track=this._track, apply=this._apply;
+        this._rendered=undefined;
         if (!track.active||this._actor.mapped===false) {this.finish();return;}
         const generation=this._generation;
         try {
             this._timeline=Clutter.Timeline.new_for_actor(this._actor,track.ms);
             const start=track.start;
+            let previous=-1;
             this._ids.push(this._timeline.connect('new-frame',(_timeline,elapsed)=>{
-                if (generation!==this._generation) return;
+                if (generation!==this._generation || elapsed<=previous) return;
+                previous=elapsed;
                 this._lastStamp=start+elapsed;
                 const frame=track.sample(this._lastStamp);
+                // Bounded springs can hold the same position for several refreshes.
+                if (frame.value===this._rendered) return;
+                this._rendered=frame.value;
                 try { apply(frame.value); } catch (_) { this.cancel(); }
             }));
             this._ids.push(this._timeline.connect('completed',()=>{
@@ -93,7 +99,11 @@ export class ActorMotion {
         const track=this._track, apply=this._apply, complete=this._complete;
         this._track=this._apply=this._complete=null;
         if (track&&apply) {
-            try { apply(track.finish()); complete?.(); } catch (_) { /* destroyed actor */ }
+            try {
+                const end=track.finish();
+                if (end!==this._rendered) apply(end);
+                complete?.();
+            } catch (_) { /* destroyed actor */ }
         }
     }
     dispose() {

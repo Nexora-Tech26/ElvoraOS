@@ -47,4 +47,40 @@ actor.emit('destroy');
 assert.equal(completed,10);
 assert.equal(timelines.at(-1).handlers.size,0);assert.equal(settings.handlers.size,0);assert.equal(actor.handlers.size,0);
 assert.equal(d.retarget(0,()=>{}),false);
+// Simulate actual timeline events, including duplicated and delayed frames.
+for(const hz of [30,60,120,144]){
+    const target=new Signals();target.mapped=true;
+    const driver=new Driver(target);
+    const writes=[];let done=0;
+    driver.animate(0,1,x=>writes.push(x),'panel',()=>done++);
+    const timeline=timelines.at(-1);
+    const reference=new MotionTrack(0,{role:'panel',bounded:true});
+    reference.retarget(1,0);
+    for(let i=0;i*1000/hz<timeline.ms;i++){
+        if(i>2&&i<6)continue;
+        const t=Math.round(i*1000/hz);
+        timeline.emit('new-frame',t);
+        assert.equal(writes.at(-1),reference.sample(t).value);
+        const count=writes.length;
+        timeline.emit('new-frame',t);
+        timeline.emit('new-frame',t-1);
+        assert.equal(writes.length,count);
+    }
+    timeline.emit('new-frame',timeline.ms);
+    const count=writes.length;
+    timeline.emit('completed');
+    assert.equal(writes.at(-1),1);
+    assert.equal(writes.length,count);
+    assert.equal(done,1);
+    assert.equal(timeline.handlers.size,0);
+    driver.dispose();
+}
+const glassSource=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/glass-style.js','utf8')
+    .replace(/^import .*;$/gm,'').replaceAll('export function','function');
+const glass=vm.runInNewContext(glassSource+'\n;({glassOpacity,glassEnabled})');
+for(const lightweight of [true,false]){
+    const config={get_boolean:key=>key==='lightweight-effects'?lightweight:true,get_double:()=>.8};
+    assert.equal(glass.glassEnabled(config),!lightweight);
+    assert.equal(glass.glassOpacity(config),lightweight?1:.8);
+}
 console.log('ELVORA_MOTION_DRIVER_GATE_OK');

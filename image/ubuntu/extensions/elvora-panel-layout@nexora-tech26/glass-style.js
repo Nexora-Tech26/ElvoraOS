@@ -6,8 +6,11 @@ import St from 'gi://St';
 export function glassSettings(){
     try{return Gio.Settings.new('org.elvora.shell.appearance');}catch(_){return null;}
 }
+export function glassEnabled(settings){
+    return Boolean(settings?.get_boolean('frosted-glass')&&!settings.get_boolean('lightweight-effects'));
+}
 export function glassOpacity(settings){
-    return settings?.get_boolean('frosted-glass')?settings.get_double('frame-opacity'):1;
+    return glassEnabled(settings)?settings.get_double('frame-opacity'):1;
 }
 export function blurRegion(root){
     const actor=new St.Widget({reactive:false,visible:false,clip_to_allocation:true});

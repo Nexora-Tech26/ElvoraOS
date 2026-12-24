@@ -1,4 +1,4 @@
-import {glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
+import {glassEnabled,glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
 import {WorkspaceTransition} from './workspace-transition.js';
 import {GlobalMenu} from './global-menu.js';
 import {globalMenuLayout} from './global-menu-layout.mjs';
@@ -51,7 +51,7 @@ class MonitorFrame {
         this._calendar=null;
         this._control=null;this._notifications=null;this._media=null;this._power=null;this._start=null;this._systemMenu=null;this._globalMenu=null;this._spotlight=null;
         this._reservation=null;
-        this._color=this._target=color;
+        this._color=this._target=color;this._rgb=parseColor(color);this._opacity=1;
         this._monitor=entry.monitor;
         this._geometry=entry.geometry;
         try{
@@ -72,7 +72,9 @@ class MonitorFrame {
                     {x:i.x+i.width,y:i.y,width:g.width-i.x-i.width,height:i.height},
                     {x:0,y:i.y+i.height,width:g.width,height:g.height-i.y-i.height}];
                 this._blurs=strips.map(rect=>({rect,actor:blurRegion(this._root)}));
-                this._glassChanged=this._glass?.connect('changed',()=>this._syncGlass());
+                this._glassChanged=this._glass?.connect('changed',(_settings,key)=>{
+                    if(['frame-opacity','frosted-glass','lightweight-effects'].includes(key))this._syncGlass();
+                });
                 this._syncGlass();
             }
             for(const slice of g.slices){
@@ -85,7 +87,7 @@ class MonitorFrame {
                         try{
                             cr.translate(-slice.x,-slice.y);
                             traceFrame(cr,g);
-                            cr.setSourceRGBA(...parseColor(this._color),typeof glassOpacity==='function'?glassOpacity(this._glass):1);
+                            cr.setSourceRGBA(...this._rgb,this._opacity);
                             cr.fill();
                         }finally{cr.$dispose();}
                     }catch(error){this._paintFailure(error);}
@@ -101,7 +103,8 @@ class MonitorFrame {
         }catch(error){this.destroy();throw error;}
     }
     _syncGlass(){
-        for(const {rect,actor} of this._blurs??[])placeBlur(actor,rect,this._glass?.get_boolean('frosted-glass'));
+        this._opacity=glassOpacity(this._glass);
+        for(const {rect,actor} of this._blurs??[])placeBlur(actor,rect,glassEnabled(this._glass));
         for(const area of this._areas)area.queue_repaint();
     }
     updateMonitor(entry){
@@ -178,12 +181,12 @@ class MonitorFrame {
     }
     _styleRoot(){
         if(!this._root?.set_name)return;
-        const rgb=parseColor(this._color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        const rgb=this._rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         this._root.set_name(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'elvora-frame-light':'elvora-frame-dark');
     }
     _applyColor(value){
         if(value===this._color)return;
-        this._color=value;this._styleRoot();
+        this._color=value;this._rgb=parseColor(value);this._styleRoot();
         this._attached.setColor(value);this._workspaceTransition?.setColor(value);
         this._workspaces?.setColor(value);
         this._calendar?.setColor(value);
@@ -204,7 +207,7 @@ class MonitorFrame {
     }
     _stylePreview(){
         if(!this._preview)return;
-        const rgb=parseColor(this._color).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        const rgb=this._rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
         const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
         const ink=luminance>.179?'#101010':'#FFFFFF';
         if(ink!==this._previewInk){this._previewInk=ink;this._preview.set_style('color: '+ink+';');}

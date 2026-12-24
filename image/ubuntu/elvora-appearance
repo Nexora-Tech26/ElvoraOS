@@ -95,6 +95,12 @@ class Appearance(Adw.Application):
             self.glass=Adw.SwitchRow(title="Frosted Glass",subtitle="Windows, frame and panels · full screen stays opaque")
             self.shell.bind("frosted-glass",self.glass,"active",Gio.SettingsBindFlags.DEFAULT)
             glass.add(self.glass)
+            lite=Adw.SwitchRow(title="Lightweight effects",
+                subtitle="Suspend window, panel and widget blur while keeping animations")
+            self.shell.bind("lightweight-effects",lite,"active",Gio.SettingsBindFlags.DEFAULT)
+            glass.add(lite)
+            self.shell.bind("lightweight-effects",self.glass,"sensitive",
+                            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN)
             opacity=Adw.ActionRow(title="Surface opacity")
             scale=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,.55,.95,.05)
             scale.set_size_request(200,-1)

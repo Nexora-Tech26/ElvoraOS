@@ -2,6 +2,7 @@
 <schemalist><schema id="org.elvora.shell.appearance" path="/org/elvora/shell/appearance/">
   <key name="wallpaper-accent" type="b"><default>true</default></key>
   <key name="last-wallpaper-accent" type="s"><default>''</default></key>
+  <key name="lightweight-effects" type="b"><default>false</default></key>
   <key name="wallpaper-mode" type="b"><default>true</default></key>
   <key name="sweet-material" type="b"><default>true</default></key>
   <key name="frosted-glass" type="b"><default>true</default></key>

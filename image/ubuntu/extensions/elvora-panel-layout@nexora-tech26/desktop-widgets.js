@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
+import {glassEnabled,glassSettings,glassOpacity,blurRegion,placeBlur} from './glass-style.js';
 import {arrange} from './widget-grid.mjs';
 import {frameColor} from './frame.mjs';
 
@@ -58,7 +58,7 @@ export class DesktopWidgets {
    const width=pos.w*pitch-12,height=pos.h*pitch-12;
    const box=new St.Widget({layout_manager:new Clutter.BinLayout(),reactive:true,width,height});
    box.set_position(pos.x*pitch,pos.y*pitch);this.root.add_child(box);
-   if(this.settings.get_boolean('frosted-glass')){
+   if(glassEnabled(this.settings)){
     const blur=blurRegion(box);
     placeBlur(blur,{x:10,y:10,width:width-20,height:height-20},true);
    }

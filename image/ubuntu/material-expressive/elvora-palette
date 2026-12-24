@@ -200,7 +200,7 @@ def run(watch):
             if schema:
                 blur=Gio.Settings.new_full(schema,None,None)
                 blur.set_int("opacity",round(255*appearance.get_double("frame-opacity")))
-                blur.set_boolean("blur",appearance.get_boolean("frosted-glass") and not high)
+                blur.set_boolean("blur",appearance.get_boolean("frosted-glass") and not high and not appearance.get_boolean("lightweight-effects"))
             try:
                 from gtk3_theme import sync
                 sync(interface,Path(GLib.get_user_data_dir())/"themes",result)
@@ -216,7 +216,7 @@ def run(watch):
         if watch:
             for key in ("picture-uri","picture-uri-dark"):
                 background.connect("changed::"+key,changed)
-            for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity"):
+            for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity","lightweight-effects"):
                 appearance.connect("changed::"+key,changed)
             def toggle_accent(*_):
                 if appearance.get_boolean("wallpaper-accent"):
