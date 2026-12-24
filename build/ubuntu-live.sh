@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=122
+part=123
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -30,6 +30,7 @@ cleanup() {
 }
 trap cleanup EXIT
 root="$work/root"
+bash build/install-qt.sh "$work/qt-stage" "$work"
 sudo debootstrap --arch="$arch" resolute "$root" "$mirror/"
 sudo chroot "$root" dpkg --print-architecture | grep -Fx "$arch"
 sudo cp /etc/resolv.conf "$root/etc/resolv.conf"
@@ -105,6 +106,7 @@ sudo install -Dm644 image/ubuntu/material-expressive/gtk_model.py "$root/usr/loc
 for file in __init__.py widgets.py style.py containers.py layout_model.py feedback.py feedback_model.py; do
   sudo install -Dm644 "image/ubuntu/material-expressive/python/elvora_material/$file" "$root/usr/lib/python3/dist-packages/elvora_material/$file"
 done
+sudo cp -a "$work/qt-stage/usr/." "$root/usr/"
 sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/usr/share/elvora/material-expressive/gtk4.css"
 if ! sudo test -e "$root/etc/skel/.config/gtk-4.0/gtk.css"; then
   sudo install -Dm644 image/ubuntu/material-expressive/gtk4.css "$root/etc/skel/.config/gtk-4.0/gtk.css"
