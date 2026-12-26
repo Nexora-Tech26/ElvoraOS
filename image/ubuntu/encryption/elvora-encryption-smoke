@@ -10,7 +10,11 @@ flag=/sys/firmware/qemu_fw_cfg/by_name/opt/org.elvora/encryption-test/raw
 work=$(mktemp -d /run/elvora-encryption-smoke.XXXXXXXX)
 mapping="elvora-smoke-$$"
 loop=
-phase=prepare
+mark_phase() {
+    phase=$1
+    printf 'ELVORA_ENCRYPTION_PHASE=%s\n' "$phase" > /dev/ttyS0
+}
+mark_phase prepare
 success=0
 cleanup() {
     local rc=$?
@@ -33,7 +37,7 @@ modprobe tpm_tis 2>/dev/null || true
 udevadm settle --timeout=20
 [[ -c /dev/tpmrm0 ]]
 [[ $(cat /sys/class/tpm/tpm0/tpm_version_major) == 2 ]]
-phase=luks2
+mark_phase luks2
 truncate -s 64M "$work/volume.img"
 loop=$(losetup --find --show --nooverlap "$work/volume.img")
 [[ $loop =~ ^/dev/loop[0-9]+$ ]]
@@ -54,22 +58,22 @@ dd if=/dev/urandom of="$work/data" bs=4096 count=1 status=none
 cryptsetup open --key-file "$work/passphrase" "$loop" "$mapping"
 dd if="$work/data" of="/dev/mapper/$mapping" bs=4096 count=1 conv=fsync status=none
 cryptsetup close "$mapping"
-phase=recovery
+mark_phase recovery
 systemd-cryptenroll --unlock-key-file="$work/passphrase" --recovery-key "$loop" > "$work/recovery-output" 2> "$work/recovery-log"
 grep -Eo '[a-z]{8}(-[a-z]{8}){7}' "$work/recovery-output" | head -n 1 | tr -d '\n' > "$work/recovery"
 test -s "$work/recovery"
 cryptsetup open --type luks --test-passphrase --key-file "$work/recovery" "$loop"
-phase=tpm2-enrollment
+mark_phase tpm2-enrollment
 # PCR 7 binds Secure Boot policy, PCR 11 measures the signed UKI.
 systemd-cryptenroll --unlock-key-file="$work/passphrase" --tpm2-device=auto --tpm2-pcrs=7+11 "$loop"
 cryptsetup luksDump --dump-json-metadata "$loop" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert any(t.get("type") == "systemd-tpm2" for t in d["tokens"].values())'
-phase=tpm2-unlock
+mark_phase tpm2-unlock
 # No keyfile, interactive password or recovery key is passed to the unlock.
 systemd-cryptsetup attach "$mapping" "$loop" none tpm2-device=auto,headless=yes,password-cache=no
 dd if="/dev/mapper/$mapping" of="$work/readback" bs=4096 count=1 status=none
 cmp "$work/data" "$work/readback"
 systemd-cryptsetup detach "$mapping"
-phase=recovery-after-tpm
+mark_phase recovery-after-tpm
 cryptsetup open --type luks --test-passphrase --key-file "$work/passphrase" "$loop"
 cryptsetup open --type luks --test-passphrase --key-file "$work/recovery" "$loop"
 success=1

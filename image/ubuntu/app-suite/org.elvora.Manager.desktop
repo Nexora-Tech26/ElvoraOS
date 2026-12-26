@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Elvora Manager
+Comment=Monitor resources and open system tools
+Exec=elvora-manager
+Icon=utilities-system-monitor
+Categories=System;Monitor;
+Keywords=CPU;Memory;RAM;Storage;Disk;Power;Network;Settings;
+StartupNotify=true
+Terminal=false

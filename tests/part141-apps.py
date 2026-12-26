@@ -26,7 +26,7 @@ if __name__=='__main__':
         '-f=${Package}|${Architecture}|${db:Status-Status}\\n',*PACKAGES],text=True)
     check(sys.argv[1],data)
     for command in ('firefox','libreoffice','gnome-text-editor','kgx','gnome-disks',
-                    'elvora-appearance','elvora-utilities','elvora-installer','elvora-welcome'):
+                    'elvora-appearance','elvora-manager','elvora-utilities','elvora-installer','elvora-welcome'):
         if not shutil.which(command):
             raise SystemExit('Missing executable: '+command)
     print(data,end='')

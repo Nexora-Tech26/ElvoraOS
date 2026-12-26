@@ -82,7 +82,7 @@ for ((i=0;i<50;i++)); do
     sleep .2
 done
 test -S "$state/tpm.sock"
-smoke secure-boot -chardev "socket,id=tpmch,path=$state/tpm.sock" \
+smoke secure-boot -device virtio-rng-pci -chardev "socket,id=tpmch,path=$state/tpm.sock" \
     -tpmdev emulator,id=tpm0,chardev=tpmch -device tpm-tis,tpmdev=tpm0 \
     -fw_cfg name=opt/org.elvora/encryption-test,string=part74 -global driver=cfi.pflash01,property=secure,value=on \
     -drive "if=pflash,format=raw,readonly=on,file=$secure_code" \

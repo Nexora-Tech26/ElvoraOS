@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+import sys
+import shutil
+import gi
+gi.require_version('Gtk','4.0')
+gi.require_version('Adw','1')
+from gi.repository import Adw, Gtk, Gio, GLib
+import elvora_manager as model
+from elvora_material.gtk4_theme import attach
+
+
+class Manager(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id='org.elvora.Manager')
+        self.timer=0
+        self.previous=None
+
+    def do_activate(self):
+        window=self.get_active_window()
+        if window is None:
+            window=self.build()
+        window.present()
+
+    def build(self):
+        window=Adw.ApplicationWindow(application=self,title='Elvora Manager',
+                                     default_width=820,default_height=690)
+        attach(window)
+        layout=Adw.ToolbarView()
+        header=Adw.HeaderBar()
+        header.set_title_widget(Adw.WindowTitle(title='Elvora Manager',subtitle='System overview'))
+        layout.add_top_bar(header)
+        page=Adw.PreferencesPage()
+        resources=Adw.PreferencesGroup(title='Resources')
+        self.metrics={}
+        for key,title in [('cpu','Processor'),('ram','Memory'),('disk','System volume /')]:
+            row=Adw.ActionRow(title=title)
+            bar=Gtk.ProgressBar(valign=Gtk.Align.CENTER,width_request=110)
+            row.add_suffix(bar)
+            resources.add(row)
+            self.metrics[key]=(row,bar)
+        page.add(resources)
+        tools=Adw.PreferencesGroup(title='Manage your computer')
+        self.actions=[]
+        for title,description,icon,command in model.TOOLS:
+            row=Adw.ActionRow(title=title,subtitle=description,activatable=True)
+            row.add_prefix(Gtk.Image.new_from_icon_name(icon))
+            row.add_suffix(Gtk.Image.new_from_icon_name('go-next-symbolic'))
+            if not shutil.which(command[0]):
+                row.set_sensitive(False)
+                row.set_subtitle('Not installed')
+            row.connect('activated',self.launch,command)
+            tools.add(row)
+            self.actions.append(row)
+        page.add(tools)
+        layout.set_content(page)
+        self.overlay=Adw.ToastOverlay()
+        self.overlay.set_child(layout)
+        window.set_content(self.overlay)
+        self.resources=resources
+        window.connect('map',self.start)
+        window.connect('unmap',self.stop)
+        return window
+
+    def launch(self,row,command):
+        try:
+            Gio.Subprocess.new(list(command),Gio.SubprocessFlags.NONE)
+        except GLib.Error:
+            self.overlay.add_toast(Adw.Toast.new('Unable to open '+row.get_title()))
+
+    def start(self,*_):
+        if not self.timer:
+            self.refresh()
+            self.timer=GLib.timeout_add_seconds(2,self.refresh)
+
+    def stop(self,*_):
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer=0
+        self.previous=None
+
+    def refresh(self):
+        data=model.snapshot()
+        uptime=data['uptime']
+        info=f"Linux {data['kernel']} · {data['arch']}"
+        if uptime is not None:
+            info+=f" · Up {uptime//3600} h {uptime//60%60} min"
+        self.resources.set_description(info)
+        for key,(row,bar) in self.metrics.items():
+            fraction=None
+            detail='Unavailable'
+            if key=='cpu':
+                fraction=model.utilization(self.previous,data[key])
+                if fraction is not None:
+                    detail=f'{fraction:.0%} in use'
+                elif data[key]:
+                    detail='Measuring…'
+            elif data[key]:
+                used,total=data[key]
+                fraction=used/total
+                detail=f'{used/2**30:.1f} of {total/2**30:.1f} GiB · {fraction:.0%}'
+            row.set_subtitle(detail)
+            bar.set_visible(fraction is not None)
+            bar.set_fraction(fraction or 0)
+        self.previous=data['cpu']
+        return GLib.SOURCE_CONTINUE
+
+
+if __name__=='__main__':
+    app=Manager()
+    if sys.argv[1:]==['--self-test']:
+        app.register(None)
+        window=app.build()
+        app.start()
+        app.refresh()
+        assert len(app.metrics)==3 and len(app.actions)==6 and app.timer
+        app.stop()
+        assert not app.timer and app.previous is None
+        window.destroy()
+        print('ELVORA_MANAGER_OK')
+    else:
+        sys.exit(app.run(sys.argv))
