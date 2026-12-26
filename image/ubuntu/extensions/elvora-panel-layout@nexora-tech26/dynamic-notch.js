@@ -18,9 +18,9 @@ export class DynamicNotch{
             this._button.connect('enter-event',()=>{if(this._active&&!this._open&&!this._hoverSource)this._hoverSource=GLib.timeout_add(GLib.PRIORITY_DEFAULT,180,()=>{this._hoverSource=0;try{if(this._button.hover)this.open(false);}catch(e){this._fail(e);}return GLib.SOURCE_REMOVE;});return Clutter.EVENT_PROPAGATE;});
             this._button.connect('leave-event',()=>{this._cancelHover();return Clutter.EVENT_PROPAGATE;});
             this._button.connect('clicked',()=>{try{if(this._open){if(this._pinned)this.close();else{this._pinned=true;if(this._content.visible)this._tabButtons.get(this._tab)?.grab_key_focus();else this._focus=true;}}else this.open(true);}catch(e){this._fail(e);}});
-            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
-                this._content.visible=Boolean(this._open&&p>=.88);
-                this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,(p,alpha)=>{
+                this._content.visible=Boolean(this._open&&alpha>0);
+                this._content.opacity=alpha;
                 if(this._content.visible&&this._focus){this._focus=false;this._tabButtons.get(this._tab)?.grab_key_focus();}
             });
             this._build();this.setColor(color);

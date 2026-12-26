@@ -70,11 +70,14 @@ class Motion{
 const source=fs.readFileSync('image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/attached-panel.js','utf8').replace(/^import .*;$/gm,'').replace('export class','class');
 const AttachedPanel=vm.runInNewContext(source+'\nAttachedPanel',{St:{DrawingArea:Area},ActorMotion:Motion,parseColor,attachmentLayout,traceAttachment});
 const root={children:[],add_child(actor){this.children.push(actor);}};
-const panel=new AttachedPanel(root,f,'#211D29');
+const opacity=[];
+const panel=new AttachedPanel(root,f,'#211D29',undefined,(_p,a)=>opacity.push(a));
 assert.equal(panel.show({edge:'left'}),true);
 assert.equal(panel._area.reactive,false);
 const a=panel._area,m=panel._motion;
 m.apply(.53);assert.equal(panel._progress,.53);
+for(const progress of [.88,.91,.94,.93,1,.99])m.apply(progress);
+assert.deepEqual(opacity,[0,0,40,127,127,255,255]);
 panel.close();assert(m.reversed);assert.equal(m.to,0);
 m.apply(.31);panel.show({edge:'left'});assert.equal(panel._area,a);assert.equal(m.to,1);
 m.apply(1);panel.close();m.apply(0);m.complete();assert.equal(a.visible,false);panel.show({edge:'left'});assert.equal(a.visible,true);m.apply(1);panel.setColor('#E8DFF0');assert(a.redraw);

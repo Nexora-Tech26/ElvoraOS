@@ -23,9 +23,9 @@ export class SystemMenu {
             this._button.set_child(row);this.updateMonitor(monitor);
             Main.layoutManager.addChrome(this._button,{affectsStruts:false,trackFullscreen:false});
             this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){this.close(true);this._onFailure(e);}});
-            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
-                this._content.visible=Boolean(this._open&&p>=.88);
-                this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,(p,alpha)=>{
+                this._content.visible=Boolean(this._open&&alpha>0);
+                this._content.opacity=alpha;
                 if(this._content.visible&&this._focus){this._focus=false;this._items.find(b=>b.can_focus)?.grab_key_focus();}
             });
             this._build();this.setColor(color);

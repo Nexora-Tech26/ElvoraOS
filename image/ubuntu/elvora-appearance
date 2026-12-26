@@ -65,6 +65,22 @@ class Appearance(Adw.Application):
             row.set_activatable_widget(button)
             group.add(row)
         page.add(group)
+        audio=Adw.PreferencesGroup(title="System sounds")
+        self.sound_settings=Gio.Settings.new("org.gnome.desktop.sound")
+        effects=Adw.SwitchRow(title="Event sounds", subtitle="Notifications, alerts and device feedback")
+        self.sound_settings.bind("event-sounds",effects,"active",Gio.SettingsBindFlags.DEFAULT)
+        audio.add(effects)
+        theme=Adw.SwitchRow(title="Elvora sounds",subtitle="Turn off to use the freedesktop sound theme")
+        def sync_theme(*_):
+            theme.set_active(self.sound_settings.get_string("theme-name")=="Elvora")
+        sync_theme()
+        def select_sound(row,*_):
+            if row.get_active() != (self.sound_settings.get_string("theme-name")=="Elvora"):
+                self.sound_settings.set_string("theme-name","Elvora" if row.get_active() else "freedesktop")
+        theme.connect("notify::active",select_sound)
+        self.sound_settings.connect("changed::theme-name",sync_theme)
+        audio.add(theme)
+        page.add(audio)
         schema=Gio.SettingsSchemaSource.get_default().lookup("org.elvora.shell.appearance",True)
         if schema:
             self.shell=Gio.Settings.new("org.elvora.shell.appearance")

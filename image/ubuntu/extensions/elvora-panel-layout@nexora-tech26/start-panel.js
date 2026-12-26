@@ -23,13 +23,13 @@ export class StartPanel {
             this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
             if(searchOnly)this._button.hide();
             this._button.connect('clicked',()=>this.toggle());
-            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,(p,alpha)=>{
                 const pos=this._searchOnly?this.layout.button:startButtonPosition(this.layout,p);
                 this._button.set_position(pos.x,pos.y);
                 this._root.set_child_above_sibling(this._button,null);
                 if(this._content){
-                    this._content.visible=Boolean(this._open&&p>=.88);
-                    this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+                    this._content.visible=Boolean(this._open&&alpha>0);
+                    this._content.opacity=alpha;
                     if(this._content.visible&&this._focusOnReveal){this._focusOnReveal=false;this._entry.clutter_text.grab_key_focus();}
                 }
             });

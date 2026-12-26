@@ -26,12 +26,12 @@ export class ControlCenter {
                 try{if(this._open)this.close();else this.open();}
                 catch(error){this.close(true);console.warn('[Elvora Control] Native quick settings retained: '+error.message);this._native();}
             });
-            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,(p,alpha)=>{
                 if(!this._content)return;
-                const visible=this._open&&p>=.88;
+                const visible=this._open&&alpha>0;
                 this._content.visible=visible;
                 if(visible){
-                    this._content.opacity=Math.round(255*Math.min(1,(p-.88)/.12));
+                    this._content.opacity=alpha;
                     if(this._focusOnReveal){this._focusOnReveal=false;this._focusables.find(b=>b.can_focus)?.grab_key_focus();}
                 }
             });

@@ -72,9 +72,13 @@ export class AttachedPanel {
     _animate(target){
         if(!this._area||target===this._target)return;
         this._target=target;
+        // The contour can spring back. Keep the content fade monotonic on reveal.
+        let revealed=0;
         const apply=value=>{
             this._progress=value;
-            this._onProgress(value);
+            const t=Math.max(0,Math.min(1,(value-.88)/.12));
+            revealed=target===1?Math.max(revealed,Math.round(255*t*t*(3-2*t))):0;
+            this._onProgress(value,revealed);
             this._syncGlass();
             this._area?.queue_repaint();
         };

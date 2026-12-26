@@ -19,9 +19,9 @@ export class PowerPanel {
             this._button.set_child(new St.Icon({icon_name:'system-shutdown-symbolic',icon_size:17}));
             this._button.set_position(b.x,b.y);this._button.set_size(b.width,b.height);root.add_child(this._button);
             this._button.connect('clicked',()=>{try{if(this._open)this.close();else this.open();}catch(e){this.close(true);console.warn('[Elvora Power] Native fallback: '+e.message);this._native();}});
-            this._panel=new AttachedPanel(root,geometry,color,onFailure,p=>{
-                this._content.visible=Boolean(this._open&&p>=.88);
-                this._content.opacity=Math.round(255*Math.max(0,Math.min(1,(p-.88)/.12)));
+            this._panel=new AttachedPanel(root,geometry,color,onFailure,(p,alpha)=>{
+                this._content.visible=Boolean(this._open&&alpha>0);
+                this._content.opacity=alpha;
                 if(this._content.visible&&this._focus){this._focus=false;this._settings.grab_key_focus();}
             });
             this._build();this.setColor(color);
