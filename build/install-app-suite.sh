@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $# == 2 ]] || exit 2
 root=$1 out=$2 base=image/ubuntu/app-suite
-sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ubuntu-drivers-common python3-apt mesa-utils mesa-vulkan-drivers vulkan-tools pciutils usbutils bluez libspa-0.2-bluetooth pipewire-pulse alsa-utils
+sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ubuntu-drivers-common python3-apt mesa-utils mesa-vulkan-drivers vulkan-tools pciutils usbutils bluez libspa-0.2-bluetooth pipewire-pulse alsa-utils udisks2 util-linux
 sudo chroot "$root" systemctl enable bluetooth
 sudo install -Dm644 "$base/elvora_drivers.py" "$root/usr/lib/python3/dist-packages/elvora_drivers.py"
 sudo install -Dm755 "$base/elvora-hardware-scan" "$root/usr/local/bin/elvora-hardware-scan"
@@ -30,3 +30,6 @@ if sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings list-schemas | gre
 fi
 # No driver installation or GPU detection against the build host.
 echo 'Hardware will be detected at application runtime on the target computer.' > "$out/hardware-policy.txt"
+sudo install -Dm644 "$base/elvora_usb.py" "$root/usr/lib/python3/dist-packages/elvora_usb.py"
+sudo install -Dm755 "$base/elvora-boot-creator" "$root/usr/local/bin/elvora-boot-creator"
+sudo install -Dm644 "$base/org.elvora.BootCreator.desktop" "$root/usr/share/applications/org.elvora.BootCreator.desktop"

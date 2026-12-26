@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Elvora Boot Creator
+Comment=Write a hybrid ISO to a removable USB drive
+Exec=elvora-boot-creator
+Icon=drive-removable-media
+Terminal=false
+Type=Application
+Categories=System;Utility;
+Keywords=USB;ISO;Boot;Flash;

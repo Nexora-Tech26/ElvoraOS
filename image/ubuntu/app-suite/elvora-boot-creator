@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+import os
+import sys
+import threading
+import gi
+gi.require_version('Gtk','4.0')
+gi.require_version('Adw','1')
+from gi.repository import Adw, Gtk, GLib
+from elvora_material.gtk4_theme import attach
+import elvora_usb as usb
+
+
+def label(d):
+    return f'/dev/{d[0]} · {GLib.format_size(d[3])} · {d[4] or "USB"} {d[5] or ""}'
+
+
+class Creator(Adw.Application):
+    def do_activate(self):
+        if self.get_active_window():
+            self.get_active_window().present()
+            return
+        self.build()
+        self.window.present()
+        self.scan()
+
+    def build(self):
+        self.image=None
+        self.targets=[]
+        self.writing=False
+        self.window=Adw.ApplicationWindow(application=self,title='Elvora Boot Creator',
+                                          default_width=580,default_height=490)
+        attach(self.window)
+        self.window.connect('close-request',lambda *_:self.writing)
+        layout=Adw.ToolbarView()
+        layout.add_top_bar(Adw.HeaderBar())
+        self.window.set_content(layout)
+        page=Adw.PreferencesPage()
+        layout.set_content(page)
+        self.group=Adw.PreferencesGroup(title='Create a bootable USB',
+            description='Choose a bootable hybrid ISO. Unmount all USB partitions in Disks before refreshing.')
+        page.add(self.group)
+        self.source=Adw.ActionRow(title='ISO image',subtitle='No file chosen',use_markup=False)
+        choose=Gtk.Button(label='Choose…',valign=Gtk.Align.CENTER)
+        choose.connect('clicked',self.choose)
+        self.source.add_suffix(choose)
+        self.group.add(self.source)
+        self.target=Adw.ComboRow(title='USB drive',use_subtitle=True,use_markup=False)
+        self.group.add(self.target)
+        refresh=Gtk.Button(icon_name='view-refresh-symbolic',tooltip_text='Refresh drives')
+        refresh.connect('clicked',self.scan)
+        self.group.set_header_suffix(refresh)
+        self.action=Gtk.Button(label='Review and write…',sensitive=False,halign=Gtk.Align.CENTER)
+        self.action.add_css_class('suggested-action')
+        self.action.add_css_class('pill')
+        self.action.connect('clicked',self.review)
+        self.status=Gtk.Label(wrap=True)
+        self.bar=Gtk.ProgressBar(visible=False)
+        for widget in (self.status,self.bar,self.action):
+            widget.set_margin_top(16)
+        footer=Adw.PreferencesGroup()
+        for widget in (self.status,self.bar,self.action):
+            footer.add(widget)
+        page.add(footer)
+        self.target.connect('notify::selected',self.update)
+
+    def update(self,*_):
+        i=self.target.get_selected()
+        valid=0<i<=len(self.targets) and self.image is not None
+        if valid and self.targets[i-1][3]<self.image[1][2]:
+            valid=False
+            self.status.set_text('The selected drive is too small.')
+        elif self.targets:
+            self.status.set_text('Writing will destroy existing data on the selected USB drive.')
+        self.action.set_sensitive(bool(valid))
+
+    def choose(self,*_):
+        def selected(dialog,result):
+            try:
+                path=dialog.open_finish(result).get_path()
+            except GLib.Error:
+                return
+            self.image=None
+            try:
+                if not path:
+                    raise ValueError('Choose a local ISO file.')
+                fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+                try:
+                    stamp=usb.inspect_iso(fd)
+                finally:
+                    os.close(fd)
+                self.image=(path,stamp)
+                self.source.set_subtitle(f'{os.path.basename(path)} · {GLib.format_size(stamp[2])}')
+            except (OSError,ValueError) as error:
+                self.source.set_subtitle(str(error))
+            self.update()
+        Gtk.FileDialog(title='Choose a hybrid ISO').open(self.window,None,selected)
+
+    def scan(self,*_):
+        self.group.set_sensitive(False)
+        self.action.set_sensitive(False)
+        self.status.set_text('Looking for USB drives…')
+        def worker():
+            try:
+                GLib.idle_add(self.populate,usb.devices(),'No unmounted removable USB drives found.')
+            except Exception as error:
+                GLib.idle_add(self.populate,[],str(error))
+        threading.Thread(target=worker,daemon=True).start()
+
+    def populate(self,targets,message):
+        self.targets=targets
+        self.target.set_model(Gtk.StringList.new(['Select a drive']+list(map(label,targets))))
+        self.target.set_selected(0)
+        self.group.set_sensitive(True)
+        self.update()
+        if not targets:
+            self.status.set_text(message)
+
+    def review(self,*_):
+        i=self.target.get_selected()
+        if not self.image or not 0<i<=len(self.targets):
+            return
+        target=self.targets[i-1]
+        path,stamp=self.image
+        dialog=Adw.AlertDialog(heading='Erase this USB drive?',
+            body=f'{label(target)}\n\nAll existing data on this drive will be lost. Write {os.path.basename(path)}?')
+        dialog.add_response('cancel','Cancel')
+        dialog.add_response('write','Erase and write')
+        dialog.set_response_appearance('write',Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+        def respond(_,answer):
+            if answer!='write' or self.writing:
+                return
+            self.writing=True
+            self.group.set_sensitive(False)
+            self.action.set_sensitive(False)
+            self.bar.set_visible(True)
+            self.bar.set_fraction(0)
+            self.status.set_text('Requesting drive access…')
+            def worker():
+                try:
+                    usb.write_iso(path,stamp,target,lambda v,f:GLib.idle_add(self.progress,v,f))
+                    message='Written and verified. You can now remove the USB drive.'
+                except Exception as error:
+                    message='Creation failed. '+str(error)
+                GLib.idle_add(self.finish,message)
+            threading.Thread(target=worker,daemon=True).start()
+        dialog.connect('response',respond)
+        dialog.present(self.window)
+
+    def progress(self,verify,fraction):
+        self.bar.set_fraction(fraction)
+        self.status.set_text(('Verifying' if verify else 'Writing')+f' · {fraction:.0%} — Keep the drive connected.')
+
+    def finish(self,message):
+        self.writing=False
+        self.bar.set_visible(False)
+        self.populate([],message)
+
+
+app=Creator(application_id='org.elvora.BootCreator')
+if sys.argv[1:]==['--self-test']:
+    app.register(None)
+    app.build()
+    app.populate([('sdb','8:16',1,1024,'Test','')],'')
+    assert not app.action.get_sensitive()
+    app.image=('test.iso',(0,0,512))
+    app.target.set_selected(1)
+    assert app.action.get_sensitive()
+    app.finish('Done')
+    assert not app.action.get_sensitive()
+    app.window.destroy()
+    print('ELVORA_BOOT_CREATOR_OK')
+else:
+    sys.exit(app.run(sys.argv))
