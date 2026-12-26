@@ -23,7 +23,7 @@ export class DesktopWidgets {
   watch(Main.overview,'showing',()=>this.sync(true));
   watch(Main.overview,'hidden',()=>this.sync());
   this.queue();
-  this.timer=GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,5,()=>{this.refresh();return GLib.SOURCE_CONTINUE;});
+  this.timer=0;
  }
  queue(){
   if(!this.idle)this.idle=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{this.idle=0;this.rebuild();return GLib.SOURCE_REMOVE;});
@@ -32,7 +32,12 @@ export class DesktopWidgets {
   this.grab?.dismiss();this.grab=null;this.drag=null;
   this.hint?.destroy();this.hint=null;
  }
+ stopTimer(){
+  if(this.timer)GLib.source_remove(this.timer);
+  this.timer=0;
+ }
  rebuild(){
+  this.stopTimer();
   this.endDrag();this.root?.destroy();this.root=null;this.labels.clear();
   const m=Main.layoutManager.primaryMonitor,group=Main.layoutManager._backgroundGroup;
   if(!m||group?.get_parent()!==global.window_group)return;
@@ -108,7 +113,7 @@ export class DesktopWidgets {
     this.settings.set_string('widget-layout',JSON.stringify({...saved,...grid,[kind]:target}));return Clutter.EVENT_STOP;
    });
   }
-  this.refresh();this.sync();
+  this.sync();
  }
  refresh(){
   if(!this.labels.size)return;
@@ -142,6 +147,16 @@ export class DesktopWidgets {
    })();
   }
  }
- sync(hide=false){if(this.root)this.root.visible=!hide&&!Main.sessionMode.isLocked&&!Main.sessionMode.isGreeter&&!Main.overview.visible;}
- destroy(){this.labels?.clear();this.endDrag();for(const id of [this.timer,this.idle])if(id)GLib.source_remove(id);for(const [obj,id] of this.signals??[])obj.disconnect(id);this.root?.destroy();}
+ sync(hide=false){
+  const visible=Boolean(this.root&&!hide&&!Main.sessionMode.isLocked&&!Main.sessionMode.isGreeter&&!Main.overview.visible);
+  if(this.root)this.root.visible=visible;
+  if(!visible||!this.labels.size){this.stopTimer();return;}
+  if(this.timer)return;
+  this.refresh();
+  if([...this.labels.keys()].every(key=>key==='note'||key==='photo'))return;
+  this.timer=GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,5,()=>{
+   this.refresh();return GLib.SOURCE_CONTINUE;
+  });
+ }
+ destroy(){this.stopTimer();this.labels?.clear();this.endDrag();if(this.idle)GLib.source_remove(this.idle);this.idle=0;for(const [obj,id] of this.signals??[])obj.disconnect(id);this.root?.destroy();}
 }

@@ -57,6 +57,30 @@ def sample_file(path, with_mode=False):
         return None
 
 
+class WallpaperSamples:
+    """Keep only two small color results. Never retain decoded images."""
+    def __init__(self):
+        self.cache = {}
+
+    def read(self, uri):
+        path = local_wallpaper(uri)
+        if path is None:
+            return None
+        try:
+            st = path.stat()
+        except OSError:
+            return None
+        key = (path, st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        if key in self.cache:
+            return self.cache[key]
+        sample = sample_file(path, True)
+        if sample:
+            if len(self.cache) >= 2:
+                self.cache.pop(next(iter(self.cache)))
+            self.cache[key] = sample
+        return sample
+
+
 def closest_accent(seed):
     import colorsys
     from palette import rgb
@@ -176,12 +200,13 @@ def run(watch):
         background=Gio.Settings.new("org.gnome.desktop.background")
         appearance=Gio.Settings.new("org.elvora.shell.appearance")
         accessibility=Gio.Settings.new("org.gnome.desktop.a11y.interface")
+        wallpapers=WallpaperSamples()
         pending=0
         def refresh():
             nonlocal pending
             pending=0
             mode="dark" if interface.get_string("color-scheme")=="prefer-dark" else "light"
-            samples={key:sample_file(local_wallpaper(background.get_string(uri)),True)
+            samples={key:wallpapers.read(background.get_string(uri))
                      for key,uri in (("dark","picture-uri-dark"),("light","picture-uri"))}
             seed, desired=choose_wallpaper(mode,samples,appearance.get_boolean("wallpaper-mode"))
             if appearance.get_boolean("wallpaper-schedule"):

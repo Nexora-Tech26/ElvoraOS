@@ -35,13 +35,13 @@ jobs:
           python3 tests/architecture-gate.py
       - name: Monitor and session transitions
         run: |
-          for test in monitor-layout frame-renderer session-lifecycle motion-driver; do
+          for test in monitor-layout frame-renderer session-lifecycle motion-driver attachment control-center part145; do
             node "tests/$test-gate.mjs"
           done
           node tests/part141-session.mjs
       - name: Applications and login
         run: |
-          for test in app-suite gdm-driver installed-login installer oobe part139 part138 part137 part136; do
+          for test in app-suite gdm-driver installed-login installer oobe part145 part144 part143 part142 part139 part138 part137 part136; do
             python3 "tests/$test-gate.py"
           done
           node tests/part136-media.mjs

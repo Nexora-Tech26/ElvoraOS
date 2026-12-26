@@ -1,3 +1,4 @@
+import {attachmentLayout} from '../image/ubuntu/material-expressive/attachment.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -55,14 +56,33 @@ nm.wireless_hardware_enabled=false;assert(!backend.state('wifi').interactive);
 const count=calls.length;backend.toggle('wifi');assert.equal(calls.length,count);backend.destroy();
 assert.equal(nm.handlers.size,0);assert.equal(bt.handlers.size,0);assert.equal(rf.handlers.size,0);assert.equal(settings.handlers.size,0);assert(updates>0);
 
-class Panel{constructor(_r,_g,_c,_f,progress){this.progress=progress;}show(spec){assert.equal(spec.edge,'bottom');this.progress(1);return true;}close(){this.progress(0);}reset(){}destroy(){}setColor(){}}
+// Exercise the real contour-to-content callback. Only the frame clock is synthetic.
+class Area extends Actor {
+    show(){this.visible=true;}
+    hide(){this.visible=false;}
+    queue_repaint(){}
+}
+class Clock {
+    retarget(){return false;}
+    animate(from,to,apply,role,complete){
+        if(to===1){
+            apply(.88);assert(!center._content.visible);
+            apply(.94);assert(center._content.opacity>0&&center._content.opacity<255);
+            const opacity=center._content.opacity;
+            apply(.92);assert.equal(center._content.opacity,opacity);
+        }
+        apply(to);complete();
+    }
+    dispose(){}
+}
+const Panel=load('attached-panel.js','AttachedPanel',{St:{DrawingArea:Area},ActorMotion:Clock,parseColor,attachmentLayout});
 class FakeBackend{state(){return {active:true,interactive:true,subtitle:'On'};}toggle(key){this.toggled=key;}destroy(){this.destroyed=true;}}
 const stage=new Actor();stage.get_key_focus=()=>focus;
 class FakeShape{constructor(){this.actor=new Actor();this.actor.set=p=>Object.assign(this.actor,p);}setState(state){this.state=state;}}
 const Clutter={BinLayout:class{},Orientation:{VERTICAL:1},ActorAlign:{CENTER:1},EventType:{KEY_PRESS:1,BUTTON_PRESS:2,TOUCH_BEGIN:3},KEY_Escape:9,EVENT_STOP:1,EVENT_PROPAGATE:0};
 const Center=load('control-center.js','ControlCenter',{Clutter,St:{Button:Actor,Icon:Actor,BoxLayout:Actor,Label:Actor,Widget:Actor},ShapeSurface:FakeShape,Shell:{},Main:{},AttachedPanel:Panel,controlLayout,controlSpec,ControlBackend:FakeBackend,parseColor,global:{stage}});
 let opened=0;const root=new Actor();const center=new Center(root,frameGeometry(1920,1080),'#252535',()=>assert.fail('failure'),()=>opened++);
-center.open();assert(center._content.visible);assert.equal(opened,1);assert.equal(stage.handlers.size,1);
+center.open();assert(center._content.visible);assert.equal(center._content.opacity,255);assert.equal(opened,1);assert.equal(stage.handlers.size,1);
 center._tiles.get('wifi').button.emit('clicked');assert.equal(center._backend.toggled,'wifi');
 const first=center._backend;center.close(true);assert(first.destroyed);assert(!center._content.visible);assert.equal(stage.handlers.size,0);
 center.open();assert.notEqual(center._backend,first);center.destroy();assert.equal(root.children.length,0);assert.equal(stage.handlers.size,0);
