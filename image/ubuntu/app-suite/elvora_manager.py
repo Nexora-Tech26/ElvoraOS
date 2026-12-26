@@ -58,3 +58,44 @@ def snapshot(proc=Path('/proc'), disk=shutil.disk_usage):
                 disk=optional(storage),
                 uptime=optional(lambda:int(float((proc/'uptime').read_text().split()[0]))),
                 kernel=platform.release(),arch=platform.machine())
+
+
+def hardware(sysroot=Path('/sys'), proc=Path('/proc')):
+    """Return display rows only. Never include machine IDs, addresses or serials."""
+    import elvora_tools
+    info=elvora_tools.inventory(sysroot)
+    def read(path):
+        try:
+            return path.read_text(errors='replace').strip()
+        except OSError:
+            return ''
+    fields={}
+    for line in read(proc/'cpuinfo').splitlines():
+        key,sep,value=line.partition(':')
+        if sep:
+            fields.setdefault(key.strip(),value.strip())
+    cpu=fields.get('model name') or fields.get('Hardware') or platform.machine()
+    machine=read(sysroot/'devices/virtual/dmi/id/product_name') or read(sysroot/'firmware/devicetree/base/model').strip('\0')
+    system=[('Computer',machine or 'Model unavailable'),('Processor',cpu)]
+    graphics=[]
+    checks=[]
+    for device in info['devices']:
+        if device['kind']!='Graphics':
+            continue
+        label=device['vendor']+' · '+(device['pci_id'] or 'PCI ID unavailable')
+        driver=device['driver']
+        graphics.append((label,'Kernel driver · '+driver if driver else 'No bound driver detected'))
+        if not driver:
+            checks.append(('Check graphics driver',label+' · Open Additional Drivers to review available options.'))
+    if not graphics:
+        graphics.append(('Graphics','No PCI graphics adapter reported. Some virtual and ARM devices use other interfaces.'))
+    temps=[(f"{item['sensor']} · {item['label']}",f"{item['celsius']:.1f} °C")
+           for item in info['temperatures']]
+    if not temps:
+        temps=[('Sensors','No readable hardware temperature sensors')]
+    checks.append(('Secure Boot',{True:'Enabled',False:'Disabled',None:'Unknown'}[info['secure_boot']]))
+    checks.append(('Network interfaces',str(len(info['network']))))
+    checks.append(('Bluetooth controllers',str(info['bluetooth_controllers'])))
+    missing=[name for name,available in info['tools'].items() if not available]
+    checks.append(('Diagnostic tools','Unavailable · '+', '.join(missing) if missing else 'All detected'))
+    return {'System':system,'Graphics':graphics,'Temperatures':temps,'Diagnostics':checks}

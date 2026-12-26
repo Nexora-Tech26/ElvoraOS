@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import sys
+import threading
 import shutil
 import gi
 gi.require_version('Gtk','4.0')
@@ -13,6 +14,8 @@ class Manager(Adw.Application):
     def __init__(self):
         super().__init__(application_id='org.elvora.Manager')
         self.timer=0
+        self.scan_id=0
+        self.scanning=False
         self.previous=None
 
     def do_activate(self):
@@ -27,7 +30,8 @@ class Manager(Adw.Application):
         attach(window)
         layout=Adw.ToolbarView()
         header=Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title='Elvora Manager',subtitle='System overview'))
+        self.stack=Adw.ViewStack()
+        header.set_title_widget(Adw.ViewSwitcher(stack=self.stack))
         layout.add_top_bar(header)
         page=Adw.PreferencesPage()
         resources=Adw.PreferencesGroup(title='Resources')
@@ -52,7 +56,17 @@ class Manager(Adw.Application):
             tools.add(row)
             self.actions.append(row)
         page.add(tools)
-        layout.set_content(page)
+        self.stack.add_titled_with_icon(page,'overview','Overview','view-grid-symbolic')
+        hardware=Adw.PreferencesPage()
+        self.groups={}
+        self.rows={}
+        for title in ('System','Graphics','Temperatures','Diagnostics'):
+            group=Adw.PreferencesGroup(title=title)
+            self.groups[title]=group
+            hardware.add(group)
+        self.stack.add_titled_with_icon(hardware,'hardware','Hardware','computer-symbolic')
+        self.stack.connect('notify::visible-child-name',self.page_changed)
+        layout.set_content(self.stack)
         self.overlay=Adw.ToastOverlay()
         self.overlay.set_child(layout)
         window.set_content(self.overlay)
@@ -60,6 +74,45 @@ class Manager(Adw.Application):
         window.connect('map',self.start)
         window.connect('unmap',self.stop)
         return window
+
+    def page_changed(self,*_):
+        if self.timer and self.stack.get_visible_child_name()=='hardware':
+            self.scan()
+
+    def scan(self):
+        if self.scanning:
+            return
+        self.scanning=True
+        self.scan_id+=1
+        token=self.scan_id
+        def worker():
+            try:
+                result=model.hardware()
+            except Exception:
+                result=None
+            GLib.idle_add(self.display_hardware,token,result)
+        threading.Thread(target=worker,daemon=True).start()
+
+    def display_hardware(self,token,data):
+        if token!=self.scan_id:
+            return GLib.SOURCE_REMOVE
+        self.scanning=False
+        for title,group in self.groups.items():
+            items=data[title] if data else [('Unavailable','Hardware scan failed. Retrying…')]
+            rows=self.rows.setdefault(title,[])
+            while len(rows)>len(items):
+                group.remove(rows.pop())
+            for index,(name,value) in enumerate(items):
+                if index==len(rows):
+                    row=Adw.ActionRow(use_markup=False)
+                    rows.append(row)
+                    group.add(row)
+                row=rows[index]
+                if row.get_title()!=name:
+                    row.set_title(name)
+                if row.get_subtitle()!=value:
+                    row.set_subtitle(value)
+        return GLib.SOURCE_REMOVE
 
     def launch(self,row,command):
         try:
@@ -73,12 +126,18 @@ class Manager(Adw.Application):
             self.timer=GLib.timeout_add_seconds(2,self.refresh)
 
     def stop(self,*_):
+        self.scan_id+=1
+        self.scanning=False
         if self.timer:
             GLib.source_remove(self.timer)
         self.timer=0
         self.previous=None
 
     def refresh(self):
+        if self.stack.get_visible_child_name()=='hardware':
+            self.previous=None
+            self.scan()
+            return GLib.SOURCE_CONTINUE
         data=model.snapshot()
         uptime=data['uptime']
         info=f"Linux {data['kernel']} · {data['arch']}"
@@ -115,6 +174,13 @@ if __name__=='__main__':
         assert len(app.metrics)==3 and len(app.actions)==6 and app.timer
         app.stop()
         assert not app.timer and app.previous is None
+        app.stack.set_visible_child_name('hardware')
+        app.display_hardware(app.scan_id,model.hardware())
+        assert len(app.rows)==4 and all(app.rows.values())
+        app.display_hardware(app.scan_id,None)
+        assert all(len(rows)==1 for rows in app.rows.values())
+        app.display_hardware(app.scan_id-1,model.hardware())
+        assert app.rows['System'][0].get_title()=='Unavailable'
         window.destroy()
         print('ELVORA_MANAGER_OK')
     else:
