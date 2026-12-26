@@ -9,6 +9,7 @@ sudo install -Dm755 "$base/elvora-hardware-scan" "$root/usr/local/bin/elvora-har
 sudo install -Dm644 "$base/elvora-hardware-scan.desktop" "$root/etc/xdg/autostart/elvora-hardware-scan.desktop"
 sudo install -Dm644 "$base/elvora_tools.py" "$root/usr/lib/python3/dist-packages/elvora_tools.py"
 sudo install -Dm644 "$base/elvora_power.py" "$root/usr/lib/python3/dist-packages/elvora_power.py"
+sudo install -Dm644 "$base/elvora_cleanup.py" "$root/usr/lib/python3/dist-packages/elvora_cleanup.py"
 sudo install -Dm644 "$base/elvora_manager.py" "$root/usr/lib/python3/dist-packages/elvora_manager.py"
 sudo install -Dm755 "$base/elvora-manager" "$root/usr/local/bin/elvora-manager"
 sudo install -Dm644 "$base/org.elvora.Manager.desktop" "$root/usr/share/applications/org.elvora.Manager.desktop"

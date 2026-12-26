@@ -7,6 +7,7 @@ gi.require_version('Gtk','4.0')
 gi.require_version('Adw','1')
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_manager as model
+import elvora_cleanup as cleanup
 from elvora_power import PowerPage
 from elvora_material.gtk4_theme import attach
 
@@ -79,6 +80,88 @@ class Manager(Adw.Application):
         window.connect('unmap',self.stop)
         return window
 
+    def cleanup_group(self,refresh_storage):
+        group=Adw.PreferencesGroup(title='Elvora Cleanup',
+            description='Scan your thumbnail cache. Original photos and documents stay untouched.')
+        scan=Gtk.Button(label='Scan')
+        group.set_header_suffix(scan)
+        choices={}
+        clean=Gtk.Button(label='Review cleanup',sensitive=False)
+        status=Adw.ActionRow(title='No files selected')
+        status.add_suffix(clean)
+        clean.set_valign(Gtk.Align.CENTER)
+        snapshot={}
+        cache_root=None
+        def selection():
+            return {k:snapshot[k] for k,r in choices.items() if r.get_active() and snapshot.get(k)}
+
+        def summary(items):
+            files=[s for entries in items.values() for s in entries.values()]
+            return f'{len(files)} files · about {GLib.format_size(sum(s[-1] for s in files))}'
+
+        def update(*_):
+            items=selection()
+            status.set_title(summary(items) if items else 'No files selected')
+            clean.set_sensitive(bool(items))
+
+        for key,(days,_) in cleanup.RULES.items():
+            row=Adw.SwitchRow(title=key,subtitle=f'Older than {days} days',sensitive=False)
+            choices[key]=row
+            row.connect('notify::active',update)
+            group.add(row)
+        group.add(status)
+
+        def display(result,message):
+            nonlocal cache_root
+            root,items,errors=result
+            snapshot.clear()
+            snapshot.update(items)
+            cache_root=root
+            for key,row in choices.items():
+                row.set_active(False)
+                row.set_sensitive(bool(items[key]))
+                row.set_subtitle(f'Older than {cleanup.RULES[key][0]} days · '+summary({key:items[key]}))
+            update()
+            if errors:
+                message+=f' Skipped {errors} inaccessible locations.'
+            status.set_subtitle(message.strip())
+            group.set_sensitive(True)
+            if message.startswith('Removed'):
+                refresh_storage()
+            return GLib.SOURCE_REMOVE
+
+        def run(items=None):
+            group.set_sensitive(False)
+            status.set_subtitle('Cleaning…' if items else 'Scanning…')
+            root=cache_root
+            def worker():
+                message=''
+                if items:
+                    count,total=cleanup.remove(root,items)
+                    skipped=sum(map(len,items.values()))-count
+                    message=f'Removed {count} files (about {GLib.format_size(total)}). Skipped {skipped}.'
+                GLib.idle_add(display,cleanup.scan(),message)
+            threading.Thread(target=worker,daemon=True).start()
+
+        def review(*_):
+            items=selection()
+            if not items:
+                return
+            dialog=Adw.AlertDialog(heading='Remove selected cache files?',
+                body='\n'.join(items)+'\n'+summary(items)+'\nFiles will be permanently deleted.')
+            dialog.add_response('cancel','Cancel')
+            dialog.add_response('remove','Remove')
+            dialog.set_response_appearance('remove',Adw.ResponseAppearance.DESTRUCTIVE)
+            dialog.set_default_response('cancel')
+            dialog.set_close_response('cancel')
+            dialog.connect('response',lambda _,response: run(items) if response=='remove' else None)
+            dialog.present(clean)
+
+        scan.connect('clicked',lambda *_:run())
+        clean.connect('clicked',review)
+        self.cleanup_test=(display,choices,clean)
+        return group
+
     def storage_page(self):
         page=Adw.PreferencesPage()
         group=Adw.PreferencesGroup(title='Mounted volumes')
@@ -118,6 +201,7 @@ class Manager(Adw.Application):
         self.storage_display=display
         self.storage_rows=rows
         refresh.connect('clicked',scan)
+        page.add(self.cleanup_group(scan))
         page.connect('map',scan)
         return page
 
@@ -245,6 +329,11 @@ if __name__=='__main__':
         assert len(app.storage_rows)==2
         app.storage_display(None)
         assert app.storage_rows[0].get_title()=='Storage unavailable'
+        display,choices,clean=app.cleanup_test
+        display((None,{k:{'sample':(512,)} for k in choices},0),'')
+        assert not clean.get_sensitive()
+        next(iter(choices.values())).set_active(True)
+        assert clean.get_sensitive()
         window.destroy()
         print('ELVORA_MANAGER_OK')
     else:
