@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 budget = runpy.run_path(str(Path(__file__).with_name('iso-budget-gate.py')))['report']
+PART=int(next(line.split('=')[1] for line in (Path(__file__).resolve().parents[1]/'build/ubuntu-live.sh').read_text().splitlines() if line.startswith('part=')))
 common = ('preflight','visual','build','boot')
 amd = ('plain','encrypted','budget')
 
@@ -14,7 +15,7 @@ amd = ('plain','encrypted','budget')
 def evaluate(out, arch, outcomes):
     if arch not in ('amd64','arm64'):
         raise ValueError(arch)
-    iso = out / f'ElvoraOS-Part142-{arch.upper()}.iso'
+    iso = out / f'ElvoraOS-Part{PART}-{arch.upper()}.iso'
     size = iso.stat().st_size if iso.is_file() else 0
     checks = {key:outcomes.get(key,'missing') for key in common+amd}
     def marker(file, value):
@@ -38,7 +39,7 @@ def evaluate(out, arch, outcomes):
         for key in amd:
             checks[key]='not applicable'
     passed=all(checks[k]=='success' for k in common+(amd if arch=='amd64' else ())) and all(evidence.values())
-    return dict(part=142,architecture=arch,commit=os.getenv('GITHUB_SHA'),checks=checks,
+    return dict(part=PART,architecture=arch,commit=os.getenv('GITHUB_SHA'),checks=checks,
                 evidence=evidence,iso_bytes=size or None,amd64_budget=limit,passed=passed)
 
 
@@ -52,7 +53,7 @@ def test():
                                ('installer-encryption','INSTALLED_ENCRYPTED_VM_BOOT')]:
             (out/(filename+'-gate.txt')).write_text('ELVORA_'+token+'_OK\n')
         for arch in ('amd64','arm64'):
-            image=out/f'ElvoraOS-Part142-{arch.upper()}.iso'
+            image=out/f'ElvoraOS-Part{PART}-{arch.upper()}.iso'
             image.write_bytes(b'fixture')
             (out/'native-apps.txt').write_text('ELVORA_NATIVE_APPS_OK '+arch)
             assert evaluate(out,arch,states)['passed']
@@ -75,7 +76,7 @@ if __name__=='__main__':
         folder.mkdir(exist_ok=True)
         report=evaluate(folder,os.environ['ELVORA_ARCH'],dict(arg.split('=',1) for arg in sys.argv[2:]))
         (folder/'redesign-report.json').write_text(json.dumps(report,indent=2)+'\n')
-        lines=['## Elvora Material Expressive · Part 142','', '| Check | Result |','|---|---|']
+        lines=[f'## Elvora Material Expressive · Part {PART}','', '| Check | Result |','|---|---|']
         for key,value in {**report['checks'],**report['evidence']}.items():
             lines.append(f'| {key} | {value} |')
         lines.append('Finished ISO size in bytes — '+str(report['iso_bytes'] or 'unavailable'))

@@ -91,6 +91,10 @@ def image_mode(pixels):
     return "light" if levels and sum(levels)/len(levels) >= 140 else "dark"
 
 
+def scheduled_mode(hour):
+    return "light" if 7 <= hour < 19 else "dark"
+
+
 def choose_wallpaper(mode, samples, automatic):
     current = samples.get(mode) or samples.get("light") or samples.get("dark")
     if not current:
@@ -180,6 +184,8 @@ def run(watch):
             samples={key:sample_file(local_wallpaper(background.get_string(uri)),True)
                      for key,uri in (("dark","picture-uri-dark"),("light","picture-uri"))}
             seed, desired=choose_wallpaper(mode,samples,appearance.get_boolean("wallpaper-mode"))
+            if appearance.get_boolean("wallpaper-schedule"):
+                desired=scheduled_mode(GLib.DateTime.new_now_local().get_hour())
             if desired != mode and interface.is_writable("color-scheme"):
                 if interface.set_string("color-scheme","prefer-"+desired):
                     mode=desired
@@ -218,6 +224,23 @@ def run(watch):
                 background.connect("changed::"+key,changed)
             for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity","lightweight-effects"):
                 appearance.connect("changed::"+key,changed)
+            timer=0
+            def check_clock():
+                expected="prefer-"+scheduled_mode(GLib.DateTime.new_now_local().get_hour())
+                if interface.get_string("color-scheme")!=expected and interface.is_writable("color-scheme"):
+                    changed()
+                return GLib.SOURCE_CONTINUE
+            def schedule_changed(*_):
+                nonlocal timer
+                if timer:
+                    GLib.source_remove(timer)
+                    timer=0
+                if appearance.get_boolean("wallpaper-schedule"):
+                    timer=GLib.timeout_add_seconds(30,check_clock)
+                if _:
+                    changed()
+            appearance.connect("changed::wallpaper-schedule",schedule_changed)
+            schedule_changed()
             def toggle_accent(*_):
                 if appearance.get_boolean("wallpaper-accent"):
                     appearance.set_string("last-wallpaper-accent",interface.get_string("accent-color"))

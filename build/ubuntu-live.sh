@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=142
+part=143
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -218,10 +218,15 @@ for file in glass-style.js desktop-widgets.js widget-grid.mjs; do
   sudo install -Dm644 "image/ubuntu/extensions/elvora-panel-layout@nexora-tech26/$file" "$root/usr/share/gnome-shell/extensions/elvora-panel-layout@nexora-tech26/$file"
 done
 node build/elvora-waves.mjs "$work"
-for variant in dark light; do
-  rsvg-convert -o "$work/waves-$variant.png" "$work/waves-$variant.svg"
-  sudo install -Dm644 "$work/waves-$variant.png" "$root/usr/share/backgrounds/elvora/waves-$variant.png"
+for design in waves lagoon; do
+  for variant in dark light; do
+    file="$design-$variant"
+    rsvg-convert -o "$work/$file.png" "$work/$file.svg"
+    sudo install -Dm644 "$work/$file.png" "$root/usr/share/backgrounds/elvora/$file.png"
+  done
 done
+sudo install -Dm644 image/ubuntu/elvora-wallpapers.xml "$root/usr/share/gnome-background-properties/elvora.xml"
+sudo chroot "$root" python3 - < tests/part143-images.py
 sudo tee -a "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override" >/dev/null <<'WAVES'
 [org.gnome.desktop.background]
 picture-uri='file:///usr/share/backgrounds/elvora/waves-light.png'

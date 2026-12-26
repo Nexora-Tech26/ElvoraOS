@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Elvora Waves</name>
+    <filename>/usr/share/backgrounds/elvora/waves-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/elvora/waves-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#191326</pcolor>
+    <scolor>#191326</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Elvora Lagoon</name>
+    <filename>/usr/share/backgrounds/elvora/lagoon-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/elvora/lagoon-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#191326</pcolor>
+    <scolor>#191326</scolor>
+  </wallpaper>
+</wallpapers>

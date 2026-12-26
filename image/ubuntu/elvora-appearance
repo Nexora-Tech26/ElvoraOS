@@ -72,8 +72,16 @@ class Appearance(Adw.Application):
             auto=Adw.SwitchRow(title="Match wallpaper brightness",
                 subtitle="Automatically choose light or dark mode from your wallpaper")
             self.shell.bind("wallpaper-mode",auto,"active",Gio.SettingsBindFlags.DEFAULT)
-            auto.connect("notify::active",lambda *_: self.mode.set_sensitive(not auto.get_active()))
-            self.mode.set_sensitive(not auto.get_active())
+            schedule=Adw.SwitchRow(title="Day and night schedule",
+                subtitle="Light from 07:00 to 19:00 local time. Paired wallpapers switch with the theme.")
+            self.shell.bind("wallpaper-schedule",schedule,"active",Gio.SettingsBindFlags.DEFAULT)
+            def sync_modes(*_):
+                auto.set_sensitive(not schedule.get_active())
+                self.mode.set_sensitive(not schedule.get_active() and not auto.get_active())
+            for row in (schedule,auto):
+                row.connect("notify::active",sync_modes)
+            sync_modes()
+            glass.add(schedule)
             glass.add(auto)
             accent=Adw.SwitchRow(title="Match system accent to wallpaper",
                 subtitle="Use the closest GNOME accent in apps that follow system colors")
