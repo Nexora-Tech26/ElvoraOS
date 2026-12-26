@@ -66,6 +66,7 @@ class Manager(Adw.Application):
             self.groups[title]=group
             hardware.add(group)
         self.stack.add_titled_with_icon(hardware,'hardware','Hardware','computer-symbolic')
+        self.stack.add_titled_with_icon(self.storage_page(),'storage','Storage','drive-harddisk-symbolic')
         self.power=PowerPage()
         self.stack.add_titled_with_icon(self.power.page,'power','Smart Power','battery-symbolic')
         self.stack.connect('notify::visible-child-name',self.page_changed)
@@ -77,6 +78,48 @@ class Manager(Adw.Application):
         window.connect('map',self.start)
         window.connect('unmap',self.stop)
         return window
+
+    def storage_page(self):
+        page=Adw.PreferencesPage()
+        group=Adw.PreferencesGroup(title='Mounted volumes')
+        refresh=Gtk.Button(icon_name='view-refresh-symbolic',tooltip_text='Refresh storage')
+        group.set_header_suffix(refresh)
+        page.add(group)
+        disks=Adw.ActionRow(title='Drive diagnostics',subtitle='Open Disks for partitions and supported SMART data',
+                            activatable=True,sensitive=bool(shutil.which('gnome-disks')))
+        disks.add_suffix(Gtk.Image.new_from_icon_name('go-next-symbolic'))
+        disks.connect('activated',self.launch,('gnome-disks',))
+        tools=Adw.PreferencesGroup()
+        tools.add(disks)
+        page.add(tools)
+        rows=[]
+
+        def display(data):
+            for row in rows:
+                group.remove(row)
+            rows.clear()
+            for title,detail,fraction in data or [('Storage unavailable','Refresh to try again',None)]:
+                row=Adw.ActionRow(use_markup=False,title=title,subtitle=detail)
+                if fraction is not None:
+                    row.add_suffix(Gtk.ProgressBar(fraction=fraction,width_request=90,valign=Gtk.Align.CENTER))
+                group.add(row)
+                rows.append(row)
+            refresh.set_sensitive(True)
+            return GLib.SOURCE_REMOVE
+
+        def scan(*_):
+            if not refresh.get_sensitive():
+                return
+            refresh.set_sensitive(False)
+            def worker():
+                GLib.idle_add(display,model.storage())
+            threading.Thread(target=worker,daemon=True).start()
+
+        self.storage_display=display
+        self.storage_rows=rows
+        refresh.connect('clicked',scan)
+        page.connect('map',scan)
+        return page
 
     def page_changed(self,*_):
         if self.timer:
@@ -137,7 +180,7 @@ class Manager(Adw.Application):
         self.previous=None
 
     def refresh(self):
-        if self.stack.get_visible_child_name()=='power':
+        if self.stack.get_visible_child_name() in ('power','storage'):
             self.previous=None
             return GLib.SOURCE_CONTINUE
         if self.stack.get_visible_child_name()=='hardware':
@@ -197,6 +240,11 @@ if __name__=='__main__':
         assert app.power.buttons['power-saver'].get_sensitive()
         assert not app.power.buttons['performance'].get_sensitive()
         assert app.power.level.get_fraction()==.43
+        app.stack.set_visible_child_name('storage')
+        app.storage_display([('/','Test',.4),('/media/A&B','Test',None)])
+        assert len(app.storage_rows)==2
+        app.storage_display(None)
+        assert app.storage_rows[0].get_title()=='Storage unavailable'
         window.destroy()
         print('ELVORA_MANAGER_OK')
     else:

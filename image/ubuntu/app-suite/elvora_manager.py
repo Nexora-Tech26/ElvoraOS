@@ -131,3 +131,46 @@ def battery_summary(properties):
         suffix='until full' if state==1 else 'remaining'
         status+=f' · About {seconds//3600} h {seconds//60%60} min {suffix}'
     return f'{level:.0f}% · {status}',level/100
+
+
+def volumes(entries):
+    """Report each local mount separately, without summing shared storage."""
+    result=[]
+    for item in entries:
+        target=item.get('target')
+        source=item.get('source') or ''
+        fs=item.get('fstype') or ''
+        if not target or (target!='/' and (not source.startswith('/dev/')
+                or source.startswith('/dev/loop') or fs in ('squashfs','iso9660'))):
+            continue
+        description=f'{source} · {fs}'
+        readonly='ro' in (item.get('vfs-options') or '').split(',')
+        if readonly:
+            description+=' · Read-only'
+        try:
+            total,used,free=(int(item[k]) for k in ('size','used','avail'))
+            if not (total>0 and 0<=used<=total and 0<=free<=total):
+                raise ValueError
+        except (KeyError,ValueError,TypeError):
+            result.append((target,description+' · Usage unavailable',None))
+            continue
+        def size(n):
+            return f'{n/2**30:.1f} GiB' if n>=2**30 else f'{n/2**20:.1f} MiB'
+        description+=f'\n{size(used)} used of {size(total)} · {size(free)} available'
+        if not readonly and free*10<=total:
+            description+=' · Low space'
+        result.append((target,description,used/total))
+    return sorted(result,key=lambda r:r[0])
+
+
+def storage():
+    import json
+    import subprocess
+    try:
+        output=subprocess.check_output(
+            ['findmnt','--json','--bytes','--list','--df','--output',
+             'SOURCE,TARGET,FSTYPE,SIZE,USED,AVAIL,VFS-OPTIONS'],
+            timeout=5,stderr=subprocess.DEVNULL)
+        return volumes(json.loads(output)['filesystems'])
+    except (OSError,subprocess.SubprocessError,ValueError,TypeError,KeyError,AttributeError):
+        return None
