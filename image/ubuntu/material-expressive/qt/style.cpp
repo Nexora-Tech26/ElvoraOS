@@ -1,4 +1,6 @@
 #include <QApplication>
+#include <QFont>
+#include <QFontInfo>
 #include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
@@ -59,6 +61,12 @@ public:
         });
     }
     QPalette standardPalette() const override { return theme; }
+    void polish(QApplication *app) override {
+        QProxyStyle::polish(app);
+        auto font = app->font();
+        font.setFamily(QStringLiteral("Elvora Pixel"));
+        if (QFontInfo(font).family() == font.family()) QApplication::setFont(font);
+    }
     void polish(QPalette &p) override { p = theme; }
     void drawPrimitive(PrimitiveElement element, const QStyleOption *opt, QPainter *p,
                        const QWidget *widget = nullptr) const override {

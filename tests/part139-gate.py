@@ -27,7 +27,10 @@ settings.set_boolean.assert_called_once_with("wallpaper-accent",False)
 assert ui.set_string.call_count==1
 office=base/'office'
 pref=(office/'elvora.js').read_text()
-assert [line for line in pref.splitlines() if not line.startswith('//')]==['pref("widget.use-xdg-desktop-portal.settings", 1);']
+assert pref.splitlines()[2:]==['pref("widget.use-xdg-desktop-portal.settings", 1);',
+    'pref("font.name.sans-serif.x-western", "Elvora Pixel");',
+    'pref("font.name.serif.x-western", "Elvora Pixel");',
+    'pref("font.name.monospace.x-western", "Elvora Pixel Mono");']
 doc=ET.parse(office/'elvora.xcd')
 name='{http://openoffice.org/2001/registry}name'
 assert {(node.get(name),prop.get(name)):prop.findtext('value') for node in doc.iter('node') for prop in node.findall('prop')}=={('Appearance','ApplicationAppearance'):'0',('Misc','SymbolStyle'):'auto'}

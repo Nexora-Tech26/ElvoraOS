@@ -10,7 +10,7 @@ properties asynchronously over the local system bus. Unknown values are
 omitted; no network names or credentials are displayed. On small screens the
 decorative widget is hidden rather than obscuring login. The transition
 respects the Shell animation preference. Styling is original Elvora branding
-with tonal dark surfaces and Inter.
+with tonal dark surfaces and Elvora Pixel (Silkscreen with Polish glyphs).
 
 Source tests and the image build verify the profile, package contents, and
 installed VM boot checks the configuration and safe entry. Real greeter

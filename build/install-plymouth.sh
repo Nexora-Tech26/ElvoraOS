@@ -34,7 +34,7 @@ kernel=$(find "$root/boot" -name 'vmlinuz-*' | sort -V | tail -1)
 test -n "$kernel"
 initrd="$root/boot/initrd.img-${kernel##*vmlinuz-}"
 sudo chroot "$root" lsinitramfs "/boot/${initrd##*/}" > "$out/plymouth-initramfs-files.txt"
-for path in usr/share/plymouth/themes/elvora/elvora.plymouth usr/share/plymouth/themes/elvora/watermark.png usr/share/plymouth/themes/elvora/throbber-0001.png usr/share/plymouth/themes/elvora/throbber-0032.png scripts/init-bottom/elvora-boot-marker; do
+for path in usr/share/fonts/truetype/elvora/ElvoraPixel-{Regular,Bold}.ttf usr/share/plymouth/themes/elvora/elvora.plymouth usr/share/plymouth/themes/elvora/watermark.png usr/share/plymouth/themes/elvora/throbber-0001.png usr/share/plymouth/themes/elvora/throbber-0032.png scripts/init-bottom/elvora-boot-marker; do
     grep -Fx "$path" "$out/plymouth-initramfs-files.txt"
 done
 grep -E '/plymouth/two-step\.so$' "$out/plymouth-initramfs-files.txt"

@@ -5,8 +5,8 @@ ModuleName=two-step
 
 [two-step]
 ImageDir=/usr/share/plymouth/themes/elvora
-Font=DejaVu Sans 12
-TitleFont=DejaVu Sans 24
+Font=Elvora Pixel 12
+TitleFont=Elvora Pixel 24
 DialogHorizontalAlignment=.5
 DialogVerticalAlignment=.38
 TitleHorizontalAlignment=.5

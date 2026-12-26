@@ -11,8 +11,8 @@
 .elvora-greeter-widget { spacing: 10px; color: #f8f0ff; }
 .elvora-greeter-column { spacing: 6px; }
 .elvora-greeter-connected { spacing: 4px; }
-.elvora-greeter-clock { font-family: Inter, Sans; font-size: 30pt; font-weight: 600; color: #f1deff; }
-.elvora-greeter-date { font-family: Inter, Sans; font-size: 11pt; font-weight: 600; color: #e4ecff; }
+.elvora-greeter-clock { font-family: "Elvora Pixel", Sans; font-size: 30pt; font-weight: 600; color: #f1deff; }
+.elvora-greeter-date { font-family: "Elvora Pixel", Sans; font-size: 11pt; font-weight: 600; color: #e4ecff; }
 .elvora-greeter-status { font-size: 10pt; font-weight: 600; color: #fff0ff; }
 .login-dialog-prompt-entry {
     border-radius: 28px 14px 28px 28px;
@@ -34,3 +34,5 @@
 .login-dialog .modal-dialog-button { transition-duration: 160ms; }
 #panel.login-screen .panel-button { border-radius: 22px; margin: 3px; padding: 0 10px; }
 #panel.login-screen .panel-button:hover { background-color: rgba(214,189,247,0.20); }
+
+stage { font-family: "Elvora Pixel", sans-serif; }

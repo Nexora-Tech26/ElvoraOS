@@ -107,3 +107,5 @@
 .elvora-folder-row { spacing: 9px; }
 .elvora-folder-action:hover, .elvora-folder-item:hover, .elvora-folder-action:focus, .elvora-folder-item:focus { background-color: rgba(145,135,175,0.34); }
 .elvora-folder-status { padding: 10px; font-size: 12px; }
+
+stage { font-family: "Elvora Pixel", sans-serif; }

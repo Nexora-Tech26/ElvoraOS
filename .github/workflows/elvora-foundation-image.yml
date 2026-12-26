@@ -302,6 +302,7 @@ jobs:
           python3 tests/part149-gate.py
           python3 tests/part150-gate.py
           python3 tests/part151-gate.py
+          python3 tests/fonts-gate.py
           python3 tests/part145-gate.py
           node tests/part145-gate.mjs
           python3 tests/diagnostics-gate.py

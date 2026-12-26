@@ -3,6 +3,7 @@ enabled-extensions=['elvora-greeter@nexora-tech26']
 disable-user-extensions=false
 
 [org/gnome/desktop/interface]
+font-name='Elvora Pixel 11'
 color-scheme='prefer-dark'
 icon-theme='Hatter'
 clock-show-date=true
