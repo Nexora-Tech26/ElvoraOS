@@ -7,6 +7,7 @@ gi.require_version('Gtk','4.0')
 gi.require_version('Adw','1')
 from gi.repository import Adw, Gtk, Gio, GLib
 import elvora_manager as model
+from elvora_power import PowerPage
 from elvora_material.gtk4_theme import attach
 
 
@@ -65,6 +66,8 @@ class Manager(Adw.Application):
             self.groups[title]=group
             hardware.add(group)
         self.stack.add_titled_with_icon(hardware,'hardware','Hardware','computer-symbolic')
+        self.power=PowerPage()
+        self.stack.add_titled_with_icon(self.power.page,'power','Smart Power','battery-symbolic')
         self.stack.connect('notify::visible-child-name',self.page_changed)
         layout.set_content(self.stack)
         self.overlay=Adw.ToastOverlay()
@@ -76,8 +79,8 @@ class Manager(Adw.Application):
         return window
 
     def page_changed(self,*_):
-        if self.timer and self.stack.get_visible_child_name()=='hardware':
-            self.scan()
+        if self.timer:
+            self.refresh()
 
     def scan(self):
         if self.scanning:
@@ -134,6 +137,9 @@ class Manager(Adw.Application):
         self.previous=None
 
     def refresh(self):
+        if self.stack.get_visible_child_name()=='power':
+            self.previous=None
+            return GLib.SOURCE_CONTINUE
         if self.stack.get_visible_child_name()=='hardware':
             self.previous=None
             self.scan()
@@ -181,6 +187,16 @@ if __name__=='__main__':
         assert all(len(rows)==1 for rows in app.rows.values())
         app.display_hardware(app.scan_id-1,model.hardware())
         assert app.rows['System'][0].get_title()=='Unavailable'
+        app.stack.set_visible_child_name('power')
+        assert len(app.power.buttons)==3
+        assert not any(b.get_sensitive() for b in app.power.buttons.values())
+        app.power.properties=lambda name: ({'IsPresent':True,'Percentage':43,'State':2}
+            if name=='battery' else {'Profiles':[{'Profile':'balanced'},{'Profile':'power-saver'}],'ActiveProfile':'balanced'})
+        app.power.update()
+        assert app.power.buttons['balanced'].get_label()=='Active'
+        assert app.power.buttons['power-saver'].get_sensitive()
+        assert not app.power.buttons['performance'].get_sensitive()
+        assert app.power.level.get_fraction()==.43
         window.destroy()
         print('ELVORA_MANAGER_OK')
     else:

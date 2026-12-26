@@ -99,3 +99,35 @@ def hardware(sysroot=Path('/sys'), proc=Path('/proc')):
     missing=[name for name,available in info['tools'].items() if not available]
     checks.append(('Diagnostic tools','Unavailable · '+', '.join(missing) if missing else 'All detected'))
     return {'System':system,'Graphics':graphics,'Temperatures':temps,'Diagnostics':checks}
+
+
+PROFILES = {
+    'power-saver': ('Power Saver', 'Reduce power consumption'),
+    'balanced': ('Balanced', 'Balance performance and battery life'),
+    'performance': ('Performance', 'Prioritize speed over energy savings'),
+}
+
+
+def profile_state(properties):
+    items=properties.get('Profiles') or []
+    offered={item.get('Profile') for item in items if isinstance(item,dict)}
+    active=properties.get('ActiveProfile')
+    return {key:key==active for key in PROFILES if key in offered}
+
+
+def battery_summary(properties):
+    if not properties:
+        return 'Battery information unavailable',None
+    if not properties.get('IsPresent'):
+        return 'No battery detected',None
+    level=properties.get('Percentage')
+    if not isinstance(level,(float,int)) or not 0<=level<=100:
+        return 'Charge level unavailable',None
+    state=properties.get('State')
+    status={1:'Charging',2:'Discharging',3:'Empty',4:'Fully charged',
+            5:'Waiting to charge',6:'Waiting to discharge'}.get(state,'State unknown')
+    seconds=properties.get({1:'TimeToFull',2:'TimeToEmpty'}.get(state))
+    if isinstance(seconds,int) and seconds>=60:
+        suffix='until full' if state==1 else 'remaining'
+        status+=f' · About {seconds//3600} h {seconds//60%60} min {suffix}'
+    return f'{level:.0f}% · {status}',level/100
