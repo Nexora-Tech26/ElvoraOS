@@ -7,42 +7,38 @@ import re
 import tempfile
 
 # Coordinates in a 100-unit square. Paths are original Elvora interpretations.
-def rounded(points,k):
-    def mix(a,b):
-        return '%.2f %.2f'%tuple(x+(y-x)*k for x,y in zip(a,b))
-    path='M'+mix(points[-1],points[0])
-    for i,p in enumerate(points):
-        path+='L'+mix(p,points[i-1])+'Q%.2f %.2f '%p+mix(p,points[(i+1)%len(points)])
+def lobes(n,inner,outer,phase,rounding):
+    # Alternate peaks and valleys with tangents perpendicular to their radii.
+    points=[]
+    for i in range(2*n):
+        angle=phase+i*pi/n
+        radius=inner if i%2 else outer
+        x,y=cos(angle),sin(angle)
+        tangent=rounding[i%2]
+        points.append(((50+radius*x,50+radius*y),(-y*tangent,x*tangent)))
+    path='M%.3f %.3f'%points[0][0]
+    for i,((x,y),(dx,dy)) in enumerate(points):
+        (u,v),(du,dv)=points[(i+1)%len(points)]
+        path+='C%.3f %.3f %.3f %.3f %.3f %.3f'%(x+dx,y+dy,u-du,v-dv,u,v)
     return path+'Z'
 
 
-def petals(count,inner,curve,phase=0):
-    pts=[]
-    for i in range(count*2):
-        a=(i+phase)*pi/count-pi/2
-        r=inner if i%2 else 50
-        pts.append((50+r*cos(a),50+r*sin(a)))
-    return rounded(pts,curve)
-
-
-
-def clover8():
-    points=[(50+36*cos(i*pi/4),50+36*sin(i*pi/4)) for i in range(8)]
-    return 'M86 50'+''.join('A14.3 14.3 0 0 1 %.2f %.2f'%pt for pt in points[1:]+points[:1])+'Z'
-
-
+# Small straight sections meet circular caps on the rising 45-degree diagonal.
+# Cap centres (57,43) and (43,57), radius 37.5.
 OUTLINES={
     'Circle':'M50 2a48 48 0 1 1 0 96a48 48 0 1 1 0-96Z',
-    'Square':'M22 3H78Q97 3 97 22V78Q97 97 78 97H22Q3 97 3 78V22Q3 3 22 3Z',
-    **{f'Cookie {n}':petals(n,37,.42,.5) for n in (4,6,7)},
-    'Clover 8 Leaf':clover8(),
-    'Clover':'M50 15C24 -12 -12 24 15 50C-12 76 24 112 50 85C76 112 112 76 85 50C112 24 76 -12 50 15Z',
+    'Square':'M38 2H62C85 2 98 15 98 38V62C98 85 85 98 62 98H38C15 98 2 85 2 62V38C2 15 15 2 38 2Z',
+    'Cookie 4':'M50 13C59 13 62 8 71 8C87 8 98 24 90 40Q86 50 90 60C98 76 87 92 71 92C62 92 59 87 50 87S38 92 29 92C13 92 2 76 10 60Q14 50 10 40C2 24 13 8 29 8C38 8 41 13 50 13Z',
+    'Cookie 6':lobes(6,43,48,-pi/2,(13,7)),
+    'Cookie 7':lobes(7,43,49,-pi/2,(11,6)),
+    'Clover 8 Leaf':lobes(8,44,50,pi/8,(12,2)),
+    'Clover':'M50 12A27.1 27.1 0 0 1 88 50A27.1 27.1 0 0 1 50 88A27.1 27.1 0 0 1 12 50A27.1 27.1 0 0 1 50 12Z',
     'Pebble':'M12 32C24 12 55 -4 75 7C95 18 105 59 87 80C71 99 23 105 9 81Q-3 60 12 32Z',
-    'Pentagon':rounded([(50,0),(100,36),(83,96),(17,96),(0,36)],.19),
-    'Slanted':rounded([(21,7),(100,7),(79,93),(0,93)],.19),
-    'Arch':'M5 84V48A45 45 0 0 1 95 48V84Q95 96 83 96H17Q5 96 5 84Z',
-    'Pill':'M36 15H64A35 35 0 0 1 64 85H36A35 35 0 0 1 36 15Z',
-    'Ghost':'M6 83V47A44 44 0 0 1 94 47V83Q94 102 78 91Q70 83 62 91Q50 102 38 91Q30 83 22 91Q6 102 6 83Z',
+    'Pentagon':'M40 10Q50 3 60 10L90 32Q99 39 95 50L84 83Q81 94 69 94H31Q19 94 16 83L5 50Q1 39 10 32Z',
+    'Slanted':'M26 5H80Q99 5 97 24L92 77Q90 95 72 95H20Q1 95 3 76L8 23Q10 5 26 5Z',
+    'Arch':'M4 82V50A46 46 0 0 1 96 50V82Q96 96 82 96H18Q4 96 4 82Z',
+    'Pill':'M16.483 30.483L30.483 16.483A37.5 37.5 0 0 1 83.517 69.517L69.517 83.517A37.5 37.5 0 0 1 16.483 30.483Z',
+    'Ghost':'M4 79V49A46 46 0 0 1 96 49V79C96 94 82 100 69 93C54 85 46 85 31 93C18 100 4 94 4 79Z',
 }
 RENAME={'Clover 4':'Clover','Clover 8':'Clover 8 Leaf','Ghostish':'Ghost'}
 SHAPES=tuple(OUTLINES)
@@ -97,7 +93,7 @@ def render(index,palette,shape,seed=0,art=ART):
     bg,fg=palette[role],palette['on'+role.title()]
     if not all(re.fullmatch('#[0-9a-fA-F]{6}',c) for c in (bg,fg)):
         raise ValueError('Invalid icon color')
-    size=1.7 if shape=='Clover 8 Leaf' else 1.94
+    size=1.88 if shape in ('Cookie 4','Pill') else 2.04
     y=53 if shape in ('Arch','Pentagon') else 49 if shape=='Ghost' else 50
     x=50
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'

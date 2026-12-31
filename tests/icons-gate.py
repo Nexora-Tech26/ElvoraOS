@@ -44,4 +44,10 @@ with tempfile.TemporaryDirectory() as tmp:
     interface.reset_mock()
     sync(interface,appearance,root,p)
     interface.set_string.assert_not_called()
+
+# The two flat edges of Pill rise at 45 degrees. The foreground stays upright.
+import re
+pill=ET.fromstring(render(0,p,'Pill'))
+x,y,u,v=map(float,re.match(r'M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)',pill[0].get('d')).groups())
+assert u-x==y-v>0 and 'rotate' not in pill[1].get('transform')
 print('ELVORA_ICONS_OK')
