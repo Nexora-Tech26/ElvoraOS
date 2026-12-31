@@ -32,6 +32,9 @@ on:
       - 'tests/part149-gate.py'
       - 'tests/part150-gate.py'
       - 'tests/part151-gate.py'
+      - 'compositor/**'
+      - 'tests/part152-gate.py'
+      - 'build/de-foundation.sh'
       - 'tests/part147-gate.py'
       - 'tests/part146-gate.py'
       - 'tests/part145-gate.py'
@@ -359,16 +362,16 @@ jobs:
         id: plain
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part151-AMD64.iso
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part152-AMD64.iso
       - name: Install LUKS2 VM disk and authenticate after recovery unlock
         id: encrypted
         if: env.ELVORA_ARCH == 'amd64'
         run: |
-          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part151-AMD64.iso --encrypted
+          bash tests/install-image-smoke.sh foundation-output/ElvoraOS-Part152-AMD64.iso --encrypted
       - name: Verify minimum 500 MB ISO saving
         id: budget
         if: always() && env.ELVORA_ARCH == 'amd64'
-        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part151-AMD64.iso
+        run: python3 tests/iso-budget-gate.py --verify foundation-output/ElvoraOS-Part152-AMD64.iso
       - name: Check final redesign evidence
         if: always()
         run: |

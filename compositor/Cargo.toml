@@ -2,9 +2,19 @@
 name = "elvora-compositor"
 version = "0.0.30"
 edition = "2021"
+default-run = "elvora-compositor"
+
+[features]
+default = ["preview"]
+preview = ["dep:smithay", "dep:wayland-client"]
+
+[[bin]]
+name = "elvora-compositor"
+path = "src/main.rs"
+required-features = ["preview"]
 
 [dependencies]
 wayland-server = "0.31"
-smithay = { version = "0.7", default-features = false, features = ["backend_winit", "renderer_gl"] }
+smithay = { optional = true, version = "0.7", default-features = false, features = ["backend_winit", "renderer_gl"] }
 
-wayland-client = "0.31"
+wayland-client = { version = "0.31", optional = true }

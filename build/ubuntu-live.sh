@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-part=151
+part=152
 source build/architecture.sh
 [[ "$(uname -m)" == "$host_machine" ]] || { echo "Use a native $arch build runner" >&2; exit 2; }
 python3 build/manage-patches.py
@@ -30,6 +30,7 @@ cleanup() {
 }
 trap cleanup EXIT
 root="$work/root"
+bash build/de-foundation.sh "$work/de"
 bash build/install-qt.sh "$work/qt-stage" "$work"
 sudo debootstrap --arch="$arch" resolute "$root" "$mirror/"
 sudo chroot "$root" dpkg --print-architecture | grep -Fx "$arch"
@@ -280,6 +281,11 @@ sudo install -d -o 65534 -g 65534 -m700 "$root/tmp/files-session"
 sudo chroot "$root" timeout 90 runuser -u nobody -- env HOME=/tmp/files-session XDG_RUNTIME_DIR=/tmp/files-session GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GSETTINGS_BACKEND=memory dbus-run-session -- xvfb-run -a /usr/bin/python3 /tmp/files-runtime.py | tee "$out/files-runtime.txt"
 grep -Fx ELVORA_FILES_RUNTIME_OK "$out/files-runtime.txt"
 sudo rm -r "$root/tmp/files-runtime.py" "$root/tmp/files-session"
+# Elvora DE is opt-in until it can host desktop applications.
+sudo install -Dm755 "$work/de/elvora-de" "$root/usr/local/bin/elvora-de"
+sudo install -Dm644 tests/part152-gate.py "$root/usr/local/share/elvora/de/probe.py"
+sudo timeout 20s chroot "$root" python3 /usr/local/share/elvora/de/probe.py /usr/local/bin/elvora-de | tee "$out/de-foundation.txt"
+grep -Fx ELVORA_DE_FOUNDATION_OK "$out/de-foundation.txt"
 sudo install -Dm755 tests/toolkit-gate.py "$root/tmp/elvora-toolkit-gate.py"
 sudo chroot "$root" env GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory xvfb-run -a python3 /tmp/elvora-toolkit-gate.py 2>&1 | tee "$out/toolkit-gate.txt"
 sudo rm "$root/tmp/elvora-toolkit-gate.py"

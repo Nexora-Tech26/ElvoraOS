@@ -1,16 +1,16 @@
-# ElvoraOS — current agreed roadmap (Part 1–264)
+# ElvoraOS — current agreed roadmap (Part 1–464)
 
 55 new UI parts inserted after Part 87 by user direction. Parts 1–87 remain
 unchanged; original parts 88–209 shift by +55. The repository has an explicitly
 documented original 1–150 outline and historical detailed master roadmap to
-205; the exact scope of original Parts 206–209 is unverified. The 264 numbering
-is the user's requested total, not a claim that every historical scope is confirmed.
+205; the exact scope of original Parts 206–209 is unverified. Parts 152–351 now cover Elvora DE. The remaining 113 parts shift by 200.
+The proposed extra 50 GNOME redesign parts were cancelled.
 
 ## Current assumptions
 
-Ubuntu 26.04 LTS; GNOME 50; Mutter/Wayland; AMD64 and ARM64; original
+Ubuntu 26.04 LTS; GNOME 50 and Mutter for development, Elvora DE on Wayland for release; AMD64 and ARM64; original
 Elvora Material Expressive (replacing the prior Meowterial You direction);
-Hatter; GTK4/libadwaita; systemd-boot; LUKS2 and TPM 2.0; Firefox; English
+Elvora icons; GTK4/libadwaita; systemd-boot; LUKS2 and TPM 2.0; Firefox; English
 initial UI; GNOME apps, LibreOffice (optional install from Part 84), Elvora tools;
 continuous interactive frame with inward rounded panel joins instead of islands;
 Elvi; ISO target 1–2 GB. Part 87 built 1.53 GB AMD64, passed Live boot and size
@@ -68,25 +68,36 @@ Preserve existing functionality during migration.
 | 01–87 | 01–87 | Completed/previous foundation, Linux, GNOME, architecture, UI, Shell, desktop, boot and installer work |
 | 88–142 | New | [55-part UI redesign](elvora-material-expressive-roadmap.md) |
 | 143–145 | 88–90 | Wallpapers, sounds, stabilization |
-| 146–155 | 91–100 | Elvora Manager, Boot Creator, Backup |
-| 156–165 | 101–110 | Productivity, Elvi |
-| 166–175 | 111–120 | Elvi, Live Activities, Connect |
-| 176–185 | 121–130 | App Bridge |
-| 186–195 | 131–140 | Store and developer tools |
-| 196–205 | 141–150 | System polish |
-| 206–210 | 151–155 | Windows compatibility (historical scope) |
-| 211–220 | 156–165 | Connect and AI (historical scope) |
-| 221–230 | 166–175 | Updates/security (historical scope) |
-| 231–240 | 176–185 | Installer/images (historical scope) |
-| 241–250 | 186–195 | Beta/globalization (historical scope) |
-| 251–260 | 196–205 | ElvoraOS 1.0 (historical scope; release subject to quality gates) |
-| 261–264 | 206–209 | Reserved; exact original scopes require confirmation |
+| 146–151 | 91–96 | Manager, storage, cleanup and Boot Creator I |
+| 152–171 | New | [Elvora DE Foundation](elvora-de.md) and Wayland compositor |
+| 172–191 | New | Windows, rendering and input devices |
+| 192–211 | New | Frame 2.0 and shell |
+| 212–231 | New | Material Expressive, motion and wallpaper colors |
+| 232–251 | New | Panels, Start, widgets and Live Activities |
+| 252–271 | New | Settings and system integration |
+| 272–301 | New | Native applications |
+| 302–321 | New | Login, security and session management |
+| 322–351 | New | Performance and stability |
+| 352–355 | 97–100 | Boot Creator II and Backup |
+| 356–365 | 101–110 | Productivity, Elvi |
+| 366–375 | 111–120 | Elvi, Live Activities, Connect |
+| 376–385 | 121–130 | App Bridge |
+| 386–395 | 131–140 | Store and developer tools |
+| 396–405 | 141–150 | System polish |
+| 406–410 | 151–155 | Windows compatibility (historical scope) |
+| 411–420 | 156–165 | Connect and AI (historical scope) |
+| 421–430 | 166–175 | Updates/security (historical scope) |
+| 431–440 | 176–185 | Installer/images (historical scope) |
+| 441–450 | 186–195 | Beta/globalization (historical scope) |
+| 451–460 | 196–205 | ElvoraOS 1.0 (historical scope; release subject to quality gates) |
+| 461–464 | 206–209 | Reserved; exact original scopes require confirmation |
 
 Preserve the historical [master engineering roadmap](master-engineering-roadmap.md)
 as reference; its Fedora, obsolete visual assumptions and numbering do not override
 this current roadmap. Do not invent missing per-part scopes.
 
-Next after Part 115: **Part 116 — Lock screen layout, animations and privacy-preserving widgets.**
+First public release requires a working Elvora DE. GNOME images remain development builds.
+Next after P152: P153 — shared memory buffers and a headless pixel test.
 
 User clarification: replace the old Elvora topbar and dock and the native GNOME
 app-grid launcher in the final frame session. Keep them available during the

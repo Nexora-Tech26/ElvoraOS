@@ -2,7 +2,7 @@ name: Elvora native regressions
 on:
   push:
     branches: [elvora-next]
-    paths: ['image/ubuntu/**', 'tests/**', 'build/**', '.github/workflows/elvora-regression.yml']
+    paths: ['compositor/**', 'image/ubuntu/**', 'tests/**', 'build/**', '.github/workflows/elvora-regression.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,8 @@ jobs:
           test "$(uname -m)" = "$host_machine"
           test "$(dpkg --print-architecture)" = "$arch"
           python3 tests/architecture-gate.py
+      - name: Elvora DE native Wayland protocol
+        run: bash build/de-foundation.sh "$RUNNER_TEMP/elvora-de"
       - name: Monitor and session transitions
         run: |
           for test in monitor-layout frame-renderer session-lifecycle motion-driver attachment control-center part145; do

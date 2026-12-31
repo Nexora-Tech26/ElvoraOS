@@ -73,14 +73,16 @@ try:
     menu = ui.material_menu(model)
     assert menu.get_menu_model().get_n_items() == 1
     assert menu.get_popover().has_css_class("elvora-material-menu")
-    assert Gio.Settings.new("org.gnome.desktop.interface").get_string("icon-theme") == "BeautySolar"
-    for theme in ("Hatter", "BeautySolar"):
-        icons = Gtk.IconTheme.new()
-        icons.set_search_path(["/usr/share/icons"])
-        icons.set_theme_name(theme)
-        for name in ("org.gnome.Nautilus", "folder", "window-close-symbolic"):
-            assert icons.has_icon(name), name
-    print("ELVORA_HATTER_GATE_OK")
+    theme = Gio.Settings.new("org.gnome.desktop.interface").get_string("icon-theme")
+    assert theme == "Elvora", theme
+    icons = Gtk.IconTheme.new()
+    icons.set_search_path(["/usr/share/icons"])
+    icons.set_theme_name(theme)
+    for name in ("org.gnome.Nautilus", "folder", "org.elvora.Installer", "window-close-symbolic"):
+        assert icons.has_icon(name), name
+        if not name.endswith("-symbolic"):
+            assert (Path("/usr/share/icons") / theme / "scalable/apps" / (name + ".svg")).is_file()
+    print("ELVORA_ICONS_RUNTIME_OK")
     print("ELVORA_TOOLKIT_GATE_OK")
 finally:
     context.close()
