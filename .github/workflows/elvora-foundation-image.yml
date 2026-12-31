@@ -152,7 +152,7 @@ jobs:
         id: preflight
         run: |
           set -euo pipefail
-          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-hatter.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh build/install-meowterial.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
+          for script in image/ubuntu/desktop-gate.sh build/ubuntu-live.sh build/install-blur.sh build/install-openbar.sh build/install-kiwi.sh build/install-global-menu.sh tests/global-menu-daemon-gate.sh build/install-rounded-corners.sh build/install-meowterial.sh image/ubuntu/elvora-reset-panel image/ubuntu/elvora-material-theme; do bash -n "$script"; done
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/extension.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/taskbar-model.js
           node --input-type=module --check < image/ubuntu/extensions/elvora-launcher@nexora-tech26/prefs.js
@@ -303,6 +303,7 @@ jobs:
           python3 tests/part150-gate.py
           python3 tests/part151-gate.py
           python3 tests/fonts-gate.py
+          python3 tests/icons-gate.py
           python3 tests/part145-gate.py
           node tests/part145-gate.mjs
           python3 tests/diagnostics-gate.py

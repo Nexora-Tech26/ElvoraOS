@@ -167,7 +167,7 @@ for key in ("gtk3-enabled", "gtk4-enabled", "shell-theme-enabled"):
     assert material.get_boolean(key), key
 for key in ("themed-icons-enabled", "themed-cursors-enabled", "show-indicator"):
     assert not material.get_boolean(key), key
-assert material.get_string("base-icon-theme") == "Hatter"
+assert material.get_string("base-icon-theme") == "Elvora"
 assert not Path("/etc/xdg/autostart/elvora-material-autostart.desktop").exists()
 js = (taskbar_dir / "extension.js").read_text()
 assert "dash.hide()" in js and "dash.show()" in js and "_releaseNativeDash()" in js

@@ -102,9 +102,11 @@ sudo chroot "$root" systemctl enable gdm3 NetworkManager
 sudo rm -f "$root/etc/os-release"
 printf 'NAME="Elvora OS"\nPRETTY_NAME="Elvora OS 0.1.0-dev"\nID=elvora\nID_LIKE="ubuntu debian"\nVERSION_ID="0.1.0-dev"\nUBUNTU_CODENAME=resolute\n' | sudo tee "$root/usr/lib/os-release"
 sudo ln -s ../usr/lib/os-release "$root/etc/os-release"
-bash build/install-hatter.sh "$root" "$work"
+sudo install -Dm644 image/ubuntu/material-expressive/elvora_icons.py "$root/usr/lib/python3/dist-packages/elvora_icons.py"
+python3 image/ubuntu/material-expressive/elvora_icons.py "$work/Elvora"
+sudo cp -R "$work/Elvora" "$root/usr/share/icons/"
 bash build/install-sweet.sh "$root" "$work"
-sudo test -s "$root/usr/share/icons/Hatter/scalable/apps/system-software-install.svg"
+sudo test -s "$root/usr/share/icons/Elvora/scalable/apps/system-software-install.svg"
 bash build/install-blur.sh "$root" "$work" "$out"
 bash build/install-openbar.sh "$root" "$work" "$out"
 bash build/install-kiwi.sh "$root" "$work" "$out"
@@ -194,9 +196,9 @@ sudo install -Dm644 image/ubuntu/extensions/elvora-launcher@nexora-tech26/schema
 sudo chroot "$root" glib-compile-schemas --strict /usr/share/gnome-shell/extensions/elvora-launcher@nexora-tech26/schemas
 sudo install -Dm644 image/ubuntu/extensions/elvora-notifications@nexora-tech26/layout.js "$root/usr/share/gnome-shell/extensions/elvora-notifications@nexora-tech26/layout.js"
 sudo install -Dm755 image/ubuntu/elvora-appearance "$root/usr/local/bin/elvora-appearance"
-sudo install -Dm644 image/ubuntu/elvora-menu-symbolic.svg "$root/usr/share/icons/Hatter/scalable/apps/elvora-menu-symbolic.svg"
+sudo install -Dm644 image/ubuntu/elvora-menu-symbolic.svg "$root/usr/share/icons/Elvora/scalable/apps/elvora-menu-symbolic.svg"
 sudo install -Dm644 image/ubuntu/elvora-menu-symbolic.svg "$root/usr/share/icons/hicolor/scalable/apps/elvora-menu-symbolic.svg"
-sudo chroot "$root" gtk-update-icon-cache -f /usr/share/icons/Hatter
+sudo chroot "$root" gtk-update-icon-cache -f /usr/share/icons/Elvora
 sudo chroot "$root" gtk-update-icon-cache -f /usr/share/icons/hicolor
 sudo install -Dm644 image/ubuntu/elvora-appearance.desktop "$root/usr/share/applications/elvora-appearance.desktop"
 sudo chroot "$root" python3 -m py_compile /usr/local/bin/elvora-appearance
@@ -206,7 +208,7 @@ sudo chroot "$root" test -x /usr/local/bin/elvora-material-theme
 sudo chroot "$root" bash -n /usr/local/bin/elvora-material-theme
 bash build/install-fonts.sh "$root"
 sudo mkdir -p "$root/usr/share/glib-2.0/schemas"
-printf '%s\n' '[org.gnome.desktop.wm.preferences]' "titlebar-uses-system-font=false" "titlebar-font='Elvora Pixel Bold 11'" "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "gtk-theme='Sweet-Dark'" "icon-theme='BeautySolar'" "font-name='Elvora Pixel 11'" "show-battery-percentage=true" "document-font-name='Elvora Pixel 11'" "monospace-font-name='Elvora Pixel Mono 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
+printf '%s\n' '[org.gnome.desktop.wm.preferences]' "titlebar-uses-system-font=false" "titlebar-font='Elvora Pixel Bold 11'" "button-layout=':minimize,close'" "action-double-click-titlebar='toggle-maximize'" '[org.gnome.desktop.interface]' "color-scheme='prefer-dark'" "gtk-theme='Sweet-Dark'" "icon-theme='Elvora'" "font-name='Elvora Pixel 11'" "show-battery-percentage=true" "document-font-name='Elvora Pixel 11'" "monospace-font-name='Elvora Pixel Mono 11'" '[org.gnome.desktop.notifications]' "show-in-lock-screen=false" '[org.gnome.shell]' "enabled-extensions=['elvora-launcher@nexora-tech26','blur-my-shell@aunetx','kiwimenu@kemma','elvora-panel-layout@nexora-tech26','global-menu@unmade.space','elvora-notifications@nexora-tech26','elvora-lock-screen@nexora-tech26','openbar@neuromorph','meowterialyou@supsugam.github.com']" "favorite-apps=['org.elvora.Installer.desktop','org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Console.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop','org.gnome.Software.desktop']" "disable-user-extensions=false" "always-show-log-out=true" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora.gschema.override"
 printf '%s\n' '[org.gnome.mutter]' "experimental-features=['scale-monitor-framebuffer']" | sudo tee "$root/usr/share/glib-2.0/schemas/99_elvora_scaling.gschema.override"
 sudo install -Dm644 image/ubuntu/99_elvora_blur.gschema.override "$root/usr/share/glib-2.0/schemas/99_elvora_blur.gschema.override"
 sudo install -Dm644 image/ubuntu/shell-extensions.json "$root/usr/share/elvora/shell-extensions.json"
@@ -245,7 +247,7 @@ bash build/install-gdm-theme.sh "$root" "$out"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory python3 /usr/local/libexec/elvora/shell-extension-gate | tee "$out/shell-extension-gate.txt"
 sudo install -Dm755 image/ubuntu/elvora-diagnostics "$root/usr/local/bin/elvora-diagnostics"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory /usr/local/bin/elvora-diagnostics --installed-only --strict --json | tee "$out/desktop-diagnostics.json"
-sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'BeautySolar'"
+sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme | grep -Fx "'Elvora'"
 sudo chroot "$root" env GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions | grep -F 'elvora-launcher@nexora-tech26'
 sudo chroot "$root" test -x /usr/bin/Xwayland
 sudo chroot "$root" dpkg-query -W xwayland gnome-shell

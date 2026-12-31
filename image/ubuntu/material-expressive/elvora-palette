@@ -222,6 +222,11 @@ def run(watch):
             sync_accent(interface,appearance,seed,high)
             publish(directory,result)
             try:
+                from elvora_icons import sync as sync_icons
+                sync_icons(interface,appearance,Path(GLib.get_user_data_dir())/"icons",result["active"])
+            except (OSError,ValueError,ImportError,GLib.Error) as error:
+                print("Icon update skipped:",error,flush=True)
+            try:
                 from elvora_material.gtk4_theme import render
                 sync_gtk4(Path(GLib.get_user_config_dir())/"gtk-4.0",
                           "" if high else render(result["active"], interface.get_boolean("enable-animations")))
@@ -247,7 +252,7 @@ def run(watch):
         if watch:
             for key in ("picture-uri","picture-uri-dark"):
                 background.connect("changed::"+key,changed)
-            for key in ("sweet-material","wallpaper-mode","frosted-glass","frame-opacity","lightweight-effects"):
+            for key in ("icon-shape","icon-seed","sweet-material","wallpaper-mode","frosted-glass","frame-opacity","lightweight-effects"):
                 appearance.connect("changed::"+key,changed)
             timer=0
             def check_clock():

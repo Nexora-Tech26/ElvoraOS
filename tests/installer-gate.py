@@ -290,7 +290,7 @@ class InstallerGate(unittest.TestCase):
         self.assertLess(image.index("elvora-installer --self-test"), image.index("apt-get purge -y xvfb xauth"))
         desktop = (ROOT / "image/ubuntu/installer/org.elvora.Installer.desktop").read_text()
         self.assertIn("Exec=elvora-installer", desktop)
-        self.assertIn("Icon=system-software-install", desktop)
+        self.assertIn("Icon=org.elvora.Installer", desktop)
         self.assertIn("Name=Elvora Installer", desktop)
 
 if __name__ == "__main__":

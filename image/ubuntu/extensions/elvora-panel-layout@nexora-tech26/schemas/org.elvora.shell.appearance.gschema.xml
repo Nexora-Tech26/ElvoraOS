@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist><schema id="org.elvora.shell.appearance" path="/org/elvora/shell/appearance/">
+  <key name="icon-shape" type="s"><default>'Random'</default></key>
+  <key name="icon-seed" type="u"><default>0</default></key>
   <key name="wallpaper-accent" type="b"><default>true</default></key>
   <key name="last-wallpaper-accent" type="s"><default>''</default></key>
   <key name="lightweight-effects" type="b"><default>false</default></key>
