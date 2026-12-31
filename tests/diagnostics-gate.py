@@ -25,18 +25,18 @@ assert "extensions-globally-disabled" in codes(evaluate(manifest, installed, ena
 assert "user-copy-shadows-system" in codes(evaluate(manifest, installed, enabled, [], False, shadowed=[taskbar]))
 assert "missing-system-extension" in codes(evaluate(manifest, {**installed,taskbar:None}, enabled, [], False))
 assert "metadata-mismatch" in codes(evaluate(manifest, {**installed,taskbar:{"version":999}}, enabled, [], False))
-assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","apply-gtk":True}))
-assert "material-theme-layer-disabled" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","gtk4-enabled":False}))
-assert "topbar-layout-differs-from-default" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter","bartype":"Floating"}))
+assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora","apply-gtk":True}))
+assert "material-theme-layer-disabled" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora","gtk4-enabled":False}))
+assert "topbar-layout-differs-from-default" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora","bartype":"Floating"}))
 for key in ("apply-menu-shell", "apply-accent-shell", "apply-menu-notif", "apply-flatpak", "transparent-panel"):
-    assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
-    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}
+    assert "possible-theme-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora", key:True}))
+    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora", key:False})["summary"] == {"errors":0,"warnings":0}
 for key in ("panel-blur",):
-    assert "possible-blur-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:True}))
-    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Hatter", key:False})["summary"] == {"errors":0,"warnings":0}
+    assert "possible-blur-overlap" in codes(evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora", key:True}))
+    assert evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme":"Elvora", key:False})["summary"] == {"errors":0,"warnings":0}
 print("ELVORA_DIAGNOSTICS_GATE_OK")
 
-for icons in ("BeautySolar", "Hatter", "Unknown"):
+for icons in ("Elvora-A", "Elvora-B", "Elvora", "Unknown"):
     report = evaluate(manifest, installed, enabled, [], False, appearance={"icon-theme": icons})
     assert ("icon-theme-differs-from-default" in codes(report)) == (icons == "Unknown")
 

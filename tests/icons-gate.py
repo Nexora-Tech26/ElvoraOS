@@ -7,7 +7,7 @@ sys.path.insert(0,'image/ubuntu/material-expressive')
 from elvora_icons import ART,SHAPES,OPTIONS,render,sync
 from palette import build_palette,contrast
 
-assert len(set(SHAPES))==35
+assert len(set(SHAPES))==13
 for mode in ('dark','light'):
     p=build_palette('#aa3520',mode)['active']
     for shape in OPTIONS:
@@ -16,7 +16,7 @@ for mode in ('dark','light'):
             assert contrast(svg[0].get('fill'),svg[1].get('stroke'))>=4.5
     def order(seed):
         return [ET.fromstring(render(i,p,'Random',seed))[0].get('d') for i in range(35)]
-    assert len(set(order(0)))==35 and order(1)!=order(0)==order(0)
+    assert len(set(order(0)[:13]))==13 and order(1)!=order(0)==order(0)
 
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)

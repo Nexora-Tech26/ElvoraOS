@@ -7,25 +7,6 @@ import re
 import tempfile
 
 # Coordinates in a 100-unit square. Paths are original Elvora interpretations.
-OUTLINES={
-'Circle':'M50 2a48 48 0 1 1 0 96a48 48 0 1 1 0-96Z',
-'Square':'M22 3H78Q97 3 97 22V78Q97 97 78 97H22Q3 97 3 78V22Q3 3 22 3Z',
-'Oval':'M12 37C27 -6 109 -1 88 63S-9 101 12 37Z',
-'Pill':'M36 15H64A35 35 0 0 1 64 85H36A35 35 0 0 1 36 15Z',
-'Arch':'M5 84V48A45 45 0 0 1 95 48V84Q95 96 83 96H17Q5 96 5 84Z',
-'Fan':'M5 80V16Q5 4 17 4Q96 4 96 83Q96 96 83 96H20Q5 96 5 80Z',
-'Clam shell':'M6 17Q6 6 17 6H49Q94 6 94 51V83Q94 94 83 94H51Q6 94 6 49Z',
-'Semi circle':'M3 73A47 59 0 0 1 97 73Q97 84 86 84H14Q3 84 3 73Z',
-'Heart':'M50 95Q45 95 15 62C-18 25 21 -10 50 18C79 -10 118 25 85 62Q55 95 50 95Z',
-'Ghostish':'M6 83V47A44 44 0 0 1 94 47V83Q94 102 78 91Q70 83 62 91Q50 102 38 91Q30 83 22 91Q6 102 6 83Z',
-'Bun':'M17 49C-7 34 9 4 50 4S107 34 83 49C107 66 91 96 50 96S-7 66 17 49Z',
-'Puffy':'M21 21C22 -4 78 -4 79 21C104 22 104 78 79 79C78 104 22 104 21 79C-4 78 -4 22 21 21Z',
-'Puffy diamond':'M50 6C70 -6 80 13 83 25C107 38 99 64 83 75C78 92 62 101 50 94C30 105 19 88 17 75C-4 65 -4 35 17 25C19 12 30 -5 50 6Z',
-'Pixel circle':'M30 4H70V12H84V22H92V34H98V66H92V78H84V88H70V96H30V88H16V78H8V66H2V34H8V22H16V12H30Z',
-'Pixel triangle':'M42 6H58V18H68V32H78V48H88V64H96V88H4V64H12V48H22V32H32V18H42Z',
-}
-
-
 def rounded(points,k):
     def mix(a,b):
         return '%.2f %.2f'%tuple(x+(y-x)*k for x,y in zip(a,b))
@@ -33,17 +14,6 @@ def rounded(points,k):
     for i,p in enumerate(points):
         path+='L'+mix(p,points[i-1])+'Q%.2f %.2f '%p+mix(p,points[(i+1)%len(points)])
     return path+'Z'
-
-
-for name,points in {
-    'Triangle':[(50,-5),(107,92),(-7,92)],
-    'Diamond':[(50,-3),(103,50),(50,103),(-3,50)],
-    'Slanted':[(21,7),(100,7),(79,93),(0,93)],
-    'Arrow':[(2,12),(64,12),(101,50),(64,88),(2,88)],
-    'Pentagon':[(50,0),(100,36),(83,96),(17,96),(0,36)],
-    'Gem':[(24,5),(76,5),(101,39),(66,94),(34,94),(-1,39)]
-}.items():
-    OUTLINES[name]=rounded(points,.19)
 
 
 def petals(count,inner,curve,phase=0):
@@ -55,14 +25,26 @@ def petals(count,inner,curve,phase=0):
     return rounded(pts,curve)
 
 
-for n in (4,6,7,9,12):
-    OUTLINES[f'Cookie {n}']=petals(n,40,.47,.5)
-for name,args in {
-    'Clover 4':(4,23,.32,1),'Clover 8':(8,30,.34),'Flower':(6,27,.36),
-    'Boom':(8,32,.08),'Soft boom':(8,32,.32),'Burst':(16,36,.06),
-    'Soft burst':(16,36,.37),'Sunny':(10,38,.22),'Very sunny':(20,41,.25)
-}.items():
-    OUTLINES[name]=petals(*args)
+
+def clover8():
+    points=[(50+36*cos(i*pi/4),50+36*sin(i*pi/4)) for i in range(8)]
+    return 'M86 50'+''.join('A14.3 14.3 0 0 1 %.2f %.2f'%pt for pt in points[1:]+points[:1])+'Z'
+
+
+OUTLINES={
+    'Circle':'M50 2a48 48 0 1 1 0 96a48 48 0 1 1 0-96Z',
+    'Square':'M22 3H78Q97 3 97 22V78Q97 97 78 97H22Q3 97 3 78V22Q3 3 22 3Z',
+    **{f'Cookie {n}':petals(n,37,.42,.5) for n in (4,6,7)},
+    'Clover 8 Leaf':clover8(),
+    'Clover':'M50 15C24 -12 -12 24 15 50C-12 76 24 112 50 85C76 112 112 76 85 50C112 24 76 -12 50 15Z',
+    'Pebble':'M12 32C24 12 55 -4 75 7C95 18 105 59 87 80C71 99 23 105 9 81Q-3 60 12 32Z',
+    'Pentagon':rounded([(50,0),(100,36),(83,96),(17,96),(0,36)],.19),
+    'Slanted':rounded([(21,7),(100,7),(79,93),(0,93)],.19),
+    'Arch':'M5 84V48A45 45 0 0 1 95 48V84Q95 96 83 96H17Q5 96 5 84Z',
+    'Pill':'M36 15H64A35 35 0 0 1 64 85H36A35 35 0 0 1 36 15Z',
+    'Ghost':'M6 83V47A44 44 0 0 1 94 47V83Q94 102 78 91Q70 83 62 91Q50 102 38 91Q30 83 22 91Q6 102 6 83Z',
+}
+RENAME={'Clover 4':'Clover','Clover 8':'Clover 8 Leaf','Ghostish':'Ghost'}
 SHAPES=tuple(OUTLINES)
 OPTIONS=('Random',)+SHAPES
 
@@ -115,9 +97,9 @@ def render(index,palette,shape,seed=0,art=ART):
     bg,fg=palette[role],palette['on'+role.title()]
     if not all(re.fullmatch('#[0-9a-fA-F]{6}',c) for c in (bg,fg)):
         raise ValueError('Invalid icon color')
-    size=1.48 if shape in ('Triangle','Pixel triangle','Clover 4') else (1.7 if shape in ('Diamond','Flower','Heart','Fan','Boom','Soft boom','Clover 8') else 1.94)
-    y=58 if shape in ('Triangle','Pixel triangle','Semi circle','Fan') else 50
-    x=42 if shape=='Fan' else 50
+    size=1.7 if shape=='Clover 8 Leaf' else 1.94
+    y=53 if shape in ('Arch','Pentagon') else 49 if shape=='Ghost' else 50
+    x=50
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
             f'<path fill="{bg}" d="{OUTLINES[shape]}"/>'
             f'<g transform="translate({x} {y}) scale({size}) translate(-12 -12)" '
@@ -152,6 +134,7 @@ def sync(interface,appearance,root,palette):
     if current not in ('Elvora','Elvora-A','Elvora-B','Hatter','BeautySolar'):
         return
     shape=appearance.get_string('icon-shape')
+    shape=RENAME.get(shape,shape)
     if shape not in OPTIONS:
         shape='Random'
     seed=appearance.get_uint('icon-seed')

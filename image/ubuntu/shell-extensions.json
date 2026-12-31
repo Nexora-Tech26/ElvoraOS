@@ -82,7 +82,7 @@
       "provider": "supSugam",
       "source": "https://github.com/supSugam/MeowterialYou",
       "enabled_by_default": true,
-      "purpose": "Built-in wallpaper-derived GTK and Shell theme; Hatter preserved",
+      "purpose": "Built-in wallpaper-derived GTK and Shell theme; Elvora icons follow wallpaper colors",
       "version_name": "1.0.0",
       "release_tag": "v1.0.0"
     },

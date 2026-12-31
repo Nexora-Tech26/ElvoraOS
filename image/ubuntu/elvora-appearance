@@ -84,12 +84,13 @@ class Appearance(Adw.Application):
         schema=Gio.SettingsSchemaSource.get_default().lookup("org.elvora.shell.appearance",True)
         if schema:
             self.shell=Gio.Settings.new("org.elvora.shell.appearance")
-            from elvora_icons import OPTIONS,render
+            from elvora_icons import OPTIONS,RENAME,render
             from pathlib import Path
             icons=Adw.PreferencesGroup(title="Elvora icons",
                 description="Colors follow your wallpaper. Random keeps each app’s shape until you shuffle.")
             self.shape=Adw.ComboRow(title="Icon shape",model=Gtk.StringList.new(OPTIONS))
             value=self.shell.get_string("icon-shape")
+            value=RENAME.get(value,value)
             self.shape.set_selected(OPTIONS.index(value) if value in OPTIONS else 0)
             icons.add(self.shape)
             preview=Gtk.Box(spacing=10,halign=Gtk.Align.CENTER,margin_top=12,margin_bottom=12)
